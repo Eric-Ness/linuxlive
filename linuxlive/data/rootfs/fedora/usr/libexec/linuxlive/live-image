@@ -54,8 +54,7 @@ if process.wait():
     sys.exit("reading the live system failed")
 layer = "sha256:" + sha.hexdigest()
 arch = {"x86_64": "amd64", "aarch64": "arm64"}[platform.machine()]
-release = dict(line.rstrip("
-").split("=", 1) for line in open(f"{ROOT}/usr/lib/os-release") if "=" in line)
+release = dict(line.rstrip("\n").split("=", 1) for line in open(f"{ROOT}/usr/lib/os-release") if "=" in line)
 version = release.get("BUILD_ID", "").strip('"') or release.get("VERSION_ID", "").strip('"') or "0"
 # bootc records the time and version, and bootupd refuses the record without them.
 created = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
