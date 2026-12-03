@@ -137,7 +137,7 @@ def qemu_command(iso: Path, mode: str, workdir: Path, serial: Path, qmp: Path, m
         "-serial", f"file:{serial}",
         "-qmp", f"unix:{qmp},server=on,wait=off",
         "-fw_cfg", "name=opt/linuxlive/bootcheck,string=1",
-        "-nic", "user,model=virtio-net-pci",
+        "-nic", "user,model=virtio-net-pci" + (",restrict=on" if mode == "install" and os.environ.get("LL_QEMU_OFFLINE") else ""),
         "-no-reboot",
     ]
     cmd += ["-accel", "kvm", "-cpu", "host"] if kvm else ["-accel", "tcg", "-cpu", "max"]

@@ -330,11 +330,9 @@ jobs:
           # Fedora (liveos) installs from the published image, so only when there is one.
           extra=()
           if ! grep -q '^LL_LIVE_LAYOUT=casper' build/ctx/iso.env; then
-            if [ -z "$PUBLISH" ]; then
-              echo "No image published (publish-image is off); skipped the install test" >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
-            extra=(--autoinstall-image "$REGISTRY_IMAGE:run-$GITHUB_RUN_ID")
+            # SPIKE: unpublished installs come from the stick, with the network off.
+            if [ -z "$PUBLISH" ]; then export LL_QEMU_OFFLINE=1; fi
+            [ -z "$PUBLISH" ] || extra=(--autoinstall-image "$REGISTRY_IMAGE:run-$GITHUB_RUN_ID")
           fi
           if ! grep -q LINUXLIVE_SESSION_READY "$RESULTS/modes/uefi-usb/serial.log" 2>/dev/null; then
             echo "::error::The live session never came up; skipped the install test"

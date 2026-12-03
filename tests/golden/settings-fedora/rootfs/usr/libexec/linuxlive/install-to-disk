@@ -84,7 +84,14 @@ list_disks() {
 	done
 }
 
+server="" state=""
 cleanup() {
+	if [ -n "$server" ]; then kill "$server" 2>/dev/null || true; fi
+	if [ -n "$state" ]; then
+		umount -l "$state/root" 2>/dev/null || true
+		rm -f /etc/containers/registries.conf.d/99-linuxlive-live.conf
+		state="" server=""
+	fi
 	[ -n "$mnt" ] || return 0
 	sync
 	mountpoint -q "$mnt" && umount -l "$mnt" || true
@@ -114,7 +121,6 @@ while [ $# -gt 0 ]; do
 done
 
 [ "$(id -u)" = 0 ] || die "the installer must run as root"
-[ -n "$LL_IMAGE_REF" ] || die "this build of $LL_NAME was not published to a registry, so it cannot be installed (build it with GitHub Actions from the linuxlive template)"
 [ -n "$disk" ] || die "no disk chosen"
 [ "$confirm" = "$disk" ] || die "the disk was not confirmed; nothing was changed"
 printf '%s' "$user" | grep -Eq '^[a-z_][a-z0-9_-]{0,31}$' || die "the user name must be lowercase letters, digits, - and _ (up to 32)"
@@ -127,6 +133,35 @@ case $fullname in *:* | *$'\n'* | *\'*) die "the name may not contain : ' or a l
 problem=$(disk_problem "$disk")
 [ "$problem" = ok ] || die "$disk cannot be used: $problem"
 source=${image:-$LL_IMAGE_REF}
+trap cleanup EXIT
+if [ -z "$source" ]; then
+	# Not published: install the live system itself, served on 127.0.0.1 as an
+	# image (live-image). Nothing to update from later, so a name that says so.
+	LL_IMAGE_REF=localhost/linuxlive/$LL_ID:installed
+	progress 2 "Reading $LL_NAME from the USB stick"
+	state=$(mktemp -d /run/linuxlive-image.XXXXXX)
+	mkdir "$state/root"
+	# The ISO's own read-only root, not the running session's changed copy.
+	squash=$(find /run/initramfs/live/LiveOS /run/initramfs -maxdepth 1 -name squashfs.img 2>/dev/null | head -n 1)
+	if [ -n "$squash" ]; then
+		mount -o loop,ro "$squash" "$state/root" || die "could not open the live system's image"
+	elif [ -d /run/rootfsbase/usr ]; then
+		mount --bind -o ro /run/rootfsbase "$state/root" || die "could not open the live system"
+	else
+		die "the live system's image was not found"
+	fi
+	/usr/libexec/linuxlive/live-image "$state/root" "$state" >"$state/log" 2>&1 &
+	server=$!
+	while [ ! -s "$state/ref" ]; do
+		kill -0 "$server" 2>/dev/null || die "reading the live system failed: $(tail -n 1 "$state/log" | cut -c1-200)"
+		sleep 2
+	done
+	source=$(cat "$state/ref")
+	mkdir -p /etc/containers/registries.conf.d
+	printf '[[registry]]\nlocation = "%s"\ninsecure = true\n' "${source%%/*}" >/etc/containers/registries.conf.d/99-linuxlive-live.conf
+	tail -n 1 "$state/log"
+	printf 'bootc: %s\n' "$(bootc --version 2>&1)"
+else
 progress 2 "Checking the internet connection"
 # Up to 90 seconds: a network can still be coming up (Wi-Fi after login, or
 # the unattended test install early in the boot).
@@ -139,9 +174,9 @@ for _ in $(seq 1 18); do
 	sleep 5
 done
 [ -n "$online" ] || die "no internet connection: installing $LL_NAME downloads it (about 3 GB). Connect to a network and try again"
+fi
 
-trap cleanup EXIT
-progress 4 "Erasing $disk and downloading $LL_NAME (about 3 GB)"
+progress 4 "Erasing $disk and installing $LL_NAME"
 # The download is most of the work; move the bar along while it runs.
 log=$(mktemp)
 # bootc re-runs itself as SELinux's install_t, which a live session (and a

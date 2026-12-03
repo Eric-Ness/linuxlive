@@ -517,8 +517,8 @@ def check_install(plan: Plan, results: Path) -> list[Outcome]:
     c = _Collector("install")
     fedora = plan.base.id == "fedora"
     image = (_load(results / "meta.json") or {}).get("image")
-    if fedora and not image:
-        return c.outcomes
+    if fedora and not image:  # installed from the stick
+        image = f"localhost/linuxlive/{plan.spec.id}:installed"
     modes = results / "modes"
     install = _load(modes / "install" / "result.json")
     if install is None:

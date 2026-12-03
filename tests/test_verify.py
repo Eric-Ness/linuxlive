@@ -508,13 +508,13 @@ def test_kde_welcome_and_a_left_over_installer_icon_fail(tmp_path):
     assert any("no installer on the installed desktop (installer_icon 'desktop')" in f for f in found)
 
 
-def test_fedora_build_without_a_published_image_has_no_install_to_check(tmp_path):
+def test_fedora_build_without_a_published_image_must_install_from_the_stick(tmp_path):
     results = make_results(tmp_path / "r", "fedora")
     edit_json(results / "meta.json", lambda d: d.pop("image"))
     for mode in ("install", "installed-uefi-sb", "installed-bios"):
         edit_json(results / f"modes/{mode}/result.json", lambda d: d.update(outcome="timeout"))
     outcomes = verify_results(load("fedora"), results, ["install"], expect_commit=COMMIT)
-    assert [o for o in outcomes if o.check == "install"] == []
+    assert any(not o.ok for o in outcomes if o.check == "install")
 
 
 def test_fedora_live_desktop_needs_the_installer(tmp_path):

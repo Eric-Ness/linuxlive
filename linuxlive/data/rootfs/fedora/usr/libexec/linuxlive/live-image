@@ -1,0 +1,119 @@
+#!/usr/bin/python3
+"""Serves the live system as a container image on 127.0.0.1, so bootc can
+install it without a network (install-to-disk). The image is one uncompressed
+layer: a tar of the ISO's read-only root, made on the fly and never stored. A
+first pass works out its digest and size; each request then streams it again.
+
+    live-image ROOT STATE-DIR
+
+Writes STATE-DIR/ref (the image to install from) once it is listening.
+"""
+import hashlib
+import json
+import os
+import platform
+import subprocess
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+ROOT, STATE = sys.argv[1], sys.argv[2]
+NAME = "linuxlive/live"
+MANIFEST = "application/vnd.oci.image.manifest.v1+json"
+CONFIG = "application/vnd.oci.image.config.v1+json"
+LAYER = "application/vnd.oci.image.layer.v1.tar"
+# The same bytes every time: sorted, and no access times or process ids in the
+# headers. bootc labels the files itself (SELinux); file capabilities are kept.
+TAR = [
+    "tar", "-C", ROOT, "--create", "--file=-", "--format=posix", "--sort=name", "--numeric-owner",
+    "--pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime",
+    "--xattrs", "--xattrs-include=security.capability",
+    # ostree's own store is made anew; the Flatpak apps are copied afterwards;
+    # the assembler's or podman's, not the image's.
+    "--exclude=./sysroot/*", "--exclude=./var/lib/flatpak", "--exclude=./etc/hostname",
+    "--exclude=./etc/hosts", "--exclude=./etc/resolv.conf",
+    "--exclude=./proc/*", "--exclude=./sys/*", "--exclude=./dev/*", "--exclude=./run/*", "--exclude=./tmp/*",
+    ".",
+]
+
+
+def tar():
+    return subprocess.Popen(TAR, stdout=subprocess.PIPE, env={**os.environ, "LC_ALL": "C"})
+
+
+def digest(data):
+    return "sha256:" + hashlib.sha256(data).hexdigest()
+
+
+sha, size = hashlib.sha256(), 0
+process = tar()
+while chunk := process.stdout.read(1 << 20):
+    sha.update(chunk)
+    size += len(chunk)
+if process.wait():
+    sys.exit("reading the live system failed")
+layer = "sha256:" + sha.hexdigest()
+arch = {"x86_64": "amd64", "aarch64": "arm64"}[platform.machine()]
+config = json.dumps({
+    "architecture": arch, "os": "linux",
+    "config": {"Labels": {"containers.bootc": "1", "ostree.bootable": "1"}, "Cmd": ["/sbin/init"]},
+    "rootfs": {"type": "layers", "diff_ids": [layer]},
+    "history": [{"created_by": "linuxlive live-image"}],
+}).encode()
+manifest = json.dumps({
+    "schemaVersion": 2, "mediaType": MANIFEST,
+    "config": {"mediaType": CONFIG, "digest": digest(config), "size": len(config)},
+    "layers": [{"mediaType": LAYER, "digest": layer, "size": size}],
+}).encode()
+small = {
+    f"/v2/{NAME}/manifests/latest": (MANIFEST, manifest),
+    f"/v2/{NAME}/manifests/{digest(manifest)}": (MANIFEST, manifest),
+    f"/v2/{NAME}/blobs/{digest(config)}": ("application/octet-stream", config),
+    "/v2/": ("application/json", b"{}"),
+}
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def answer(self, body):
+        path = self.path.split("?")[0]
+        if path in small:
+            kind, data = small[path]
+            self.head(kind, len(data), digest(data))
+            if body:
+                self.wfile.write(data)
+        elif path == f"/v2/{NAME}/blobs/{layer}":
+            self.head("application/octet-stream", size, layer)
+            if body:
+                process = tar()
+                try:
+                    while chunk := process.stdout.read(1 << 20):
+                        self.wfile.write(chunk)
+                finally:
+                    process.kill()
+                    process.wait()
+        else:
+            self.send_response(404)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+    def head(self, kind, length, name):
+        self.send_response(200)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(length))
+        self.send_header("Docker-Content-Digest", name)
+        self.end_headers()
+
+    def do_GET(self):
+        self.answer(True)
+
+    def do_HEAD(self):
+        self.answer(False)
+
+
+server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+with open(os.path.join(STATE, "ref.new"), "w") as f:
+    f.write(f"127.0.0.1:{server.server_port}/{NAME}:latest")
+os.rename(os.path.join(STATE, "ref.new"), os.path.join(STATE, "ref"))
+print(f"live image {layer}, {size} bytes", flush=True)
+server.serve_forever()
