@@ -156,6 +156,8 @@ if [ -z "$source" ]; then
 	while [ ! -s "$state/ref" ]; do
 		kill -0 "$server" 2>/dev/null || die "reading the live system failed: $(tail -n 1 "$state/log" | cut -c1-200)"
 		sleep 2
+		read -r what amount 2>/dev/null <"$state/progress" || what=""
+		if [ "$what" = read ]; then progress 3 "Reading $LL_NAME from the USB stick ($((amount / 1000)).$((amount % 1000 / 100)) GB)"; fi
 	done
 	source=$(cat "$state/ref")
 	mkdir -p /etc/containers/registries.conf.d
@@ -196,7 +198,16 @@ for try in 1 2 3; do
 	job=$!
 	while kill -0 "$job" 2>/dev/null; do
 		sleep 5
-		[ "$pct" -ge 74 ] || pct=$((pct + 1))
+		if [ -n "$server" ]; then
+			# From the stick: how much of it has really been sent.
+			read -r what amount 2>/dev/null <"$state/progress" || what=""
+			if [ "$what" = sent ]; then
+				pct=$((4 + amount * 70 / 100))
+				[ "$amount" -ge 100 ] || { progress "$pct" "Installing $LL_NAME: $amount% copied from the USB stick"; continue; }
+			fi
+		elif [ "$pct" -lt 74 ]; then
+			pct=$((pct + 1))
+		fi
 		progress "$pct" "Installing $LL_NAME: $(tail -n 1 "$log" | cut -c1-80)"
 	done
 	if wait "$job"; then

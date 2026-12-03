@@ -7,7 +7,7 @@
 #       permissions:
 #         contents: read
 #         packages: write
-#       uses: Eric-Ness/linuxlive/.github/workflows/build.yml@v0.9.5
+#       uses: Eric-Ness/linuxlive/.github/workflows/build.yml@v0.9.6
 #       with:
 #         publish-image: true
 #
@@ -66,7 +66,7 @@ on:
         description: Pipeline version to build with (a tag, branch or commit)
         type: string
         # Changed with each release; tests/test_workflows.py checks it matches pyproject.toml.
-        default: v0.9.5
+        default: v0.9.6
 
 defaults:
   run:
@@ -336,6 +336,9 @@ jobs:
               extra=(--autoinstall-image "$REGISTRY_IMAGE:run-$GITHUB_RUN_ID")
             else
               extra=(--offline) stick=1
+              # The stick is read twice, which takes hours when emulated (the limit
+              # below is multiplied by 5 there; the whole job may take 6 hours).
+              [ "$ARCH" != arm64 ] || extra+=(--install-timeout 3400)
             fi
           fi
           if ! grep -q LINUXLIVE_SESSION_READY "$RESULTS/modes/uefi-usb/serial.log" 2>/dev/null; then

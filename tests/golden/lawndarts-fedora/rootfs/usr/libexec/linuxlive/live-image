@@ -6,7 +6,8 @@ first pass works out its digest and size; each request then streams it again.
 
     live-image ROOT STATE-DIR
 
-Writes STATE-DIR/ref (the image to install from) once it is listening.
+Writes STATE-DIR/ref (the image to install from) once it is listening, and
+STATE-DIR/progress as it goes: "read MB" on the first pass, then "sent PERCENT".
 """
 import hashlib
 import json
@@ -41,15 +42,24 @@ def tar():
     return subprocess.Popen(TAR, stdout=subprocess.PIPE, env={**os.environ, "LC_ALL": "C"})
 
 
+def note(text):
+    with open(os.path.join(STATE, "progress.new"), "w") as f:
+        f.write(text + "\n")
+    os.rename(os.path.join(STATE, "progress.new"), os.path.join(STATE, "progress"))
+
+
 def digest(data):
     return "sha256:" + hashlib.sha256(data).hexdigest()
 
 
-sha, size = hashlib.sha256(), 0
+sha, size, noted = hashlib.sha256(), 0, 0
 process = tar()
 while chunk := process.stdout.read(1 << 20):
     sha.update(chunk)
     size += len(chunk)
+    if size - noted >= 100_000_000:
+        noted = size
+        note(f"read {size // 1_000_000}")
 if process.wait():
     sys.exit("reading the live system failed")
 layer = "sha256:" + sha.hexdigest()
@@ -91,10 +101,14 @@ class Handler(BaseHTTPRequestHandler):
         elif path == f"/v2/{NAME}/blobs/{layer}":
             self.head("application/octet-stream", size, layer)
             if body:
-                process = tar()
+                process, sent, noted = tar(), 0, -1
                 try:
                     while chunk := process.stdout.read(1 << 20):
                         self.wfile.write(chunk)
+                        sent += len(chunk)
+                        if sent * 100 // size > noted:
+                            noted = sent * 100 // size
+                            note(f"sent {noted}")
                 finally:
                     process.kill()
                     process.wait()
