@@ -512,12 +512,13 @@ TEST_USER = "tester"  # what scripts/boottest.py's unattended install creates
 def check_install(plan: Plan, results: Path) -> list[Outcome]:
     """The installer: the unattended install onto a blank disk, then that disk
     booted alone under UEFI with Secure Boot and under BIOS. Fedora installs
-    from the image the build published (meta.json's image), so a Fedora build
-    that published none has no install to check."""
+    from the image the build published (meta.json's image); a build that
+    published none installs from the stick, from a BIOS start too."""
     c = _Collector("install")
     fedora = plan.base.id == "fedora"
     image = (_load(results / "meta.json") or {}).get("image")
-    if fedora and not image:  # installed from the stick
+    stick = fedora and not image
+    if stick:
         image = f"localhost/linuxlive/{plan.spec.id}:installed"
     modes = results / "modes"
     install = _load(modes / "install" / "result.json")
@@ -564,6 +565,9 @@ def check_install(plan: Plan, results: Path) -> list[Outcome]:
         c.expect(_fact(uefi, "installer_icon") != "desktop", f"installed-uefi-sb: no installer on the installed desktop (installer_icon {_fact(uefi, 'installer_icon')!r})")
         apps = sorted(_facts(live, "flatpak"))
         c.expect(sorted(_facts(uefi, "flatpak")) == apps, f"installed-uefi-sb: the live session's apps are installed ({sorted(_facts(uefi, 'flatpak'))} vs {apps})")
+        for key in ("failed_units", "failed_units_after_settle"):
+            c.expect((_fact(uefi, key) or "").strip() == "none",
+                     f"installed-uefi-sb: no failed systemd units ({key}: {_fact(uefi, key)!r}); logs: {' | '.join(_facts(uefi, 'failed_unit_log'))}")
         _check_extras(c, plan, uefi, "installed-uefi-sb: ", installed=True)
         _check_settings(c, plan, uefi, "installed-uefi-sb: ", live=False)
         _check_flatpak_runs(c, plan, uefi, "installed-uefi-sb: ")
@@ -576,6 +580,12 @@ def check_install(plan: Plan, results: Path) -> list[Outcome]:
         c.expect(bios.get("outcome") in ("booted", "session"), f"installed-bios: the installed disk boots under BIOS (outcome {bios.get('outcome')!r})")
         c.expect(_fact(bios, "firmware") == "bios" and _fact(bios, "boot_medium") == "disk",
                  f"installed-bios: BIOS firmware, started from the disk (firmware {_fact(bios, 'firmware')!r}, boot_medium {_fact(bios, 'boot_medium')!r})")
+    if stick:
+        made = _load(modes / "install-bios" / "result.json") or {}
+        c.expect(made.get("outcome") == "installed", f"install-bios: the install from a BIOS start finished (outcome {made.get('outcome')!r}; installer: {_fact(made, 'install_error')})")
+        again = _load(modes / "installed-from-bios" / "result.json") or {}
+        c.expect(again.get("outcome") in ("booted", "session") and _fact(again, "firmware") == "bios" and _fact(again, "boot_medium") == "disk",
+                 f"installed-from-bios: the disk it made boots under BIOS (outcome {again.get('outcome')!r}, boot_medium {_fact(again, 'boot_medium')!r})")
     return c.outcomes
 
 

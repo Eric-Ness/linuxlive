@@ -36,6 +36,10 @@ on:
         description: After all four builds pass, upload the ISOs to downloads.linuxlive.com (R2)
         type: boolean
         default: false
+      from_stick:
+        description: Publish no image, so every Fedora example installs from the stick
+        type: boolean
+        default: false
       only:
         description: Build just this example (for debugging one; leave empty for all four)
         type: string
@@ -121,7 +125,8 @@ jobs:
       spec: examples/${{ matrix.example }}.yaml
       name: ${{ matrix.example }}
       keep-iso: ${{ inputs.keep_iso == true || inputs.publish == true || github.event_name == 'schedule' }}
-      publish-image: false
+      # GNOME, KDE and kiosk examples install from the stick in some, the registry in others.
+      publish-image: ${{ inputs.from_stick != true && !contains(fromJSON('["settings-fedora", "kiosk-fedora"]'), matrix.example) }}
       iso-retention-days: 1
       # Build with the pipeline at this commit, not the release build.yml defaults to.
       linuxlive-repository: ${{ github.repository }}

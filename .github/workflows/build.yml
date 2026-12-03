@@ -11,9 +11,10 @@
 #       with:
 #         publish-image: true
 #
-# Fedora-based ISOs install by pulling their bootc image from ghcr.io, so they
-# are installable only when the caller publishes it (publish-image with
-# packages: write). Ubuntu-based ISOs install from the ISO and ignore both.
+# Fedora-based ISOs install by pulling their bootc image from ghcr.io when the
+# caller publishes it (publish-image with packages: write), and then update
+# from it; otherwise they install from the ISO and get no updates. Ubuntu-based
+# ISOs install from the ISO and ignore both.
 #
 # The calling repository holds the spec and its art. The pipeline itself is
 # checked out from linuxlive-repository at linuxlive-ref, which defaults to the
@@ -49,8 +50,8 @@ on:
       publish-image:
         description: >-
           Fedora bases: publish the bootc image to ghcr.io (the caller grants
-          packages: write), which makes the ISO installable and lets installed
-          systems update. Tagged run-<id>, and :latest once the build is verified.
+          packages: write), which the ISO then installs from and installed
+          systems update from. Tagged run-<id>, and :latest once the build is verified.
         type: boolean
         default: false
       iso-retention-days:
@@ -327,12 +328,15 @@ jobs:
 
       - name: Install test
         run: |
-          # Fedora (liveos) installs from the published image, so only when there is one.
-          extra=()
+          # Fedora (liveos) installs from the published image, or else from the
+          # stick, which must work with no internet (and from a BIOS start too).
+          extra=() stick=""
           if ! grep -q '^LL_LIVE_LAYOUT=casper' build/ctx/iso.env; then
-            # SPIKE: unpublished installs come from the stick, with the network off.
-            if [ -z "$PUBLISH" ]; then export LL_QEMU_OFFLINE=1; fi
-            [ -z "$PUBLISH" ] || extra=(--autoinstall-image "$REGISTRY_IMAGE:run-$GITHUB_RUN_ID")
+            if [ -n "$PUBLISH" ]; then
+              extra=(--autoinstall-image "$REGISTRY_IMAGE:run-$GITHUB_RUN_ID")
+            else
+              extra=(--offline) stick=1
+            fi
           fi
           if ! grep -q LINUXLIVE_SESSION_READY "$RESULTS/modes/uefi-usb/serial.log" 2>/dev/null; then
             echo "::error::The live session never came up; skipped the install test"
@@ -354,6 +358,14 @@ jobs:
             fi
           fi
           rm -f build/disk.qcow2
+          if [ -n "$stick" ] && [ "$ARCH" != arm64 ]; then
+            qemu-img create -f qcow2 build/disk.qcow2 64G
+            python linuxlive/scripts/boottest.py --arch "$ARCH" --iso "$ISO" --mode install-bios --disk build/disk.qcow2 "${extra[@]}" --out "$RESULTS/modes/install-bios" || true
+            if grep -q LINUXLIVE_INSTALLED "$RESULTS/modes/install-bios/serial.log" 2>/dev/null; then
+              python linuxlive/scripts/boottest.py --arch "$ARCH" --iso "$ISO" --mode installed-from-bios --disk build/disk.qcow2 --out "$RESULTS/modes/installed-from-bios" || true
+            fi
+            rm -f build/disk.qcow2
+          fi
 
       - name: Verify
         run: python -m linuxlive verify-results --spec "$SPEC" --results "$RESULTS" --expect-commit "$GITHUB_SHA" | tee build/verify.txt

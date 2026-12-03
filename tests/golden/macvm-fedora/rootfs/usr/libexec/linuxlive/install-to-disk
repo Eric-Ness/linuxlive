@@ -10,9 +10,10 @@
 #                   --password-file FILE --hostname NAME --timezone Area/City \
 #                   [--autologin | --no-autologin] [--image REF] --confirm /dev/sdX
 #
-# The image is the one this build published (LL_IMAGE_REF in image.env, the
-# registry's :latest), downloaded during the install: it needs an internet
-# connection. --image installs from another reference of it (CI installs the
+# A build that published its image (LL_IMAGE_REF in image.env) installs that, the
+# registry's :latest, downloaded during the install: it needs an internet
+# connection. Any other build installs the live system itself, from the stick
+# and without a network (live-image); it has nothing to update from. --image installs from another reference of it (CI installs the
 # run's own tag) while the installed system still follows LL_IMAGE_REF.
 #
 # bootc lays out the disk (BIOS boot, EFI and an xfs root) and installs GRUB
@@ -160,24 +161,27 @@ if [ -z "$source" ]; then
 	mkdir -p /etc/containers/registries.conf.d
 	printf '[[registry]]\nlocation = "%s"\ninsecure = true\n' "${source%%/*}" >/etc/containers/registries.conf.d/99-linuxlive-live.conf
 	tail -n 1 "$state/log"
-	printf 'bootc: %s\n' "$(bootc --version 2>&1)"
 else
-progress 2 "Checking the internet connection"
-# Up to 90 seconds: a network can still be coming up (Wi-Fi after login, or
-# the unattended test install early in the boot).
-online=""
-for _ in $(seq 1 18); do
-	if curl -sS --max-time 10 -o /dev/null "https://${source%%/*}/v2/" 2>/dev/null; then
-		online=1
-		break
-	fi
-	sleep 5
-done
-[ -n "$online" ] || die "no internet connection: installing $LL_NAME downloads it (about 3 GB). Connect to a network and try again"
+	progress 2 "Checking the internet connection"
+	# Up to 90 seconds: a network can still be coming up (Wi-Fi after login, or
+	# the unattended test install early in the boot).
+	online=""
+	for _ in $(seq 1 18); do
+		if curl -sS --max-time 10 -o /dev/null "https://${source%%/*}/v2/" 2>/dev/null; then
+			online=1
+			break
+		fi
+		sleep 5
+	done
+	[ -n "$online" ] || die "no internet connection: installing $LL_NAME downloads it (about 3 GB). Connect to a network and try again"
 fi
 
-progress 4 "Erasing $disk and installing $LL_NAME"
-# The download is most of the work; move the bar along while it runs.
+if [ -n "$server" ]; then
+	progress 4 "Erasing $disk and installing $LL_NAME"
+else
+	progress 4 "Erasing $disk and downloading $LL_NAME (about 3 GB)"
+fi
+# The download (or the copy from the stick) is most of the work; move the bar along while it runs.
 log=$(mktemp)
 # bootc re-runs itself as SELinux's install_t, which a live session (and a
 # systemd service in it) may not enter; with this it sets the live session
@@ -288,15 +292,6 @@ umask 077
 label /etc/linuxlive
 label /etc/linuxlive/firstboot.env
 
-# SPIKE: what the bootloader install left.
-{
-	echo "aleph $(cat "$mnt/.bootc-aleph.json" 2>&1)"
-	echo "bootupd $(cat "$mnt/boot/bootupd-state.json" 2>&1)"
-	echo "mbr $(head -c 64 "$disk" | od -An -tx1 | tr -d ' \n')"
-	for part in $(lsblk -lnpo PATH,TYPE "$disk" | awk '$2 == "part" {print $1}'); do echo "part $part $(blkid -po export "$part" 2>/dev/null | tr '\n' ' ') $(head -c 32 "$part" | od -An -tx1 | tr -d ' \n')"; done
-	echo "grubdir $(ls "$mnt/boot/grub2" 2>&1 | tr '\n' ' ') i386: $(ls "$mnt/boot/grub2/i386-pc" 2>/dev/null | wc -l)"
-	grep -iE 'bootup|grub|boot' "$log"
-} | sed 's/^/SPIKE /' | cut -c1-900 || true
 progress 98 "Finishing"
 cleanup
 mnt=""

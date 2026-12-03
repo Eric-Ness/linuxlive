@@ -53,12 +53,17 @@ MODES = {
     "install": ("uefi-sb", "usb+disk"),
     "installed-uefi-sb": ("uefi-sb", "disk"),
     "installed-bios": ("bios", "disk"),
+    # The same from a PC that starts in BIOS mode: the bootloader is put on the
+    # disk by the install itself, not by a first UEFI start.
+    "install-bios": ("bios", "usb+disk"),
+    "installed-from-bios": ("bios", "disk"),
     # Persistence (Ubuntu): a USB stick with room after the ISO (--disk, a raw
     # copy of the ISO made bigger), booted twice; the first boot makes the
     # partition changes are saved to, the second must find them.
     "persist-1": ("uefi", "usb-rw"),
     "persist-2": ("uefi", "usb-rw"),
 }
+INSTALLS = ("install", "install-bios")
 # What the unattended install (autoinstall, in the image) is told: the blank
 # disk is the VM's first virtio disk. No time zone: the install keeps the live
 # system's, which is the spec's settings.timezone when it has one. Separated by ";" because QEMU's -fw_cfg
@@ -122,10 +127,11 @@ def guest_size(memory: int | None, cpus: int | None, kvm: bool) -> tuple[int, in
 
 
 def qemu_command(iso: Path, mode: str, workdir: Path, serial: Path, qmp: Path, memory: int, cpus: int, kvm: bool,
-                 disk: Path | None = None, autoinstall_image: str = "", autoinstall_autologin: str = "on", arch: str = "amd64") -> list[str]:
+                 disk: Path | None = None, autoinstall_image: str = "", autoinstall_autologin: str = "on", arch: str = "amd64",
+                 offline: bool = False) -> list[str]:
     firmware, media = MODES[mode]
     if arch == "arm64":
-        return arm_command(iso, mode, workdir, serial, qmp, memory, cpus, kvm, disk, autoinstall_image, autoinstall_autologin)
+        return arm_command(iso, mode, workdir, serial, qmp, memory, cpus, kvm, disk, autoinstall_image, autoinstall_autologin, offline)
     machine = "q35,smm=on" if firmware == "uefi-sb" else "q35"
     cmd = [
         "qemu-system-x86_64",
@@ -137,7 +143,7 @@ def qemu_command(iso: Path, mode: str, workdir: Path, serial: Path, qmp: Path, m
         "-serial", f"file:{serial}",
         "-qmp", f"unix:{qmp},server=on,wait=off",
         "-fw_cfg", "name=opt/linuxlive/bootcheck,string=1",
-        "-nic", "user,model=virtio-net-pci" + (",restrict=on" if mode == "install" and os.environ.get("LL_QEMU_OFFLINE") else ""),
+        "-nic", "user,model=virtio-net-pci" + (",restrict=on" if offline else ""),
         "-no-reboot",
     ]
     cmd += ["-accel", "kvm", "-cpu", "host"] if kvm else ["-accel", "tcg", "-cpu", "max"]
@@ -160,7 +166,7 @@ def qemu_command(iso: Path, mode: str, workdir: Path, serial: Path, qmp: Path, m
             "-drive", f"if=none,id=hd,format=qcow2,file={disk}",
             "-device", f"virtio-blk-pci,drive=hd,bootindex={1 if media == 'usb+disk' else 0}",
         ]
-    if mode == "install":
+    if mode in INSTALLS:
         # Fedora installs from a registry image: the run's own, given here.
         settings = AUTOINSTALL + (f";image={autoinstall_image}" if autoinstall_image else "")
         # "spec": the installer's own default (the spec's settings.autologin) decides.
@@ -194,7 +200,7 @@ def qemu_command(iso: Path, mode: str, workdir: Path, serial: Path, qmp: Path, m
 
 
 def _autoinstall(mode: str, autoinstall_image: str, autoinstall_autologin: str) -> list[str]:
-    if mode != "install":
+    if mode not in INSTALLS:
         return []
     settings = AUTOINSTALL + (f";image={autoinstall_image}" if autoinstall_image else "")
     if autoinstall_autologin == "spec":
@@ -205,7 +211,7 @@ def _autoinstall(mode: str, autoinstall_image: str, autoinstall_autologin: str) 
 
 
 def arm_command(iso: Path, mode: str, workdir: Path, serial: Path, qmp: Path, memory: int, cpus: int, kvm: bool,
-                disk: Path | None, autoinstall_image: str, autoinstall_autologin: str) -> list[str]:
+                disk: Path | None, autoinstall_image: str, autoinstall_autologin: str, offline: bool = False) -> list[str]:
     """QEMU's virt machine for ARM64 ISOs: UEFI only, a virtio GPU for the
     desktop and its screenshots, USB keyboard and tablet, CDs on virtio-scsi."""
     firmware, media = MODES[mode]
@@ -228,7 +234,7 @@ def arm_command(iso: Path, mode: str, workdir: Path, serial: Path, qmp: Path, me
         "-qmp", f"unix:{qmp},server=on,wait=off",
         "-fw_cfg", "name=opt/linuxlive/bootcheck,string=1",
         # No option ROM: the firmware needs none, and the runner's QEMU may lack it.
-        "-netdev", "user,id=net0",
+        "-netdev", "user,id=net0" + (",restrict=on" if offline else ""),
         "-device", "virtio-net-pci,netdev=net0,romfile=",
         "-no-reboot",
         "-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={first_existing(code_paths)}",
@@ -408,7 +414,7 @@ def run(args) -> int:
     settle = args.settle * scale
     memory, cpus = guest_size(args.memory, args.cpus, kvm)
     cmd = qemu_command(Path(args.iso).resolve(), args.mode, workdir, serial, qmp_path, memory, cpus, kvm,
-                       Path(args.disk).resolve() if args.disk else None, args.autoinstall_image or "", args.autoinstall_autologin, args.arch)
+                       Path(args.disk).resolve() if args.disk else None, args.autoinstall_image or "", args.autoinstall_autologin, args.arch, args.offline)
     print(f"[boottest] {args.mode}: {'KVM' if kvm else 'TCG (no KVM)'}; boot timeout {boot_timeout}s", flush=True)
     print("[boottest] " + " ".join(cmd), flush=True)
 
@@ -429,7 +435,7 @@ def run(args) -> int:
         proc = subprocess.Popen(cmd, stdout=qemu_log, stderr=subprocess.STDOUT)
     qmp = None
     wanted = "LINUXLIVE_SESSION_READY" if args.session else "LINUXLIVE_BOOTED"
-    if args.mode == "install":
+    if args.mode in INSTALLS:
         wanted = "LINUXLIVE_INSTALLED"
     install_deadline = False
     try:
@@ -475,7 +481,7 @@ def run(args) -> int:
 
         if "LINUXLIVE_BOOTED" in log.markers:
             result["outcome"] = "booted"
-        if args.mode == "install":
+        if args.mode in INSTALLS:
             if "LINUXLIVE_INSTALLED" in log.markers:
                 result["outcome"] = "installed"
             elif "LINUXLIVE_INSTALL_FAILED" in log.markers:
@@ -524,7 +530,7 @@ def run(args) -> int:
     for key in ("os_pretty_name", "firmware", "secureboot", "shell", "plymouth_theme", "selinux", "flatpak"):
         if key in log.facts:
             print(f"[boottest]   {key} = {', '.join(log.facts[key])}", flush=True)
-    if args.mode == "install":
+    if args.mode in INSTALLS:
         reached = result["outcome"] == "installed"
     else:
         reached = result["outcome"] == "session" if args.session else result["outcome"] in ("booted", "session")
@@ -551,6 +557,7 @@ def main() -> int:
     parser.add_argument("--disk", help="qcow2 disk for the install and installed-* modes; a raw stick image for persist-*")
     parser.add_argument("--install-timeout", type=int, default=1800, help="seconds from the install's start to its end (KVM)")
     parser.add_argument("--autoinstall-image", help="registry image the unattended install installs from (Fedora)")
+    parser.add_argument("--offline", action="store_true", help="no internet in the VM (an install from the stick must not need it)")
     parser.add_argument("--autoinstall-autologin", choices=("on", "spec"), default="on",
                         help="on: the install logs in automatically; spec: the spec's settings.autologin decides")
     return run(parser.parse_args())

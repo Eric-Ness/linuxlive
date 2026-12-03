@@ -52,7 +52,7 @@ RUN set -eux; \\
     if plan.base.installer_packages:
         installer = f"""
 # The installer's window (usr/libexec/linuxlive/installer); the install
-# itself is bootc's, from the published image (install-to-disk).
+# itself is bootc's, from the published image or the ISO (install-to-disk).
 RUN set -eux; \\
     dnf -y install {' '.join(plan.base.installer_packages)}; \\
     dnf clean all

@@ -77,13 +77,21 @@ class Installer(Gtk.Window):
         self.stack.add_named(self.form(), "form")
         self.stack.add_named(self.working(), "working")
 
+    def source(self):
+        """Where a Fedora-based system is installed from (install-to-disk)."""
+        if self.base != "fedora":
+            return ""
+        if GLib.file_test("/usr/lib/linuxlive/image.env", GLib.FileTest.EXISTS):
+            return ("\nThis needs an internet connection: the system (about 3 GB) is downloaded while it installs, "
+                    "and afterwards it keeps itself up to date.")
+        return "\nIt is installed from this USB stick, without a network, and does not get new builds of itself afterwards."
+
     def form(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         intro = Gtk.Label(xalign=0, wrap=True)
         intro.set_markup(f"<b>Install {GLib.markup_escape_text(self.name)} on this computer.</b>\n"
                          "The disk you pick is erased completely: every file and system on it is lost."
-                         + ("\nThis needs an internet connection: the system (about 3 GB) is downloaded while it installs, "
-                            "and afterwards it keeps itself up to date." if self.base == "fedora" else ""))
+                         + self.source())
         box.pack_start(intro, False, False, 0)
         grid = Gtk.Grid(column_spacing=12, row_spacing=10)
         box.pack_start(grid, False, False, 0)

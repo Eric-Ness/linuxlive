@@ -334,6 +334,11 @@ Cinnamon on both:
   first-boot service creates the user before the login screen starts. CI
   installs the Fedora examples the same way and checks the installed system
   runs the published image from xfs.
+- Since v0.9.6 a Fedora-based ISO whose image was not published installs too,
+  from the stick and without a network: `live-image` serves the ISO's
+  read-only root to bootc as a one-layer image on 127.0.0.1. There is no
+  registry to follow, so such a system gets no new builds. CI installs two
+  examples this way with the VM's internet off, from UEFI and BIOS starts.
 - Since v0.4.0 a spec can add its own packages, files, build, first-boot and
   first-login scripts, and GitHub repos built in at an exact commit. The
   TestOS examples use every kind; the boot check reports each one and
@@ -343,8 +348,7 @@ Cinnamon on both:
 What it did not prove, or found broken:
 
 - The installer only erases a whole disk: no dual boot, no encryption.
-  Fedora-based ISOs install only while online, and only when their image was
-  published; without it the installer says it cannot install this build.
+  Fedora-based ISOs whose image was published install only while online.
   It has been tested in QEMU, not yet on real hardware.
 - Three of the seven green Fedora KDE runs up to 2026-10-11 logged one
   SELinux denial: systemd reading a uevent socket that was opened before the

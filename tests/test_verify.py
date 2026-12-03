@@ -511,10 +511,26 @@ def test_kde_welcome_and_a_left_over_installer_icon_fail(tmp_path):
 def test_fedora_build_without_a_published_image_must_install_from_the_stick(tmp_path):
     results = make_results(tmp_path / "r", "fedora")
     edit_json(results / "meta.json", lambda d: d.pop("image"))
-    for mode in ("install", "installed-uefi-sb", "installed-bios"):
-        edit_json(results / f"modes/{mode}/result.json", lambda d: d.update(outcome="timeout"))
-    outcomes = verify_results(load("fedora"), results, ["install"], expect_commit=COMMIT)
-    assert any(not o.ok for o in outcomes if o.check == "install")
+    edit_json(results / "modes/installed-uefi-sb/result.json", lambda d: d["facts"].update(bootc_image=["localhost/linuxlive/testos:installed"]))
+
+    def found():
+        return failures(verify_results(load("fedora"), results, ["install"], expect_commit=COMMIT))
+
+    assert any("install-bios: the install from a BIOS start finished" in f for f in found())
+    bios = json.loads((results / "modes/installed-bios/result.json").read_text(encoding="utf-8"))
+    for mode, data in (("install-bios", {"outcome": "installed", "facts": {}}), ("installed-from-bios", bios)):
+        (results / "modes" / mode).mkdir()
+        (results / "modes" / mode / "result.json").write_text(json.dumps(data), encoding="utf-8")
+    assert found() == []
+    edit_json(results / "modes/installed-from-bios/result.json", lambda d: d.update(outcome="timeout"))
+    assert any("installed-from-bios: the disk it made boots under BIOS" in f for f in found())
+
+
+def test_failed_unit_on_the_installed_disk_fails(tmp_path):
+    # Spike 47173688368: bootupd could not read bootc's record, and nothing noticed.
+    results = make_results(tmp_path / "r", "fedora")
+    edit_json(results / "modes/installed-uefi-sb/result.json", lambda d: d["facts"].update(failed_units=["bootloader-update.service"]))
+    assert any("installed-uefi-sb: no failed systemd units" in f for f in failures(verify_results(load("fedora"), results, ["install"], expect_commit=COMMIT)))
 
 
 def test_fedora_live_desktop_needs_the_installer(tmp_path):
