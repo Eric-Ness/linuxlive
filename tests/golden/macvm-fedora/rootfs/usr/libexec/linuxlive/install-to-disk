@@ -288,6 +288,19 @@ umask 077
 label /etc/linuxlive
 label /etc/linuxlive/firstboot.env
 
+# SPIKE: what the bootloader install left.
+{
+	echo "aleph $(cat "$mnt/.bootc-aleph.json" 2>&1)"
+	echo "bootupd $(cat "$mnt/boot/bootupd-state.json" 2>&1)"
+	echo "mbr $(head -c 64 "$disk" | od -An -tx1 | tr -d ' 
+')"
+	for part in $(lsblk -lnpo PATH,TYPE "$disk" | awk '$2 == "part" {print $1}'); do echo "part $part $(blkid -po export "$part" 2>/dev/null | tr '
+' ' ') $(head -c 32 "$part" | od -An -tx1 | tr -d ' 
+')"; done
+	echo "grubdir $(ls "$mnt/boot/grub2" 2>&1 | tr '
+' ' ') i386: $(ls "$mnt/boot/grub2/i386-pc" 2>/dev/null | wc -l)"
+	grep -iE 'bootup|grub|boot' "$log"
+} | sed 's/^/SPIKE /' | cut -c1-900 || true
 progress 98 "Finishing"
 cleanup
 mnt=""

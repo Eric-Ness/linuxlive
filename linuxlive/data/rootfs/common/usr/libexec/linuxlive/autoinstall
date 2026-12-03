@@ -42,6 +42,7 @@ while kill -0 "$job" 2>/dev/null; do
 	last=$now
 done
 if wait "$job"; then
+	grep '^SPIKE ' /tmp/linuxlive-install.log | while IFS= read -r line; do say "LINUXLIVE_FACT install_spike=$line"; done
 	say LINUXLIVE_INSTALLED
 else
 	say "LINUXLIVE_FACT install_error=$(grep '^ERROR ' /tmp/linuxlive-install.log | tail -n 1 | cut -c7-)"
