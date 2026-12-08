@@ -331,7 +331,7 @@ jobs:
           # Fedora (liveos) installs from the published image, or else from the
           # stick, which must work with no internet (and from a BIOS start too).
           extra=() stick=""
-          if ! grep -q '^LL_LIVE_LAYOUT=casper' build/ctx/iso.env; then
+          if grep -q '^LL_LIVE_LAYOUT=liveos' build/ctx/iso.env; then
             if [ -n "$PUBLISH" ]; then
               extra=(--autoinstall-image "$REGISTRY_IMAGE:run-$GITHUB_RUN_ID")
             else
