@@ -47,6 +47,10 @@ def language_packages(plan: Plan) -> list[str]:
         if plan.desktop.id == "cinnamon":
             names.append("cinnamon-l10n")
         return names + list(lang.ubuntu_fonts)
+    if plan.base.apt:
+        # Debian: translations come with the programs; the locale itself is
+        # generated in finalize, so only fonts for scripts the desktop lacks.
+        return list(lang.ubuntu_fonts)
     return [f"langpacks-{lang.fedora}"]
 
 
@@ -62,7 +66,7 @@ def packages_step(plan: Plan) -> str:
     names = option_packages(plan)
     if not names:
         return ""
-    if plan.base.id == "ubuntu":
+    if plan.base.apt:
         run = ("RUN set -eux; \\\n    apt-get update; \\\n    apt-get install -y " + " ".join(names)
                + "; \\\n    apt-get clean; \\\n    rm -rf /var/lib/apt/lists/*")
     else:

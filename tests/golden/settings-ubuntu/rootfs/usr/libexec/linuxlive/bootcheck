@@ -32,12 +32,16 @@ fact build_id "${BUILD_ID:-}"
 fact kernel "$(uname -r)"
 fact cmdline "$(cat /proc/cmdline)"
 # Live from the ISO, or a system the installer put on a disk.
-if grep -qwE 'boot=casper|rd\.live\.image' /proc/cmdline; then fact boot_medium live; else fact boot_medium disk; fi
+if grep -qwE 'boot=casper|boot=live|rd\.live\.image' /proc/cmdline; then fact boot_medium live; else fact boot_medium disk; fi
 fact root_fstype "$(findmnt -no FSTYPE / 2>/dev/null)"
 # A bootc system with composefs has an overlay at /; its file system is at /sysroot.
 if mountpoint -q /sysroot 2>/dev/null; then fact sysroot_fstype "$(findmnt -no FSTYPE /sysroot 2>/dev/null)"; fi
 if command -v dpkg-query >/dev/null 2>&1; then
 	if dpkg-query -W -f='${Status}' casper 2>/dev/null | grep -q 'ok installed'; then fact casper_installed yes; else fact casper_installed no; fi
+	# Debian's live-boot and live-config: the live system has them, an installed one must not.
+	left=$(dpkg-query -W -f='${db:Status-Abbrev}${Package}\n' live-boot live-config 2>/dev/null | sed -n 's/^ii *//p' | tr '\n' ' ')
+	left=${left% }
+	fact live_boot_packages "${left:-none}"
 fi
 fact login_users "$(getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 {print $1}' | sort | tr '\n' ' ' | sed 's/ $//')"
 # An installed bootc system: the image it updates from.

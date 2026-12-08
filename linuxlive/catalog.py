@@ -21,6 +21,13 @@ class Base:
     label: str
     release: str
     image: str | None
+    # How the base is built and booted live: "apt" (a Debian-family image
+    # built with apt) or "bootc" (Fedora Atomic). Ubuntu and Debian share
+    # most of their code through it.
+    family: str
+    # The live-boot system: casper (Ubuntu), live-boot (Debian) or
+    # dmsquash-live (Fedora).
+    live_boot: str
     system_packages: tuple[str, ...]
     live_packages: tuple[str, ...]
     kernel_packages: tuple[str, ...]
@@ -28,12 +35,16 @@ class Base:
     efi_packages: tuple[str, ...]
     # Upstream package -> its neutral replacement, swapped when the image has it.
     replaced_packages: tuple[tuple[str, str], ...] = ()
-    # The installer (Ubuntu only so far): its tools in the image, and the
-    # bootloader packages it installs onto the target disk.
+    # The installer: its tools in the image, and (apt bases) the bootloader
+    # packages it installs onto the target disk.
     installer_packages: tuple[str, ...] = ()
     bootloader_packages: tuple[str, ...] = ()
     # Per-architecture replacements for the package lists above (arm64: ...).
     arch_packages: dict[str, dict[str, tuple[str, ...]]] = field(default_factory=dict)
+
+    @property
+    def apt(self) -> bool:
+        return self.family == "apt"
 
     def packages(self, kind: str, arch: str) -> tuple[str, ...]:
         """A package list (efi_packages, bootloader_packages, ...) for one architecture."""
@@ -112,6 +123,13 @@ def _pairs(value, where: str) -> tuple[tuple[str, str], ...]:
     return tuple(value.items())
 
 
+def _choice(mapping: dict, key: str, choices: tuple[str, ...], where: str) -> str:
+    value = mapping.get(key)
+    if value not in choices:
+        raise CatalogError(f"{where}.{key} must be one of {', '.join(choices)}")
+    return value
+
+
 def _require(mapping: dict, key: str, where: str) -> str:
     value = mapping.get(key)
     if not isinstance(value, str) or not value:
@@ -130,6 +148,8 @@ def parse_catalog(raw: dict) -> Catalog:
             label=_require(b, "label", where),
             release=_require(b, "release", where),
             image=b.get("image"),
+            family=_choice(b, "family", ("apt", "bootc"), where),
+            live_boot=_choice(b, "live_boot", ("casper", "live-boot", "dmsquash-live"), where),
             system_packages=_strings(b.get("system_packages"), f"{where}.system_packages"),
             live_packages=_strings(b.get("live_packages"), f"{where}.live_packages"),
             kernel_packages=_strings(b.get("kernel_packages"), f"{where}.kernel_packages"),

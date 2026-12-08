@@ -76,6 +76,19 @@ def ubuntu_package(release_codename: str, name: str, arch: str = "amd64") -> str
     return None
 
 
+def debian_package(codename: str, name: str, arch: str = "amd64") -> str | None:
+    """Debian's archive (madison) lists each binary package with the CPUs it is built for."""
+    status, body = fetch(f"https://api.ftp-master.debian.org/madison?package={name}&s={codename}&f=json")
+    if status != 200:
+        return f"Debian's archive returned HTTP {status}"
+    for suites in json.loads(body or b"[]"):
+        for versions in suites.get(name, {}).values():
+            for info in versions.values():
+                if arch in info.get("architectures", ()) or "all" in info.get("architectures", ()):
+                    return None
+    return f"not in Debian {codename} for {arch}"
+
+
 def fedora_package(release: str, name: str) -> str | None:
     status, body = fetch(f"https://mdapi.fedoraproject.org/f{release}/pkg/{name}")
     if status != 200:
@@ -112,6 +125,7 @@ def image_tag(ref: str) -> str | None:
 
 
 UBUNTU_CODENAMES = {"26.04": "resolute"}
+DEBIAN_CODENAMES = {"13": "trixie"}
 
 
 def main() -> int:
@@ -132,7 +146,9 @@ def main() -> int:
             checks.append((f"image {base.image}", lambda r=base.image: image_tag(r)))
         # The languages' translations (compiler/options.py names them the same way) and kiosk mode.
         for lang in catalog.languages.values():
-            if base.id == "ubuntu":
+            if base.id == "debian":
+                packages += list(lang.ubuntu_fonts)
+            elif base.id == "ubuntu":
                 packages += [f"language-pack-{lang.ubuntu}", f"language-pack-gnome-{lang.ubuntu}", f"language-pack-kde-{lang.ubuntu}", *lang.ubuntu_fonts]
             else:
                 packages.append(f"langpacks-{lang.fedora}")
@@ -148,6 +164,14 @@ def main() -> int:
             arm += [*base.packages("efi_packages", "arm64"), *base.packages("bootloader_packages", "arm64")]
             for name in dict.fromkeys(arm):
                 checks.append((f"ubuntu arm64 {name}", lambda n=name, c=codename: ubuntu_package(c, n, "arm64")))
+        elif base.id == "debian":
+            codename = DEBIAN_CODENAMES[base.release]
+            for name in dict.fromkeys([*packages, *base.installer_packages, *base.bootloader_packages]):
+                checks.append((f"debian {name}", lambda n=name, c=codename: debian_package(c, n)))
+            arm = [n for n in packages if n not in (*base.efi_packages, *base.bootloader_packages, *base.kernel_packages)]
+            arm += [*base.packages("efi_packages", "arm64"), *base.packages("bootloader_packages", "arm64"), *base.packages("kernel_packages", "arm64")]
+            for name in dict.fromkeys(arm):
+                checks.append((f"debian arm64 {name}", lambda n=name, c=codename: debian_package(c, n, "arm64")))
         elif base.id == "fedora":
             for name in dict.fromkeys(packages):
                 checks.append((f"fedora {name}", lambda n=name, r=base.release: fedora_package(r, n)))

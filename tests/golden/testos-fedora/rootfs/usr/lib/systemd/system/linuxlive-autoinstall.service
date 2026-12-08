@@ -2,8 +2,9 @@
 Description=linuxlive unattended install (QEMU test runs only)
 Documentation=https://linuxlive.com
 ConditionVirtualization=vm
-# Only in the live session (Ubuntu casper or Fedora dmsquash-live).
+# Only in the live session (Ubuntu casper, Debian live-boot or Fedora dmsquash-live).
 ConditionKernelCommandLine=|boot=casper
+ConditionKernelCommandLine=|boot=live
 ConditionKernelCommandLine=|rd.live.image
 # Fedora installs from the registry, so after the network is up.
 Wants=network-online.target

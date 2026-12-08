@@ -102,7 +102,7 @@ def test_script_names_keep_their_order():
     assert script_name(1, Path("b/my script!.sh")) == "20-my-script-.sh"
 
 
-@pytest.mark.parametrize("base", ["ubuntu", "fedora"])
+@pytest.mark.parametrize("base", ["ubuntu", "debian", "fedora"])
 def test_compiled_context_places_every_addition(workspace, base):
     ctx, plan = build_context(extras_spec(workspace, base=base))
     files = ctx.files()
@@ -147,7 +147,7 @@ def test_a_file_cannot_replace_one_linuxlive_writes(workspace):
 
 
 def test_examples_exercise_every_kind_of_addition():
-    for base in ("ubuntu", "fedora"):
+    for base in ("ubuntu", "debian", "fedora"):
         spec = load_spec(EXAMPLES / f"testos-{base}.yaml")
         s = spec.scripts
         assert spec.packages and spec.files and s.build and s.first_boot and s.first_login and spec.repos

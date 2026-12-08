@@ -83,7 +83,8 @@ def add_branding(ctx: BuildContext, plan: Plan) -> None:
 
     add_static_tree(ctx, "common")
     add_static_tree(ctx, plan.desktop.id)
-    add_static_tree(ctx, plan.base.id)
+    # The apt bases (Ubuntu, Debian) share their installer.
+    add_static_tree(ctx, "apt" if plan.base.apt else plan.base.id)
     override = {"gnome": gnome_override, "cinnamon": cinnamon_override}.get(plan.desktop.id)
     if override:
         ctx.add_text("rootfs/usr/share/glib-2.0/schemas/zz_linuxlive.gschema.override", override(plan))

@@ -16,7 +16,7 @@ from linuxlive.spec import load_spec
 from tests.conftest import EXAMPLES, ROOT, spec_data, tiny_jpeg, write_spec
 
 GOLDEN = ROOT / "tests" / "golden"
-PAIRS = [(base, desktop) for base in ("ubuntu", "fedora") for desktop in ("gnome", "kde", "cinnamon")]
+PAIRS = [(base, desktop) for base in ("ubuntu", "debian", "fedora") for desktop in ("gnome", "kde", "cinnamon")]
 COMMON = [
     "Containerfile",
     "iso.env",
@@ -41,6 +41,10 @@ ONLY = {
         "rootfs/etc/apt/preferences.d/linuxlive",
         "rootfs/usr/share/plymouth/themes/linuxlive-text/linuxlive-text.plymouth",
     ],
+    "debian": [
+        "rootfs/etc/live/config.conf.d/linuxlive.conf",
+        "rootfs/etc/apt/preferences.d/linuxlive",
+    ],
     "fedora": [
         "rootfs/etc/sysconfig/livesys",
         "rootfs/usr/lib/systemd/system/bootloader-update.service.d/linuxlive-live.conf",
@@ -60,6 +64,9 @@ FROM = {
     ("fedora", "kde"): "quay.io/fedora/fedora-kinoite:44",
     ("ubuntu", "cinnamon"): "public.ecr.aws/docker/library/ubuntu:26.04",
     ("fedora", "cinnamon"): "quay.io/fedora-ostree-desktops/base-atomic:44",
+    ("debian", "gnome"): "public.ecr.aws/docker/library/debian:trixie",
+    ("debian", "kde"): "public.ecr.aws/docker/library/debian:trixie",
+    ("debian", "cinnamon"): "public.ecr.aws/docker/library/debian:trixie",
 }
 EXAMPLE_NAMES = sorted(p.stem for p in EXAMPLES.glob("*.yaml"))
 
@@ -94,7 +101,7 @@ def test_every_pair_compiles_to_a_complete_context(workspace, base, desktop):
     assert env["LL_BASE"] == base
     assert env["LL_VOLID"] == plan.volid == "TESTOS_0_1"
     assert env["LL_FLATPAKS"] == "org.mozilla.firefox org.videolan.VLC"
-    assert env["LL_LIVE_LAYOUT"] == {"ubuntu": "casper", "fedora": "liveos"}[base]
+    assert env["LL_LIVE_LAYOUT"] == {"ubuntu": "casper", "debian": "live", "fedora": "liveos"}[base]
     branding = parse_env(text(ctx, "rootfs/usr/lib/linuxlive/branding.env"))
     assert branding["LL_DESKTOP"] == desktop
     assert branding["LL_ACCENT_RGB"] == "194,24,91"
@@ -195,15 +202,17 @@ def test_gnome_override_targets_the_ubuntu_session_only_on_ubuntu(workspace):
 
 def test_kernel_arguments_match_the_live_layout(workspace):
     ubuntu, _ = build_context(load_spec(write_spec(workspace, spec_data(base="ubuntu"))))
+    debian, _ = build_context(load_spec(write_spec(workspace, spec_data(base="debian"))))
     fedora, _ = build_context(load_spec(write_spec(workspace, spec_data(base="fedora"))))
     assert "linux /casper/vmlinuz boot=casper quiet splash ---" in text(ubuntu, "iso/boot/grub/grub.cfg")
+    assert "linux /live/vmlinuz boot=live components quiet splash" in text(debian, "iso/boot/grub/grub.cfg")
     assert "root=live:CDLABEL=TESTOS_0_1 rd.live.image" in text(fedora, "iso/boot/grub/grub.cfg")
-    for ctx in (ubuntu, fedora):
+    for ctx in (ubuntu, debian, fedora):
         assert "--file /.disk/linuxlive-testos_0_1" in text(ctx, "iso/bios-embed.cfg")
         assert "configfile $prefix/grub.cfg" in text(ctx, "iso/efi-grub.cfg")
 
 
-@pytest.mark.parametrize("base", ["ubuntu", "fedora"])
+@pytest.mark.parametrize("base", ["ubuntu", "debian", "fedora"])
 def test_bios_boots_start_linux_in_a_graphical_mode_for_the_splash(workspace, base):
     ctx, _ = build_context(load_spec(write_spec(workspace, spec_data(base=base))))
     menu = text(ctx, "iso/boot/grub/grub.cfg")
@@ -229,7 +238,7 @@ def test_jpeg_wallpaper_keeps_its_format(workspace):
     assert "rootfs/usr/share/backgrounds/linuxlive/wallpaper.jpg" in ctx.paths()
 
 
-@pytest.mark.parametrize("base", ["ubuntu", "fedora"])
+@pytest.mark.parametrize("base", ["ubuntu", "debian", "fedora"])
 def test_software_refresh_needs_no_password_on_either_base(workspace, base):
     # GNOME Software refreshes in the background, sometimes while the session
     # is inactive (just after automatic login, or locked); Flatpak's and
@@ -287,7 +296,7 @@ def test_a_spec_splash_becomes_the_script_theme(base):
     assert ("plymouth-plugin-script" in containerfile) == (base == "fedora")
 
 
-@pytest.mark.parametrize("base", ["ubuntu", "fedora"])
+@pytest.mark.parametrize("base", ["ubuntu", "debian", "fedora"])
 def test_without_a_splash_the_theme_is_the_logo_over_a_spinner(workspace, base):
     ctx, _ = build_context(load_spec(write_spec(workspace, spec_data(base=base))))
     assert "ModuleName=two-step" in text(ctx, f"{THEME}/linuxlive.plymouth")
@@ -359,7 +368,7 @@ def test_snap_packages_are_blocked_on_ubuntu(workspace):
     assert containerfile.index("COPY rootfs/etc/apt/preferences.d/linuxlive") < containerfile.index("apt-get install")
 
 
-@pytest.mark.parametrize("base", ["ubuntu", "fedora"])
+@pytest.mark.parametrize("base", ["ubuntu", "debian", "fedora"])
 def test_cinnamon_override_sets_wallpaper_and_menu_logo_in_both_scopes(workspace, base):
     ctx, plan = build_context(load_spec(write_spec(workspace, spec_data(base=base, desktop="cinnamon"))))
     override = text(ctx, "rootfs/usr/share/glib-2.0/schemas/zz_linuxlive.gschema.override")

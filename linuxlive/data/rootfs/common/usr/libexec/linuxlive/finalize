@@ -11,6 +11,9 @@ set -eu
 # LL_* settings come from this generated file.
 # shellcheck source=/dev/null
 . /usr/lib/linuxlive/branding.env
+# Ubuntu and Debian are built with apt and dpkg; most of what follows is the
+# same for both.
+case $LL_BASE in ubuntu | debian) apt=yes ;; *) apt=no ;; esac
 
 INI=/usr/libexec/linuxlive/ini-set
 
@@ -48,7 +51,7 @@ rewrite_os_release() {
 		*) printf 'BUILD_ID="%s"\n' "$LL_BUILD_ID" ;;
 		esac
 	} >"$tmp"
-	if [ "$LL_BASE" = ubuntu ]; then
+	if [ "$apt" = yes ]; then
 		# base-files owns this file. Diverting it keeps our copy through upgrades.
 		dpkg-divert --quiet --local --rename --divert /usr/lib/os-release.upstream --add /usr/lib/os-release
 		if [ -f /etc/lsb-release ]; then
@@ -236,7 +239,7 @@ enable_services() {
 }
 
 rebuild_initramfs() {
-	if [ "$LL_BASE" = ubuntu ]; then
+	if [ "$apt" = yes ]; then
 		update-initramfs -u -k all
 	else
 		kver=$(ls -1 /usr/lib/modules)
@@ -255,7 +258,7 @@ rebuild_initramfs() {
 }
 
 clean_up() {
-	if [ "$LL_BASE" = ubuntu ]; then
+	if [ "$apt" = yes ]; then
 		# Leftovers from the minimized container image, wrong for a desktop OS.
 		rm -f /etc/apt/apt.conf.d/docker-* /etc/dpkg/dpkg.cfg.d/docker-* /usr/sbin/policy-rc.d
 		apt-get clean
@@ -273,7 +276,12 @@ clean_up() {
 # packages; this sets what only the finished image can.
 apply_language() {
 	locale="$LL_LANGUAGE.UTF-8"
-	if [ "$LL_BASE" = ubuntu ]; then
+	if [ "$LL_BASE" = debian ]; then
+		# Debian's locale-gen builds only what /etc/locale.gen lists.
+		sed -i "s/^# *$locale UTF-8/$locale UTF-8/" /etc/locale.gen
+		locale-gen
+		update-locale LANG="$locale"
+	elif [ "$apt" = yes ]; then
 		locale-gen "$locale"
 		update-locale LANG="$locale"
 	else
@@ -285,7 +293,7 @@ apply_language() {
 }
 
 apply_keyboard() {
-	if [ "$LL_BASE" = ubuntu ]; then
+	if [ "$apt" = yes ]; then
 		# Read by the console (console-setup), X11 and systemd-localed.
 		printf 'XKBMODEL="pc105"\nXKBLAYOUT="%s"\nXKBVARIANT=""\nXKBOPTIONS=""\nBACKSPACE="guess"\n' "$LL_KEYBOARD" >/etc/default/keyboard
 	else
@@ -305,12 +313,12 @@ apply_keyboard() {
 apply_timezone() {
 	[ -f "/usr/share/zoneinfo/$LL_TIMEZONE" ] || die "unknown time zone $LL_TIMEZONE"
 	ln -sfn "../usr/share/zoneinfo/$LL_TIMEZONE" /etc/localtime
-	if [ "$LL_BASE" = ubuntu ]; then printf '%s\n' "$LL_TIMEZONE" >/etc/timezone; fi
+	if [ "$apt" = yes ]; then printf '%s\n' "$LL_TIMEZONE" >/etc/timezone; fi
 	log "time zone: $LL_TIMEZONE"
 }
 
 # A menu entry stays installed but is not shown (NoDisplay=true). On Ubuntu
-# the package's file is diverted, so upgrades keep the hidden copy.
+# and Debian the package's file is diverted, so upgrades keep the hidden copy.
 hide_menu_entry() {
 	file=/usr/share/applications/$1.desktop
 	if [ ! -f "$file" ]; then
@@ -321,7 +329,7 @@ hide_menu_entry() {
 	awk '/^\[/ { group = $0; print; if (group == "[Desktop Entry]") print "NoDisplay=true"; next }
 		group == "[Desktop Entry]" && /^NoDisplay[ \t]*=/ { next }
 		{ print }' "$file" >"$tmp"
-	if [ "$LL_BASE" = ubuntu ]; then
+	if [ "$apt" = yes ]; then
 		mkdir -p /usr/share/linuxlive/shown-menu-entries
 		dpkg-divert --quiet --local --rename --divert "/usr/share/linuxlive/shown-menu-entries/$1.desktop" --add "$file"
 	fi
@@ -349,7 +357,7 @@ apply_settings() {
 chmod 0755 /usr/libexec/linuxlive/*
 rewrite_os_release
 install_plymouth_theme
-if [ "$LL_BASE" = ubuntu ]; then
+if [ "$apt" = yes ]; then
 	debrand_ubuntu
 	relax_ding_timeout
 fi

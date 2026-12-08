@@ -94,13 +94,13 @@ def _text(src: Path) -> bytes:
 def packages_step(plan: Plan) -> str:
     """The Containerfile step installing the spec's packages, or nothing."""
     packages = list(plan.spec.packages)
-    if plan.base.id == "ubuntu" and plan.spec.repos:
+    if plan.base.apt and plan.spec.repos:
         # Repos are fetched over HTTPS inside the build (usr/libexec/linuxlive/user-build).
         packages += [p for p in ("curl", "ca-certificates") if p not in packages]
     if not packages:
         return ""
     names = " ".join(packages)
-    if plan.base.id == "ubuntu":
+    if plan.base.apt:
         run = ("RUN set -eux; \\\n    apt-get update; \\\n    apt-get install -y " + names
                + "; \\\n    apt-get clean; \\\n    rm -rf /var/lib/apt/lists/*")
     else:

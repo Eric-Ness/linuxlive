@@ -78,7 +78,7 @@ jobs:
             linuxlive/data/rootfs/common/usr/libexec/linuxlive/ini-set \
             linuxlive/data/rootfs/common/usr/libexec/linuxlive/live-setup \
             linuxlive/data/rootfs/kde/usr/libexec/linuxlive/kde-apply-branding \
-            linuxlive/data/rootfs/ubuntu/usr/libexec/linuxlive/install-to-disk \
+            linuxlive/data/rootfs/apt/usr/libexec/linuxlive/install-to-disk \
             linuxlive/data/rootfs/fedora/usr/libexec/linuxlive/install-to-disk \
             linuxlive/data/rootfs/fedora/usr/libexec/linuxlive/firstboot \
             linuxlive/data/rootfs/common/usr/libexec/linuxlive/autoinstall \

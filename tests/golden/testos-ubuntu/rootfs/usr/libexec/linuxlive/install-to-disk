@@ -14,7 +14,7 @@
 # <what>", a failure as "ERROR <message>" with exit status 1.
 #
 # The disk gets GPT with a BIOS boot partition, an EFI system partition and an
-# ext4 root; GRUB is installed for UEFI (through Ubuntu's signed shim, so
+# ext4 root; GRUB is installed for UEFI (through Ubuntu's or Debian's signed shim, so
 # Secure Boot works) and for BIOS, from the .debs the image carries in
 # /usr/lib/linuxlive/installer/debs (the install works offline).
 set -euo pipefail
@@ -32,11 +32,12 @@ die() {
 	exit 1
 }
 
-# The live system's squashfs, on the boot medium casper mounted.
+# The live system's squashfs, on the boot medium casper (Ubuntu: casper/) or
+# live-boot (Debian: live/) mounted.
 find_squashfs() {
-	for dir in /cdrom /run/live/medium /isodevice; do
-		if [ -f "$dir/casper/filesystem.squashfs" ]; then
-			printf '%s' "$dir/casper/filesystem.squashfs"
+	for sq in /cdrom/casper /run/live/medium/casper /isodevice/casper /run/live/medium/live; do
+		if [ -f "$sq/filesystem.squashfs" ]; then
+			printf '%s' "$sq/filesystem.squashfs"
 			return 0
 		fi
 	done
@@ -209,8 +210,12 @@ printf '%s\n' "$timezone" >"$target/etc/timezone"
 : >"$target/etc/machine-id"
 rm -f "$target/var/lib/dbus/machine-id"
 
-# The live-only parts: casper, its config, the installer and its test hook.
-in_target env DEBIAN_FRONTEND=noninteractive dpkg --purge casper >/dev/null
+# The live-only parts: casper (Ubuntu) or live-boot and live-config (Debian),
+# their config, the installer and its test hook.
+live_packages=$(in_target dpkg-query -W -f='${db:Status-Abbrev}${Package}\n' casper live-boot live-boot-initramfs-tools live-config live-config-systemd live-tools 2>/dev/null | sed -n 's/^ii *//p' || true)
+# shellcheck disable=SC2086 # one package name per word
+[ -z "$live_packages" ] || in_target env DEBIAN_FRONTEND=noninteractive dpkg --purge $live_packages >/dev/null
+rm -rf "$target/etc/live"
 rm -f "$target/etc/casper.conf" \
 	"$target/usr/share/applications/linuxlive-install.desktop" \
 	"$target/etc/skel/Desktop/linuxlive-install.desktop" \
@@ -254,14 +259,14 @@ mkdir -p "$target/tmp/linuxlive-debs"
 cp "$DEBS"/*.deb "$target/tmp/linuxlive-debs/"
 in_target sh -c 'DEBIAN_FRONTEND=noninteractive dpkg -i /tmp/linuxlive-debs/*.deb' >/dev/null || die "installing the bootloader packages failed"
 rm -rf "$target/tmp/linuxlive-debs" "$target$DEBS"
-# Twice: as EFI/ubuntu with a firmware boot entry, and with --removable as
+# Twice: as EFI/ubuntu (EFI/debian), the directory the signed GRUB looks in, with a firmware boot entry, and with --removable as
 # EFI/BOOT/BOOTX64.EFI (BOOTAA64.EFI on ARM), which every UEFI firmware starts even without an entry
 # (Ubuntu's grub-install has no --force-extra-removable to do both at once).
 # Output goes to the log, so a failure says why.
 # shellcheck disable=SC2154 # LL_ARCH comes from branding.env
 case ${LL_ARCH:-amd64} in arm64) efi_target=arm64-efi ;; *) efi_target=x86_64-efi ;; esac
 efi_grub() {
-	in_target grub-install --target="$efi_target" --efi-directory=/boot/efi --bootloader-id=ubuntu --uefi-secure-boot "$@"
+	in_target grub-install --target="$efi_target" --efi-directory=/boot/efi --bootloader-id="$LL_BASE" --uefi-secure-boot "$@"
 }
 if [ -d /sys/firmware/efi ]; then
 	# Some firmware refuses new boot entries; the fallback path still boots.

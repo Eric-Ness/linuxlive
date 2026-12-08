@@ -32,9 +32,9 @@ def test_arches_default_to_amd64(workspace):
     assert env(ctx, "iso.env")["LL_ARCH"] == "amd64" and env(ctx, "iso.env")["LL_BIOS"] == "1"
 
 
-@pytest.mark.parametrize("base", ["ubuntu", "fedora"])
+@pytest.mark.parametrize("base", ["ubuntu", "debian", "fedora"])
 def test_an_arm64_build(workspace, base):
-    spec = load_spec(write_spec(workspace, spec_data(base=base, desktop="kde" if base == "fedora" else "gnome", arches=["amd64", "arm64"])))
+    spec = load_spec(write_spec(workspace, spec_data(base=base, desktop="gnome" if base == "ubuntu" else "kde", arches=["amd64", "arm64"])))
     ctx, plan = build_context(spec, arch="arm64")
     assert plan.flatpak_arch == "aarch64" and plan.iso_name == f"testos-0.1-{base}-arm64.iso"
     iso = env(ctx, "iso.env")
@@ -127,9 +127,9 @@ def arm_results(root: Path, base: str = "ubuntu") -> Path:
     return results
 
 
-@pytest.mark.parametrize("base", ["ubuntu", "fedora"])
+@pytest.mark.parametrize("base", ["ubuntu", "debian", "fedora"])
 def test_good_arm64_results_pass(workspace, tmp_path, base):
-    spec = load_spec(write_spec(workspace, spec_data(base=base, desktop="kde" if base == "fedora" else "gnome", arches=["amd64", "arm64"])))
+    spec = load_spec(write_spec(workspace, spec_data(base=base, desktop="gnome" if base == "ubuntu" else "kde", arches=["amd64", "arm64"])))
     results = arm_results(tmp_path / "r", base)
     outcomes = verify_results(spec, results, expect_commit=COMMIT)
     assert failures(outcomes) == []

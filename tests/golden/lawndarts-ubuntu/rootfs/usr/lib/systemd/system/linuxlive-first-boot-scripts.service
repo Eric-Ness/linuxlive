@@ -3,6 +3,7 @@ Description=The distro's own first-boot scripts (installed systems only, once)
 Documentation=https://linuxlive.com
 # Not in the live session, and only once.
 ConditionKernelCommandLine=!boot=casper
+ConditionKernelCommandLine=!boot=live
 ConditionKernelCommandLine=!rd.live.image
 ConditionPathExists=!/var/lib/linuxlive/first-boot-done
 ConditionDirectoryNotEmpty=/usr/lib/linuxlive/first-boot.d

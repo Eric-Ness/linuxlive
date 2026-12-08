@@ -30,7 +30,7 @@
     },
     "base": {
       "description": "Distribution the build starts from.",
-      "enum": ["ubuntu", "fedora"]
+      "enum": ["ubuntu", "debian", "fedora"]
     },
     "desktop": {
       "description": "Desktop environment.",
@@ -187,7 +187,7 @@
       }
     },
     "packages": {
-      "description": "Packages from the base's own archive (Ubuntu's apt or Fedora's dnf), installed into the image.",
+      "description": "Packages from the base's own archive (Ubuntu's or Debian's apt, or Fedora's dnf), installed into the image.",
       "type": "array",
       "uniqueItems": true,
       "maxItems": 100,

@@ -25,6 +25,7 @@ def iso_report(layout: str) -> dict:
     payload = {
         "casper": {"casper/filesystem.squashfs": 3 * GB, "casper/vmlinuz": 15 << 20, "casper/initrd": 80 << 20},
         "liveos": {"LiveOS/squashfs.img": 3 * GB, "live/vmlinuz": 15 << 20, "live/initrd.img": 80 << 20},
+        "live": {"live/filesystem.squashfs": 3 * GB, "live/vmlinuz": 15 << 20, "live/initrd.img": 80 << 20},
     }[layout]
     return {
         "volume_id": "TESTOS_0_1",
@@ -48,10 +49,18 @@ def iso_report(layout: str) -> dict:
     }
 
 
+PRETTY_NAMES = {
+    "ubuntu": "TestOS 0.1 (based on Ubuntu 26.04 LTS)",
+    "debian": "TestOS 0.1 (based on Debian GNU/Linux 13 (trixie))",
+    "fedora": "TestOS 0.1 (based on Fedora Linux 44 (Kinoite))",
+}
+LAYOUTS = {"ubuntu": "casper", "debian": "live", "fedora": "liveos"}
+
+
 def boot_result(mode: str, base: str, *, session: bool) -> dict:
     facts = {
         "os_name": ["TestOS"],
-        "os_pretty_name": ["TestOS 0.1 (based on Ubuntu 26.04 LTS)" if base == "ubuntu" else "TestOS 0.1 (based on Fedora Linux 44 (Kinoite))"],
+        "os_pretty_name": [PRETTY_NAMES[base]],
         "image_id": ["testos"],
         "image_version": ["0.1"],
         "build_id": ["2026.10.15.7"],
@@ -60,14 +69,14 @@ def boot_result(mode: str, base: str, *, session: bool) -> dict:
         "plymouth_theme": ["linuxlive"],
         "plymouth_text_theme": ["linuxlive-text" if base == "ubuntu" else "text"],
         "initrd_plymouth_themes": ["linuxlive linuxlive-text spinner" if base == "ubuntu" else "details linuxlive text"],
-        "selinux": ["absent" if base == "ubuntu" else "Enforcing"],
+        "selinux": ["Enforcing" if base == "fedora" else "absent"],
         "flatpak": ["org.mozilla.firefox", "org.videolan.VLC"],
         "hostname": ["testos"],
-        "issue": ["TestOS 0.1 \\n \\l" if base == "ubuntu" else "\\S"],
+        "issue": ["\\S" if base == "fedora" else "TestOS 0.1 \\n \\l"],
     }
     if base == "ubuntu":
         facts["dock_show_apps_icon"] = ["generic"]
-    else:
+    if base == "fedora":
         facts["fedora_logo_packages"] = ["none"]
     markers = ["LINUXLIVE_BOOTCHECK_START", "LINUXLIVE_BOOTED"]
     if session:
@@ -86,7 +95,7 @@ def boot_result(mode: str, base: str, *, session: bool) -> dict:
             facts["casper_md5check"] = ["pass"]
             facts["installer_launcher"] = ["trusted=true mode=755"]
             facts["desktop_icons"] = ["running"]
-        if base == "fedora":  # TestOS on Fedora is KDE
+        if base != "ubuntu":  # TestOS on Debian and Fedora is KDE
             facts["kde_launcher_icon"] = ["linuxlive-logo"]
             facts["plasma_welcome_installer"] = ["none"]
         # The TestOS examples' own packages, file, build steps and first-login script.
@@ -113,7 +122,7 @@ def make_results(root: Path, base: str = "ubuntu") -> Path:
     if base == "fedora":
         meta["image"] = FEDORA_IMAGE
     (root / "meta.json").write_text(json.dumps(meta))
-    (root / "iso.json").write_text(json.dumps(iso_report("casper" if base == "ubuntu" else "liveos")))
+    (root / "iso.json").write_text(json.dumps(iso_report(LAYOUTS[base])))
     for mode in BOOT_MODES:
         mode_dir = root / "modes" / mode
         mode_dir.mkdir(parents=True)
@@ -132,6 +141,8 @@ def make_results(root: Path, base: str = "ubuntu") -> Path:
     installed["facts"].pop("installer_launcher", None)  # no launcher on the installed desktop
     if base == "ubuntu":
         installed["facts"].update(root_fstype=["ext4"], casper_installed=["no"])
+    elif base == "debian":
+        installed["facts"].update(root_fstype=["ext4"], casper_installed=["no"], live_boot_packages=["none"])
     else:
         installed["facts"].update(root_fstype=["overlay"], sysroot_fstype=["xfs"], bootc_image=[FEDORA_IMAGE], bootc_transport=["registry"],
                                   cmdline=["BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default/vmlinuz root=UUID=0 rw rhgb quiet"])
@@ -159,7 +170,7 @@ def edit_json(path: Path, change) -> None:
     path.write_text(json.dumps(data))
 
 
-@pytest.mark.parametrize("base", ["ubuntu", "fedora"])
+@pytest.mark.parametrize("base", ["ubuntu", "debian", "fedora"])
 def test_good_results_pass_every_check(tmp_path, base):
     results = make_results(tmp_path / "r", base)
     outcomes = verify_results(load(base), results, expect_commit=COMMIT)

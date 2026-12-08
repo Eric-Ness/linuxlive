@@ -59,6 +59,7 @@ ARCH_BOOT_MODES = {"amd64": ("bios-cd", "uefi-cd", "uefi-sb-cd", "bios-usb", "ue
 LAYOUT_FILES = {
     "casper": {"casper/filesystem.squashfs": 500 * MB, "casper/vmlinuz": 5 * MB, "casper/initrd": 10 * MB},
     "liveos": {"LiveOS/squashfs.img": 500 * MB, "live/vmlinuz": 5 * MB, "live/initrd.img": 10 * MB},
+    "live": {"live/filesystem.squashfs": 500 * MB, "live/vmlinuz": 5 * MB, "live/initrd.img": 10 * MB},
 }
 # xorriso writes the boot catalog, and patches a boot info table into the El
 # Torito image, as it writes the ISO, so md5sum.txt cannot cover those two.
@@ -197,18 +198,18 @@ def _same_zone(a: str | None, b: str) -> bool:
 
 
 def _check_upstream_branding(c: _Collector, plan: Plan, result: dict) -> None:
-    """Ubuntu's and Fedora's logos are their trademarks; the distro shows its own."""
+    """Ubuntu's, Debian's and Fedora's names and logos are theirs; the distro shows its own."""
     spec = plan.spec
     if plan.base.id == "fedora":
         logos = _fact(result, "fedora_logo_packages")
         c.expect(logos == "none", f"Fedora logo packages installed: {logos!r}, expected 'none'")
-    if plan.base.id == "ubuntu":
+    if plan.base.apt:
         issue = _fact(result, "issue") or ""
         c.expect(
             issue.startswith(f"{spec.name} {spec.version} "),
             f"/etc/issue begins {issue!r}, expected {spec.name + ' ' + spec.version!r}",
         )
-        if plan.desktop.id == "gnome":
+        if plan.base.id == "ubuntu" and plan.desktop.id == "gnome":
             icon = _fact(result, "dock_show_apps_icon")
             c.expect(icon == "generic", f"dock's Show Apps icon is {icon!r}, expected GNOME's grid ('generic'), not the Ubuntu logo")
     if plan.desktop.id == "kde" and plan.kiosk_app is None:
@@ -554,6 +555,9 @@ def check_install(plan: Plan, results: Path) -> list[Outcome]:
             c.expect("rhgb" in cmdline, f"installed-uefi-sb: the installed system starts with the boot splash (rhgb in cmdline {' '.join(cmdline)!r})")
         else:
             c.expect(_fact(uefi, "casper_installed") == "no", f"installed-uefi-sb: casper removed (casper_installed {_fact(uefi, 'casper_installed')!r})")
+            if plan.base.live_boot == "live-boot":
+                left = _fact(uefi, "live_boot_packages")
+                c.expect(left == "none", f"installed-uefi-sb: live-boot and live-config removed (still installed: {left!r})")
         c.expect(_fact(uefi, "login_users") == TEST_USER, f"installed-uefi-sb: the only login user is {TEST_USER!r} (found {_fact(uefi, 'login_users')!r})")
         session_user = KIOSK_USER if plan.kiosk_app else TEST_USER
         c.expect(_fact(uefi, "session_user") == session_user, f"installed-uefi-sb: logged in as {session_user!r} (session user {_fact(uefi, 'session_user')!r})")

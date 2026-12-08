@@ -178,9 +178,12 @@ def plan_build(spec: Spec, catalog: Catalog, arch: str = "") -> Plan:
     if variant is None:
         raise CompileError(f"{desktop.label} is not available on {base.label}")
     volid = volume_id(spec)
-    if spec.base == "ubuntu":
+    if base.live_boot == "casper":
         layout, kernel_args = "casper", "boot=casper quiet splash ---"
-    elif spec.base == "fedora":
+    elif base.live_boot == "live-boot":
+        # live-boot finds live/filesystem.squashfs on the medium itself.
+        layout, kernel_args = "live", "boot=live components quiet splash"
+    elif base.live_boot == "dmsquash-live":
         layout = "liveos"
         kernel_args = f"root=live:CDLABEL={volid} rd.live.image rd.live.overlay.overlayfs=1 quiet rhgb"
     else:

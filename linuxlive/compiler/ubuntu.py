@@ -1,4 +1,8 @@
-"""Ubuntu build contexts: an apt-built container image booted live by casper."""
+"""apt build contexts: Ubuntu (booted live by casper) and Debian (by live-boot).
+
+Both are an apt-built container image; they differ in how the live system
+boots and finds its user, and in where a few boot files come from.
+"""
 
 from __future__ import annotations
 
@@ -24,22 +28,38 @@ def add_base(ctx: BuildContext, plan: Plan) -> None:
         + "Pin: release a=*\n"
         + "Pin-Priority: -1\n",
     )
-    # casper reads this at boot. FLAVOUR must be non-empty, or casper replaces
-    # USERNAME and HOST with a name taken from the boot medium.
-    ctx.add_text(
-        "rootfs/etc/casper.conf",
-        header_comment(plan)
-        + f'export USERNAME="{LIVE_USER}"\n'
-        + 'export USERFULLNAME="Live session user"\n'
-        + f'export HOST="{plan.hostname}"\n'
-        + 'export BUILD_SYSTEM="Ubuntu"\n'
-        + f'export FLAVOUR="{spec.name}"\n',
-    )
-    ctx.add_text("rootfs/usr/share/plymouth/themes/linuxlive-text/linuxlive-text.plymouth", text_splash(plan))
+    if base.live_boot == "casper":
+        # casper reads this at boot. FLAVOUR must be non-empty, or casper replaces
+        # USERNAME and HOST with a name taken from the boot medium.
+        ctx.add_text(
+            "rootfs/etc/casper.conf",
+            header_comment(plan)
+            + f'export USERNAME="{LIVE_USER}"\n'
+            + 'export USERFULLNAME="Live session user"\n'
+            + f'export HOST="{plan.hostname}"\n'
+            + 'export BUILD_SYSTEM="Ubuntu"\n'
+            + f'export FLAVOUR="{spec.name}"\n',
+        )
+        # Plymouth's text fallback; its ubuntu-text plugin is Ubuntu's own.
+        ctx.add_text("rootfs/usr/share/plymouth/themes/linuxlive-text/linuxlive-text.plymouth", text_splash(plan))
+        kernel, initrd = "/casper/vmlinuz", "/casper/initrd"
+    else:
+        # live-config reads this at boot: the live user (made from /etc/skel,
+        # with passwordless sudo and the display manager's autologin) and the
+        # host name. Its default user is "user"; linuxlive's is "live" on
+        # every base.
+        ctx.add_text(
+            "rootfs/etc/live/config.conf.d/linuxlive.conf",
+            header_comment(plan)
+            + f'LIVE_USERNAME="{LIVE_USER}"\n'
+            + 'LIVE_USER_FULLNAME="Live session user"\n'
+            + f'LIVE_HOSTNAME="{plan.hostname}"\n',
+        )
+        kernel, initrd = "/live/vmlinuz", "/live/initrd.img"
     # The installer's launcher: in the menu and on the live user's desktop
-    # (casper creates the live user from /etc/skel).
+    # (casper and live-config create the live user from /etc/skel).
     add_install_launcher(ctx, plan)
-    add_grub_configs(ctx, plan, kernel="/casper/vmlinuz", initrd="/casper/initrd", install=True)
+    add_grub_configs(ctx, plan, kernel=kernel, initrd=initrd, install=True)
     ctx.add_text("Containerfile", containerfile(plan))
 
 
@@ -70,13 +90,20 @@ def _apt(*commands: str) -> str:
     return "RUN " + "; \\\n    ".join(steps)
 
 
+def _locale_step(plan: Plan) -> str:
+    if plan.base.id == "ubuntu":
+        return "locale-gen en_US.UTF-8"
+    # Debian's locale-gen builds what /etc/locale.gen lists, and it lists nothing.
+    return "sed -i 's/^# *en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen; \\\n    locale-gen"
+
+
 def containerfile(plan: Plan) -> str:
     base = plan.base
     image = plan.base_image
     desktop = plan.variant.packages
     efi = plan.arch.efi
     return f"""{header_comment(plan)}
-# Stage 1: unpack the signed Secure Boot chain (shim and GRUB) from Ubuntu's
+# Stage 1: unpack the signed Secure Boot chain (shim and GRUB) from {base.label}'s
 # packages without installing them. The ISO assembler copies these binaries
 # into the ISO's EFI partition.
 FROM {image} AS efi
@@ -92,7 +119,10 @@ RUN set -eux; \\
         if [ -f "$shim" ]; then break; fi; \\
     done; \\
     cp "$shim" /out/shim{efi}.efi; \\
-    cp /x/usr/lib/shim/mm{efi}.efi /out/mm{efi}.efi; \\
+    for mm in /x/usr/lib/shim/mm{efi}.efi.signed /x/usr/lib/shim/mm{efi}.efi; do \\
+        if [ -f "$mm" ]; then break; fi; \\
+    done; \\
+    cp "$mm" /out/mm{efi}.efi; \\
     cp /x/usr/lib/grub/{plan.arch.grub_target}-signed/gcd{efi}.efi.signed /out/grub{efi}.efi
 
 # Stage 2: the distro.
@@ -108,13 +138,13 @@ RUN set -eux; \\
     if id ubuntu >/dev/null 2>&1; then userdel ubuntu; rm -rf /home/ubuntu; fi; \\
     apt-get update; \\
     apt-get install -y {' '.join(base.system_packages)}; \\
-    locale-gen en_US.UTF-8; \\
+    {_locale_step(plan)}; \\
     update-locale LANG=en_US.UTF-8; \\
     apt-get clean; \\
     rm -rf /var/lib/apt/lists/*
 
 # Live boot, boot splash, Flatpak, then the kernel.
-{_apt("apt-get install -y " + " ".join(base.live_packages), "apt-get install -y --no-install-recommends " + " ".join(base.kernel_packages))}
+{_apt("apt-get install -y " + " ".join(base.live_packages), "apt-get install -y --no-install-recommends " + " ".join(plan.base_packages("kernel_packages")))}
 
 # Desktop: {plan.desktop.label}.
 {_apt("apt-get install -y " + " ".join(desktop))}

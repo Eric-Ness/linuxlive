@@ -27,7 +27,7 @@ from linuxlive.spec import Spec
 
 __all__ = ["MARKER", "BuildContext", "CompileError", "Plan", "build_context", "compile_spec", "plan_build"]
 
-_BASES = {"ubuntu": ubuntu.add_base, "fedora": fedora.add_base}
+_BASES = {"ubuntu": ubuntu.add_base, "debian": ubuntu.add_base, "fedora": fedora.add_base}
 
 
 def build_context(spec: Spec, catalog: Catalog | None = None, arch: str = "") -> tuple[BuildContext, Plan]:

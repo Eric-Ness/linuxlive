@@ -160,7 +160,7 @@ def test_the_computer_name_reaches_casper(workspace):
     assert 'export HOST="lab-pc"' in text(ctx, "rootfs/etc/casper.conf")
 
 
-@pytest.mark.parametrize("base", ["ubuntu", "fedora"])
+@pytest.mark.parametrize("base", ["ubuntu", "debian", "fedora"])
 def test_gnome_types_with_the_spec_layout(workspace, base):
     ctx, _ = build_context(load_spec(write_spec(workspace, spec_data(base=base, settings={"keyboard": "fr"}))))
     override = text(ctx, "rootfs/usr/share/glib-2.0/schemas/zz_linuxlive.gschema.override")
@@ -192,11 +192,11 @@ def test_firefox_policies(workspace):
     assert "Homepage" not in json.loads(text(ctx, "rootfs/usr/lib/linuxlive/firefox/policies/policies.json"))["policies"]
 
 
-@pytest.mark.parametrize("base", ["ubuntu", "fedora"])
+@pytest.mark.parametrize("base", ["ubuntu", "debian", "fedora"])
 def test_kiosk_mode(workspace, base):
     spec = load_spec(write_spec(workspace, spec_data(base=base, kiosk={"app": "firefox"}, settings={"keyboard": "de"})))
     ctx, plan = build_context(spec)
-    x11 = "--nosocket=wayland --socket=x11 " if base == "ubuntu" else ""  # Ubuntu's Cage 0.2.1: see catalog kiosk_x11
+    x11 = "--nosocket=wayland --socket=x11 " if base in ("ubuntu", "debian") else ""  # Cage before 0.3.0: see catalog kiosk_x11
     assert text(ctx, "rootfs/usr/libexec/linuxlive/kiosk-app").endswith(f"exec flatpak run {x11}org.mozilla.firefox --kiosk\n")
     assert ctx.files()["rootfs/usr/libexec/linuxlive/kiosk-app"][1] == 0o755
     unit = text(ctx, "rootfs/usr/lib/systemd/system/linuxlive-kiosk.service")
@@ -211,7 +211,7 @@ def test_kiosk_mode(workspace, base):
         assert "ConditionKernelCommandLine=linuxlive.install" in text(ctx, f"rootfs/usr/lib/systemd/system/{dm}.service.d/linuxlive-kiosk.conf")
     assert f"u {KIOSK_USER} - " in text(ctx, "rootfs/usr/lib/sysusers.d/linuxlive-kiosk.conf")
     assert f"d /var/lib/{KIOSK_USER} 0700 {KIOSK_USER} {KIOSK_USER}" in text(ctx, "rootfs/usr/lib/tmpfiles.d/linuxlive-kiosk.conf")
-    packages = {"ubuntu": "cage xwayland", "fedora": "cage xorg-x11-server-Xwayland"}[base]
+    packages = {"ubuntu": "cage xwayland", "debian": "cage xwayland", "fedora": "cage xorg-x11-server-Xwayland"}[base]
     assert packages in text(ctx, "Containerfile")
     branding = env(ctx, "rootfs/usr/lib/linuxlive/branding.env")
     assert branding["LL_KIOSK_APP"] == "org.mozilla.firefox" and branding["LL_KIOSK_USER"] == KIOSK_USER
@@ -235,8 +235,8 @@ def test_the_installer_offers_the_spec_defaults():
     installer = (ROOT / "linuxlive/data/rootfs/common/usr/libexec/linuxlive/installer").read_text(encoding="utf-8")
     assert "Gtk.Entry(text=self.default_hostname)" in installer
     assert 'Gtk.CheckButton(label="Log in automatically", active=self.default_autologin)' in installer
-    for base in ("ubuntu", "fedora"):
-        backend = (ROOT / f"linuxlive/data/rootfs/{base}/usr/libexec/linuxlive/install-to-disk").read_text(encoding="utf-8")
+    for base in ("ubuntu", "debian", "fedora"):
+        backend = (ROOT / f"linuxlive/data/rootfs/{"fedora" if base == "fedora" else "apt"}/usr/libexec/linuxlive/install-to-disk").read_text(encoding="utf-8")
         assert "autologin=${LL_AUTOLOGIN_DEFAULT:-0}" in backend and "--no-autologin) autologin=0" in backend
 
 

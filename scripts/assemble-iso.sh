@@ -112,7 +112,7 @@ done
 mkdir -p "$root"/{proc,sys,dev,run,tmp}
 chmod 1777 "$root/tmp"
 : >"$root/etc/machine-id" # empty: systemd generates one per boot
-if [[ $LL_BASE == ubuntu ]]; then
+if [[ $LL_BASE == ubuntu || $LL_BASE == debian ]]; then
 	mkdir -p "$root/var/lib/dbus"
 	ln -sfn /etc/machine-id "$root/var/lib/dbus/machine-id"
 	rm -f "$root"/var/cache/apt/*.bin
@@ -150,7 +150,7 @@ squash() {
 # Every installed package with its version and the source package it was built
 # from, published beside the ISO so anyone can find the matching source.
 case $LL_LIVE_LAYOUT in
-casper) chroot "$root" dpkg-query -W --showformat='${binary:Package} ${Version} ${source:Package}=${source:Version}\n' ;;
+casper | live) chroot "$root" dpkg-query -W --showformat='${binary:Package} ${Version} ${source:Package}=${source:Version}\n' ;;
 liveos) chroot "$root" rpm -qa --qf '%{NAME}.%{ARCH} %{EPOCHNUM}:%{VERSION}-%{RELEASE} %{SOURCERPM}\n' ;;
 esac | LC_ALL=C sort >"$out.packages"
 [[ -s $out.packages ]] || die "no package list"
@@ -173,6 +173,20 @@ casper)
 	chroot "$root" dpkg-query -W --showformat='${Package} ${Version}\n' >"$iso/casper/filesystem.manifest"
 	du -sx --block-size=1 "$root" | cut -f1 >"$iso/casper/filesystem.size"
 	squash "$iso/casper/filesystem.squashfs"
+	;;
+live)
+	# Debian's live-boot looks for live/*.squashfs on every medium it finds.
+	mkdir -p "$iso/live"
+	kernel=$(find "$root/boot" -maxdepth 1 -name 'vmlinuz-*' -printf '%f\n' | sort -V | tail -n 1)
+	[[ -n $kernel ]] || die "no kernel in /boot"
+	kver=${kernel#vmlinuz-}
+	[[ -f $root/boot/initrd.img-$kver ]] || die "no initrd for kernel $kver"
+	cp "$root/boot/vmlinuz-$kver" "$iso/live/vmlinuz"
+	cp "$root/boot/initrd.img-$kver" "$iso/live/initrd.img"
+	chroot "$root" dpkg-query -W --showformat='${Package} ${Version}\n' >"$iso/live/filesystem.packages"
+	# The installer reads the unpacked size from here, as from casper's.
+	du -sx --block-size=1 "$root" | cut -f1 >"$iso/live/filesystem.size"
+	squash "$iso/live/filesystem.squashfs"
 	;;
 liveos)
 	mkdir -p "$iso/live" "$iso/LiveOS"
