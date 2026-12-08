@@ -134,11 +134,18 @@ case $fullname in *:* | *$'\n'* | *\'*) die "the name may not contain : ' or a l
 problem=$(disk_problem "$disk")
 [ "$problem" = ok ] || die "$disk cannot be used: $problem"
 source=${image:-$LL_IMAGE_REF}
+# Where the installed system looks for newer builds: the registry it came from.
+target_transport=registry
 trap cleanup EXIT
 if [ -z "$source" ]; then
 	# Not published: install the live system itself, served on 127.0.0.1 as an
 	# image (live-image). Nothing to update from later, so a name that says so.
 	LL_IMAGE_REF=localhost/linuxlive/$LL_ID:installed
+	# A local name (the computer's own container storage), not a registry:
+	# with a registry name, Discover and bootc upgrade try to reach
+	# https://localhost and report an error. Discover skips update checks for
+	# local transports, and bootc upgrade takes a newer build loaded there.
+	target_transport=containers-storage
 	progress 2 "Reading $LL_NAME from the USB stick"
 	state=$(mktemp -d /run/linuxlive-image.XXXXXX)
 	mkdir "$state/root"
@@ -194,7 +201,7 @@ log=$(mktemp)
 pct=4
 for try in 1 2 3; do
 	BOOTC_SETENFORCE0_FALLBACK=1 bootc install to-disk --wipe --filesystem xfs --skip-fetch-check \
-		--source-imgref "docker://$source" --target-imgref "$LL_IMAGE_REF" "$disk" >"$log" 2>&1 &
+		--source-imgref "docker://$source" --target-imgref "$LL_IMAGE_REF" --target-transport "$target_transport" "$disk" >"$log" 2>&1 &
 	job=$!
 	while kill -0 "$job" 2>/dev/null; do
 		sleep 5

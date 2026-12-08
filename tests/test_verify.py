@@ -133,7 +133,7 @@ def make_results(root: Path, base: str = "ubuntu") -> Path:
     if base == "ubuntu":
         installed["facts"].update(root_fstype=["ext4"], casper_installed=["no"])
     else:
-        installed["facts"].update(root_fstype=["overlay"], sysroot_fstype=["xfs"], bootc_image=[FEDORA_IMAGE],
+        installed["facts"].update(root_fstype=["overlay"], sysroot_fstype=["xfs"], bootc_image=[FEDORA_IMAGE], bootc_transport=["registry"],
                                   cmdline=["BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default/vmlinuz root=UUID=0 rw rhgb quiet"])
     bios = boot_result("bios-usb", base, session=False)
     bios["mode"] = "installed-bios"
@@ -511,7 +511,8 @@ def test_kde_welcome_and_a_left_over_installer_icon_fail(tmp_path):
 def test_fedora_build_without_a_published_image_must_install_from_the_stick(tmp_path):
     results = make_results(tmp_path / "r", "fedora")
     edit_json(results / "meta.json", lambda d: d.pop("image"))
-    edit_json(results / "modes/installed-uefi-sb/result.json", lambda d: d["facts"].update(bootc_image=["localhost/linuxlive/testos:installed"]))
+    edit_json(results / "modes/installed-uefi-sb/result.json",
+              lambda d: d["facts"].update(bootc_image=["localhost/linuxlive/testos:installed"], bootc_transport=["containers-storage"]))
 
     def found():
         return failures(verify_results(load("fedora"), results, ["install"], expect_commit=COMMIT))
@@ -524,6 +525,17 @@ def test_fedora_build_without_a_published_image_must_install_from_the_stick(tmp_
     assert found() == []
     edit_json(results / "modes/installed-from-bios/result.json", lambda d: d.update(outcome="timeout"))
     assert any("installed-from-bios: the disk it made boots under BIOS" in f for f in found())
+
+
+def test_a_system_installed_from_the_stick_names_a_local_image(tmp_path):
+    # v0.9.6 named it as a registry image (docker://localhost/...): Discover
+    # then tried https://localhost and showed "Update Issue" every time it opened.
+    results = make_results(tmp_path / "r", "fedora")
+    edit_json(results / "meta.json", lambda d: d.pop("image"))
+    edit_json(results / "modes/installed-uefi-sb/result.json",
+              lambda d: d["facts"].update(bootc_image=["localhost/linuxlive/testos:installed"], bootc_transport=["registry"]))
+    found = failures(verify_results(load("fedora"), results, ["install"], expect_commit=COMMIT))
+    assert any("the image's transport is 'containers-storage' (bootc status: 'registry')" in f for f in found)
 
 
 def test_failed_unit_on_the_installed_disk_fails(tmp_path):

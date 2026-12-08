@@ -545,6 +545,10 @@ def check_install(plan: Plan, results: Path) -> list[Outcome]:
             c.expect(_fact(uefi, "root_fstype") == "ext4", f"installed-uefi-sb: root file system is {_fact(uefi, 'root_fstype')!r}, expected 'ext4'")
         if fedora:
             c.expect(_fact(uefi, "bootc_image") == image, f"installed-uefi-sb: a bootc system updating from {image!r} (bootc status: {_fact(uefi, 'bootc_image')!r})")
+            # From the stick: a local image name, which Discover does not try to reach.
+            transport = "containers-storage" if stick else "registry"
+            c.expect(_fact(uefi, "bootc_transport") == transport,
+                     f"installed-uefi-sb: the image's transport is {transport!r} (bootc status: {_fact(uefi, 'bootc_transport')!r})")
             # Plymouth draws the splash only for a kernel started with rhgb (the image's kargs.d).
             cmdline = (_fact(uefi, "cmdline") or "").split()
             c.expect("rhgb" in cmdline, f"installed-uefi-sb: the installed system starts with the boot splash (rhgb in cmdline {' '.join(cmdline)!r})")

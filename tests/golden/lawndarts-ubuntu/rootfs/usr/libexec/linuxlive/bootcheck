@@ -47,6 +47,12 @@ try:
     print(json.load(sys.stdin)["status"]["booted"]["image"]["image"]["image"])
 except Exception:
     print("none")' 2>/dev/null || printf none)"
+	# registry, or containers-storage for a system installed from the stick.
+	fact bootc_transport "$(bootc status --format json 2>/dev/null | python3 -c 'import json, sys
+try:
+    print(json.load(sys.stdin)["status"]["booted"]["image"]["image"]["transport"])
+except Exception:
+    print("none")' 2>/dev/null || printf none)"
 fi
 
 if [ -d /sys/firmware/efi ]; then

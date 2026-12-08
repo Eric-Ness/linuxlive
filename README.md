@@ -339,6 +339,11 @@ Cinnamon on both:
   read-only root to bootc as a one-layer image on 127.0.0.1. There is no
   registry to follow, so such a system gets no new builds. CI installs two
   examples this way with the VM's internet off, from UEFI and BIOS starts.
+  Since v0.9.7 such a system names its image as local
+  (`containers-storage:localhost/linuxlive/<id>:installed`), not as a
+  registry image: Discover then skips its update check instead of showing an
+  error each time it opens, and `bootc upgrade` takes a newer build loaded
+  into the computer's own container storage.
 - Since v0.4.0 a spec can add its own packages, files, build, first-boot and
   first-login scripts, and GitHub repos built in at an exact commit. The
   TestOS examples use every kind; the boot check reports each one and
