@@ -236,6 +236,9 @@ in_target useradd -m -s /bin/bash -c "$fullname" ${groups:+-G "$groups"} "$user"
 home=$(in_target getent passwd "$user" | cut -d: -f6)
 mkdir -p "$target$home/.config"
 printf 'yes\n' >"$target$home/.config/gnome-initial-setup-done"
+# Plasma Welcome (Debian's KDE has it): its KDED module opens it unless this
+# says it was seen, by a version newer than any Plasma.
+printf '[General]\nShouldShow=false\nLastSeenVersion=99.0.0\n' >"$target$home/.config/plasma-welcomerc"
 in_target chown -R "$user:$user" "$home/.config"
 for entry in "$target"/etc/xdg/autostart/*.desktop; do
 	case $(basename "$entry") in

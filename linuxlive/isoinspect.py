@@ -38,6 +38,7 @@ DEFAULT_PATHS = (
     "LiveOS/squashfs.img",
     "live/vmlinuz",
     "live/initrd.img",
+    "live/filesystem.squashfs",
 )
 
 
