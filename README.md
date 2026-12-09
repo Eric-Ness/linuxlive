@@ -6,7 +6,8 @@ the result into a live ISO that boots on BIOS and UEFI machines, Secure Boot
 included, from a DVD or a USB stick.
 
 This is the open-source build pipeline behind linuxlive.com. It works end to
-end for two bases, Ubuntu and Fedora, with three desktops.
+end for three bases, Ubuntu, Fedora and Debian (since v0.10.0), with three
+desktops.
 
 **To make your own distro, you don't need this repository.** Start from the
 template [Eric-Ness/linuxlive-distro](https://github.com/Eric-Ness/linuxlive-distro):
@@ -23,7 +24,7 @@ schema_version: 1
 name: TestOS            # shown in the boot menu, About screen and os-release
 id: testos              # optional; derived from name
 version: "0.1"
-base: ubuntu            # ubuntu (26.04 LTS) or fedora (44)
+base: ubuntu            # ubuntu (26.04 LTS), fedora (44) or debian (13)
 desktop: gnome          # gnome, kde or cinnamon
 apps: [firefox, vlc]    # catalog IDs, installed from Flathub
 flathub: [org.gnome.Chess]  # any other Flathub app, by its ID (since v0.6.0)
@@ -61,7 +62,7 @@ firefox:                            # needs firefox in apps
     - {name: Example, url: https://example.org/}
 kiosk:
   app: firefox                      # one of apps: starts full screen, no desktop
-persistence: true                   # save changes on the USB stick (Ubuntu, since v0.7.0)
+persistence: true                   # save changes on the USB stick (Ubuntu since v0.7.0, Debian since v0.10.0)
 arches: [amd64, arm64]              # also an ISO for ARM64 VMs on Apple-silicon Macs (since v0.8.0)
 ```
 
@@ -85,7 +86,10 @@ not required. A Flathub app can be the kiosk app too.
 With `persistence`, the boot menu's first entry keeps the live system's
 changes (files, settings, apps added) on the USB stick: casper makes a
 partition labelled `writable` in the free space after the ISO the first time,
-and finds it again on every boot. A second entry starts clean without
+and finds it again on every boot. On Debian, live-boot keeps them on a
+partition labelled `persistence`, which it never makes itself; linuxlive's
+init-premount script makes it (with `persistence.conf` saying `/ union`)
+before live-boot looks for it, so the first boot's changes are kept too. A second entry starts clean without
 touching what was saved; Install always installs the clean system. CI boots a
 copy of the ISO on a bigger stick twice and checks the second boot finds
 what the first wrote, the system's and the user's. Fedora-based distros
@@ -161,7 +165,8 @@ python -m linuxlive validate examples/testos-ubuntu.yaml
    filesystem, preinstalls the Flatpak apps, labels it for SELinux on Fedora,
    compresses it to squashfs and writes a hybrid ISO: El Torito for optical
    media, MBR and GPT for USB sticks, the base's own signed shim and GRUB for
-   Secure Boot. Ubuntu boots live through casper, Fedora through dracut's
+   Secure Boot. Ubuntu boots live through casper, Debian through live-boot
+   and live-config (ISO layout `live/`), Fedora through dracut's
    dmsquash-live. Ubuntu ISOs also carry `md5sum.txt` for casper's medium
    check.
 4. **Boot it.** `scripts/boottest.py` boots the ISO in QEMU. Every image
