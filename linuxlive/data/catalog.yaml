@@ -144,7 +144,7 @@ apps:
   vscode: {name: Visual Studio Code, flatpak: com.visualstudio.code}
   steam: {name: Steam, flatpak: com.valvesoftware.Steam, arches: [amd64]}
   lutris: {name: Lutris, flatpak: net.lutris.Lutris, arches: [amd64]}
-  heroic: {name: Heroic Games Launcher, flatpak: com.heroicgameslauncher.hgl, arches: [amd64]}
+  heroic: {name: Heroic Games Launcher, flatpak: com.heroicgameslauncher.hgl}
   discord: {name: Discord, flatpak: com.discordapp.Discord, arches: [amd64]}
   gcompris: {name: GCompris, flatpak: org.kde.gcompris}
   tuxpaint: {name: Tux Paint, flatpak: org.tuxpaint.Tuxpaint}
