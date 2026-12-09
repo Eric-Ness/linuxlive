@@ -202,7 +202,7 @@ done
 autologin=$(
 	{
 		# Only files that exist: mawk (Ubuntu's awk) stops at one it cannot open.
-		for conf in /etc/gdm3/custom.conf /etc/gdm/custom.conf; do
+		for conf in /etc/gdm3/custom.conf /etc/gdm3/daemon.conf /etc/gdm/custom.conf; do
 			[ -f "$conf" ] || continue
 			awk -F= '/^\[daemon\]/ { d = 1; next } /^\[/ { d = 0 } d && $1 == "AutomaticLoginEnable" { e = tolower($2) } d && $1 == "AutomaticLogin" { u = $2 }
 				END { if (e == "true" && u != "") print u }' "$conf"
@@ -221,6 +221,8 @@ if grep -qwE 'persistent|persistence' /proc/cmdline; then
 	writable=$(blkid -L writable 2>/dev/null || blkid -L casper-rw 2>/dev/null || blkid -L persistence 2>/dev/null)
 	fact persistence_partition "${writable:-none}"
 	if [ -n "$writable" ]; then fact persistence_mounted "$(findmnt -rno TARGET "$writable" 2>/dev/null | tr '\n' ' ' | sed 's/ $//')"; fi
+	# Debian: what linuxlive's init-premount script did about the partition.
+	if [ -f /run/linuxlive-persistence.log ]; then fact persistence_log "$(tr '\n' '|' </run/linuxlive-persistence.log | cut -c1-900)"; fi
 	marker=/var/lib/linuxlive/persistence-boot
 	if [ -f "$marker" ]; then fact persistence_seen "$(cat "$marker")"; else fact persistence_seen none; fi
 	mkdir -p /var/lib/linuxlive

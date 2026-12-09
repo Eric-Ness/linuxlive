@@ -52,8 +52,9 @@ bases:
     # splash and the Flatpak runtime. initramfs-tools before the kernel, as on Ubuntu.
     live_packages: [initramfs-tools, live-boot, live-boot-initramfs-tools, live-config, live-config-systemd, plymouth, plymouth-themes, flatpak, network-manager]
     kernel_packages: [linux-image-amd64]
-    # firefox-esr and thunderbird would sit beside the Flathub apps.
-    blocked_packages: [firefox-esr, thunderbird, dracut, cloud-init]
+    # firefox-esr and thunderbird would sit beside the Flathub apps. Cinnamon's
+    # bsd-mailx would bring a mail server (exim4), which fails at boot.
+    blocked_packages: [firefox-esr, thunderbird, dracut, cloud-init, bsd-mailx, exim4, exim4-base, exim4-config, exim4-daemon-light]
     # Debian's mm (MokManager) is signed in its own package, shim-helpers-*-signed.
     efi_packages: [shim-signed, shim-helpers-amd64-signed, grub-efi-amd64-signed]
     installer_packages: [gdisk, dosfstools, squashfs-tools, python3-gi, gir1.2-gtk-3.0]

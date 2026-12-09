@@ -47,13 +47,19 @@ def add_base(ctx: BuildContext, plan: Plan) -> None:
         # live-config reads this at boot: the live user (made from /etc/skel,
         # with passwordless sudo and the display manager's autologin) and the
         # host name. Its default user is "user"; linuxlive's is "live" on
-        # every base.
+        # every base. It also sets the language, time zone and keyboard on
+        # every boot, to en_US.UTF-8 and UTC unless told otherwise, so it is
+        # told the spec's (the installer copies the live time zone, too).
+        settings = spec.settings
         ctx.add_text(
             "rootfs/etc/live/config.conf.d/linuxlive.conf",
             header_comment(plan)
             + f'LIVE_USERNAME="{LIVE_USER}"\n'
             + 'LIVE_USER_FULLNAME="Live session user"\n'
-            + f'LIVE_HOSTNAME="{plan.hostname}"\n',
+            + f'LIVE_HOSTNAME="{plan.hostname}"\n'
+            + (f'LIVE_LOCALES="{settings.language}.UTF-8"\n' if settings.language else "")
+            + (f'LIVE_TIMEZONE="{settings.timezone}"\n' if settings.timezone else "")
+            + (f'LIVE_KEYBOARD_LAYOUTS="{plan.keyboard}"\n' if plan.keyboard else ""),
         )
         if spec.persistence:
             # live-boot never makes the partition it saves to; an init-premount

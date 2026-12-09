@@ -617,7 +617,9 @@ def check_persistence(plan: Plan, results: Path) -> list[Outcome]:
         c.expect("persistent" in cmdline or "persistence" in cmdline,
                  f"{mode}: the default boot entry saves changes (cmdline {' '.join(cmdline)!r})")
         partition = _fact(result, "persistence_partition") or "none"
-        c.expect(partition != "none", f"{mode}: the partition changes are saved to is on the stick ({partition!r})")
+        log = _fact(result, "persistence_log")
+        c.expect(partition != "none", f"{mode}: the partition changes are saved to is on the stick ({partition!r})"
+                 + (f"; linuxlive-persistence: {log}" if log else ""))
     c.expect(_fact(first, "persistence_seen") == "none", f"persist-1: a new stick has nothing saved yet ({_fact(first, 'persistence_seen')!r})")
     boot_one = _fact(first, "boot_id")
     c.expect(bool(boot_one) and _fact(second, "persistence_seen") == boot_one,

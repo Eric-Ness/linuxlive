@@ -116,3 +116,16 @@ def test_each_persistence_break_is_caught(tmp_path, mode, key, value, expected):
 def test_missing_persistence_boots_fail(tmp_path):
     spec, results = example_results(tmp_path / "r", "settings-ubuntu", persistence=False)
     assert any("persist-1: result.json is present" in f for f in failures(verify_results(spec, results, expect_commit=COMMIT)))
+
+
+def test_live_config_is_told_the_specs_language_time_zone_and_keyboard(workspace):
+    data = spec_data(base="debian", settings={"language": "fr_FR", "timezone": "Europe/Paris", "keyboard": "fr"})
+    ctx, _ = build_context(load_spec(write_spec(workspace, data)))
+    conf = ctx.files()["rootfs/etc/live/config.conf.d/linuxlive.conf"][0].decode()
+    assert 'LIVE_LOCALES="fr_FR.UTF-8"\n' in conf and 'LIVE_TIMEZONE="Europe/Paris"\n' in conf and 'LIVE_KEYBOARD_LAYOUTS="fr"\n' in conf
+
+
+def test_live_config_keeps_its_defaults_without_settings(workspace):
+    ctx, _ = build_context(load_spec(write_spec(workspace, spec_data(base="debian"))))
+    conf = ctx.files()["rootfs/etc/live/config.conf.d/linuxlive.conf"][0].decode()
+    assert "LIVE_LOCALES" not in conf and "LIVE_TIMEZONE" not in conf and "LIVE_KEYBOARD" not in conf

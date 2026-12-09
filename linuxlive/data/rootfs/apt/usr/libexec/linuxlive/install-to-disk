@@ -251,7 +251,12 @@ for unit in "$target"/usr/lib/systemd/user/*initial-setup*.service "$target"/usr
 done
 if [ "$autologin" = 1 ]; then
 	case $LL_DESKTOP in
-	gnome) mkdir -p "$target/etc/gdm3" && printf '[daemon]\nAutomaticLoginEnable=true\nAutomaticLogin=%s\n' "$user" >"$target/etc/gdm3/custom.conf" ;;
+	gnome)
+		# Ubuntu's gdm3 reads custom.conf; Debian's is built to read daemon.conf.
+		gdm_conf=custom.conf
+		if [ -f "$target/etc/gdm3/daemon.conf" ] && [ ! -f "$target/etc/gdm3/custom.conf" ]; then gdm_conf=daemon.conf; fi
+		mkdir -p "$target/etc/gdm3" && printf '[daemon]\nAutomaticLoginEnable=true\nAutomaticLogin=%s\n' "$user" >"$target/etc/gdm3/$gdm_conf"
+		;;
 	kde) mkdir -p "$target/etc/sddm.conf.d" && printf '[Autologin]\nUser=%s\nSession=plasma\n' "$user" >"$target/etc/sddm.conf.d/90-linuxlive-autologin.conf" ;;
 	cinnamon) mkdir -p "$target/etc/lightdm/lightdm.conf.d" && printf '[Seat:*]\nautologin-user=%s\n' "$user" >"$target/etc/lightdm/lightdm.conf.d/91-linuxlive-autologin.conf" ;;
 	esac
