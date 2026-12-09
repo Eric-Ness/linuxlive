@@ -1,0 +1,22 @@
+#!/bin/sh
+# linuxlive: put the distro's logo back into the boot splash.
+#
+# Debian's plymouth hook replaces watermark.png in any two-step theme with
+# Debian's own logo (desktop-base's logo-text-version-64.png) whenever
+# desktop-base is installed, which GNOME and other desktops pull in. The
+# splash then shows "debian 13" at every boot although the theme on disk is
+# linuxlive's. mkinitramfs runs every hook in /usr/share/initramfs-tools/hooks
+# before those in /etc/initramfs-tools/hooks, so this one runs after it.
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in
+prereqs)
+	prereqs
+	exit 0
+	;;
+esac
+
+logo=/usr/share/plymouth/themes/linuxlive/watermark.png
+[ -f "$logo" ] || exit 0
+[ -d "$DESTDIR/usr/share/plymouth/themes/linuxlive" ] || exit 0
+cp "$logo" "$DESTDIR$logo"

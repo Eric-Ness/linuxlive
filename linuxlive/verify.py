@@ -440,6 +440,9 @@ def check_session(plan: Plan, results: Path) -> list[Outcome]:
     )
     packed = (_fact(result, "initrd_plymouth_themes") or "").split()
     c.expect("linuxlive" in packed, f"initramfs carries the linuxlive boot splash (themes packed: {packed})")
+    # By content, not name: Debian's plymouth hook packs its own logo as watermark.png.
+    watermark = _fact(result, "initrd_watermark")
+    c.expect(watermark == "logo", f"the boot splash in the initramfs draws the distro's logo (initrd_watermark {watermark!r})")
     splash = plan.spec.branding.splash
     if splash:
         # The spec's own splash: the script module, and everything it draws, where the first boot stage can load it.
@@ -558,6 +561,11 @@ def check_install(plan: Plan, results: Path) -> list[Outcome]:
             if plan.base.live_boot == "live-boot":
                 left = _fact(uefi, "live_boot_packages")
                 c.expect(left == "none", f"installed-uefi-sb: live-boot and live-config removed (still installed: {left!r})")
+            # Debian's GRUB passes only "quiet"; the installer adds splash.
+            cmdline = (_fact(uefi, "cmdline") or "").split()
+            c.expect("splash" in cmdline, f"installed-uefi-sb: the installed system starts with the boot splash (splash in cmdline {' '.join(cmdline)!r})")
+            watermark = _fact(uefi, "initrd_watermark")
+            c.expect(watermark == "logo", f"installed-uefi-sb: the installed system's boot splash draws the distro's logo (initrd_watermark {watermark!r})")
         c.expect(_fact(uefi, "login_users") == TEST_USER, f"installed-uefi-sb: the only login user is {TEST_USER!r} (found {_fact(uefi, 'login_users')!r})")
         session_user = KIOSK_USER if plan.kiosk_app else TEST_USER
         c.expect(_fact(uefi, "session_user") == session_user, f"installed-uefi-sb: logged in as {session_user!r} (session user {_fact(uefi, 'session_user')!r})")

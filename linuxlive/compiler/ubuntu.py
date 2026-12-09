@@ -61,6 +61,14 @@ def add_base(ctx: BuildContext, plan: Plan) -> None:
             + (f'LIVE_TIMEZONE="{settings.timezone}"\n' if settings.timezone else "")
             + (f'LIVE_KEYBOARD_LAYOUTS="{plan.keyboard}"\n' if plan.keyboard else ""),
         )
+        # live-tools ejects a DVD at shutdown, then asks for ENTER through
+        # Plymouth, whose splash here never shows the question: the screen
+        # sits on the logo until systemd-shutdown gives up on the prompt
+        # (90 seconds). Eject, and carry on without asking.
+        ctx.add_text(
+            "rootfs/etc/live/tools.conf",
+            header_comment(plan) + 'LIVE_MEDIUM_EJECT_VERBOSE="false"\n',
+        )
         if spec.persistence:
             # live-boot never makes the partition it saves to; an init-premount
             # script makes it on the stick with this label, on the first saving boot.

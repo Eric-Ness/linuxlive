@@ -166,7 +166,8 @@ def test_executables_are_marked_executable(workspace):
     # Desktop launchers in a Desktop folder only open when executable.
     launchers = ("rootfs/etc/skel/Desktop/",)
     for path, mode in modes.items():
-        expected = 0o755 if path.startswith("rootfs/usr/libexec/") or path.startswith(launchers) else 0o644
+        executable = ("rootfs/usr/libexec/", "rootfs/etc/initramfs-tools/", *launchers)
+        expected = 0o755 if path.startswith(executable) else 0o644
         assert mode == expected, path
 
 

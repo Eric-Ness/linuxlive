@@ -108,6 +108,30 @@ splash_files=$(printf '%s\n' "$listing" | sed -n 's|.*usr/share/plymouth/themes/
 fact initrd_splash_files "${splash_files:-none}"
 plugins=$(printf '%s\n' "$listing" | sed -n 's|.*/plymouth/\([^/ ]*\)\.so$|\1|p' | sort -u | tr '\n' ' ')
 fact initrd_plymouth_plugins "${plugins:-none}"
+# The logo the splash draws, compared by content: Debian's plymouth hook swaps
+# watermark.png for Debian's own logo while keeping the name. logo when it is
+# the distro's logo, other when something replaced it.
+watermark=unknown
+logo=/usr/share/plymouth/themes/linuxlive/watermark.png
+if [ -n "$initrd" ] && [ -f "$logo" ]; then
+	unpacked=$(mktemp -d)
+	packed=""
+	if command -v unmkinitramfs >/dev/null 2>&1; then
+		unmkinitramfs "$initrd" "$unpacked" >/dev/null 2>&1 || true
+		packed=$(find "$unpacked" -path "*$logo" -type f -print 2>/dev/null | head -n 1)
+	elif command -v lsinitrd >/dev/null 2>&1; then
+		lsinitrd -f "${logo#/}" "$initrd" >"$unpacked/watermark.png" 2>/dev/null && packed=$unpacked/watermark.png
+	fi
+	if [ -z "$packed" ] || [ ! -s "$packed" ]; then
+		watermark=missing
+	elif [ "$(sha256sum <"$packed")" = "$(sha256sum <"$logo")" ]; then
+		watermark=logo
+	else
+		watermark=other
+	fi
+	rm -rf "$unpacked"
+fi
+fact initrd_watermark "$watermark"
 
 if command -v getenforce >/dev/null 2>&1; then
 	fact selinux "$(getenforce 2>/dev/null)"

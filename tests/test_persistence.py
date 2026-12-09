@@ -60,7 +60,7 @@ def test_debian_saves_with_live_boot_and_makes_its_partition(workspace):
 
 def test_debian_without_persistence_has_no_premount_script(workspace):
     ctx, _ = build_context(load_spec(write_spec(workspace, spec_data(base="debian"))))
-    assert not [f for f in ctx.files() if "initramfs-tools" in f]
+    assert not [f for f in ctx.files() if "initramfs-tools" in f and "persistence" in f]
 
 
 def test_persistence_is_data(workspace):
@@ -129,3 +129,15 @@ def test_live_config_keeps_its_defaults_without_settings(workspace):
     ctx, _ = build_context(load_spec(write_spec(workspace, spec_data(base="debian"))))
     conf = ctx.files()["rootfs/etc/live/config.conf.d/linuxlive.conf"][0].decode()
     assert "LIVE_LOCALES" not in conf and "LIVE_TIMEZONE" not in conf and "LIVE_KEYBOARD" not in conf
+
+
+def test_debian_shutdown_does_not_wait_for_an_unseen_prompt(workspace):
+    # live-tools asks for ENTER through Plymouth after ejecting a DVD; the splash never shows it.
+    ctx, _ = build_context(load_spec(write_spec(workspace, spec_data(base="debian"))))
+    conf = ctx.files()["rootfs/etc/live/tools.conf"][0].decode()
+    assert 'LIVE_MEDIUM_EJECT_VERBOSE="false"' in conf
+
+
+def test_ubuntu_has_no_live_tools_config(workspace):
+    ctx, _ = build_context(load_spec(write_spec(workspace, spec_data(base="ubuntu"))))
+    assert "rootfs/etc/live/tools.conf" not in ctx.files()

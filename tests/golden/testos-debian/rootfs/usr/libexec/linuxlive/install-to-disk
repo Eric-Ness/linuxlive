@@ -292,6 +292,12 @@ if [ "$efi_target" = x86_64-efi ]; then
 fi
 
 progress 88 "Preparing the first start"
+# Debian's kernel command line is just "quiet": the installed system would show
+# systemd's messages instead of the boot splash. Ubuntu's already says "quiet splash".
+grub_default=$target/etc/default/grub
+if [ -f "$grub_default" ] && ! grep -Eq '^GRUB_CMDLINE_LINUX_DEFAULT=.*[" ]splash[" ]' "$grub_default"; then
+	sed -i -E 's/^(GRUB_CMDLINE_LINUX_DEFAULT="[^"]*)"/\1 splash"/' "$grub_default"
+fi
 in_target update-initramfs -u -k all || die "rebuilding the initramfs failed"
 in_target update-grub || die "writing the boot menu failed"
 

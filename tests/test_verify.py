@@ -69,6 +69,7 @@ def boot_result(mode: str, base: str, *, session: bool) -> dict:
         "plymouth_theme": ["linuxlive"],
         "plymouth_text_theme": ["linuxlive-text" if base == "ubuntu" else "text"],
         "initrd_plymouth_themes": ["linuxlive linuxlive-text spinner" if base == "ubuntu" else "details linuxlive text"],
+        "initrd_watermark": ["logo"],
         "selinux": ["Enforcing" if base == "fedora" else "absent"],
         "flatpak": ["org.mozilla.firefox", "org.videolan.VLC"],
         "hostname": ["testos"],
@@ -140,9 +141,9 @@ def make_results(root: Path, base: str = "ubuntu") -> Path:
                               first_boot_script=["10-first-boot.sh=0"])
     installed["facts"].pop("installer_launcher", None)  # no launcher on the installed desktop
     if base == "ubuntu":
-        installed["facts"].update(root_fstype=["ext4"], casper_installed=["no"])
+        installed["facts"].update(root_fstype=["ext4"], casper_installed=["no"], cmdline=["BOOT_IMAGE=/boot/vmlinuz root=UUID=0 ro quiet splash"])
     elif base == "debian":
-        installed["facts"].update(root_fstype=["ext4"], casper_installed=["no"], live_boot_packages=["none"])
+        installed["facts"].update(root_fstype=["ext4"], casper_installed=["no"], live_boot_packages=["none"], cmdline=["BOOT_IMAGE=/boot/vmlinuz root=UUID=0 ro quiet splash"])
     else:
         installed["facts"].update(root_fstype=["overlay"], sysroot_fstype=["xfs"], bootc_image=[FEDORA_IMAGE], bootc_transport=["registry"],
                                   cmdline=["BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default/vmlinuz root=UUID=0 rw rhgb quiet"])
@@ -196,6 +197,14 @@ BREAKS = {
         "the unattended install finished (outcome 'install-failed'); installer: installing GRUB for BIOS failed",
     ),
     "installed system kept casper": (*_set_fact("installed-uefi-sb", "casper_installed", ["yes"]), "casper removed (casper_installed 'yes')"),
+    "installed system boots without the splash": (
+        *_set_fact("installed-uefi-sb", "cmdline", ["BOOT_IMAGE=/boot/vmlinuz root=UUID=0 ro quiet"]),
+        "installed-uefi-sb: the installed system starts with the boot splash (splash in cmdline",
+    ),
+    "installed system packs another logo": (
+        *_set_fact("installed-uefi-sb", "initrd_watermark", ["other"]),
+        "installed-uefi-sb: the installed system's boot splash draws the distro's logo (initrd_watermark 'other')",
+    ),
     "installed disk started the ISO instead": (*_set_fact("installed-uefi-sb", "boot_medium", ["live"]), "started from the disk, not the ISO (boot_medium 'live')"),
     "installed disk without Secure Boot": (*_set_fact("installed-uefi-sb", "secureboot", ["0"]), "installed-uefi-sb: Secure Boot on (guest reports '0')"),
     "installed apps missing": (*_set_fact("installed-uefi-sb", "flatpak", []), "the live session's apps are installed"),
@@ -262,6 +271,10 @@ BREAKS = {
     "splash configured but not in the initramfs": (
         *_set_fact(SESSION_MODE, "initrd_plymouth_themes", ["bgrt spinner ubuntu-text"]),
         "initramfs carries the linuxlive boot splash",
+    ),
+    "upstream logo packed as the splash's watermark": (
+        *_set_fact(SESSION_MODE, "initrd_watermark", ["other"]),
+        "the boot splash in the initramfs draws the distro's logo (initrd_watermark 'other')",
     ),
     "Ubuntu's text splash still selected": (
         *_set_fact(SESSION_MODE, "plymouth_text_theme", ["ubuntu-text"]),
