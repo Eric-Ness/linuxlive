@@ -35,24 +35,40 @@ say() {
 	echo "linuxlive-persistence: $*" >/dev/kmsg 2>/dev/null || :
 }
 say "looking for the stick labelled $LINUXLIVE_VOLID"
-find_label() { blkid -c /dev/null -t "LABEL=$1" -o device 2>/dev/null; }
+# Devices with a filesystem label: udev's by-label link, else blkid's listing
+# (read line by line, which busybox's blkid and util-linux's both print).
+find_label() {
+	if [ -e "/dev/disk/by-label/$1" ]; then readlink -f "/dev/disk/by-label/$1"; fi
+	blkid 2>/dev/null | sed -n "s/^\([^:]*\):.* LABEL=\"$1\".*/\1/p"
+}
+# The whole disk a block device is on (itself, if it is one).
+whole_disk() {
+	name=${1#/dev/}
+	if [ -e "/sys/class/block/$name/partition" ]; then
+		name=$(basename "$(readlink -f "/sys/class/block/$name/..")")
+	fi
+	echo "/dev/$name"
+}
 
 # The stick: a whole disk (not a CD drive) with the ISO's label. USB sticks can
 # take a few seconds to show up.
+for module in xhci_pci ehci_pci usb_storage uas sd_mod; do modprobe -q "$module" 2>/dev/null || :; done
 disk="" tries=0
-while [ -z "$disk" ] && [ $tries -lt 20 ]; do
+while [ -z "$disk" ] && [ $tries -lt 30 ]; do
 	udevadm settle --timeout=5 >/dev/null 2>&1 || :
 	for dev in $(find_label "$LINUXLIVE_VOLID"); do
-		name=${dev#/dev/}
-		case "$name" in sr* | loop*) continue ;; esac
-		[ -e "/sys/class/block/$name/partition" ] && continue
-		disk=$dev
+		dev=$(whole_disk "$dev")
+		case "${dev#/dev/}" in sr* | loop*) continue ;; esac
+		[ -b "$dev" ] && disk=$dev
 	done
 	[ -n "$disk" ] || sleep 1
 	tries=$((tries + 1))
 done
 if [ -z "$disk" ]; then
 	say "no USB stick labelled $LINUXLIVE_VOLID; changes will not be saved"
+	say "by-label: $(ls /dev/disk/by-label 2>&1 | tr '\n' ' ')"
+	say "blkid ($(command -v blkid)): $(blkid 2>&1 | tr '\n' ' ' | cut -c1-400)"
+	say "block devices: $(ls /sys/class/block 2>&1 | tr '\n' ' ')"
 	exit 0
 fi
 say "the stick is $disk"

@@ -22,4 +22,5 @@ if [ -f /etc/mke2fs.conf ]; then
 	mkdir -p "$DESTDIR/etc"
 	cp /etc/mke2fs.conf "$DESTDIR/etc/mke2fs.conf"
 fi
-manual_add_modules ext4
+manual_add_modules ext4 xhci_pci ehci_pci usb_storage uas sd_mod
+copy_exec /usr/bin/readlink /bin
