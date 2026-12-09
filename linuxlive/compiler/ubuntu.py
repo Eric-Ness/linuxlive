@@ -7,7 +7,7 @@ boots and finds its user, and in where a few boot files come from.
 from __future__ import annotations
 
 from linuxlive.compiler import options
-from linuxlive.compiler.common import add_grub_configs, add_install_launcher, header_comment
+from linuxlive.compiler.common import add_grub_configs, add_install_launcher, add_static_tree, header_comment
 from linuxlive.compiler.context import BuildContext
 from linuxlive.compiler.extras import build_step, packages_step
 from linuxlive.compiler.plan import Plan
@@ -55,6 +55,14 @@ def add_base(ctx: BuildContext, plan: Plan) -> None:
             + 'LIVE_USER_FULLNAME="Live session user"\n'
             + f'LIVE_HOSTNAME="{plan.hostname}"\n',
         )
+        if spec.persistence:
+            # live-boot never makes the partition it saves to; an init-premount
+            # script makes it on the stick with this label, on the first saving boot.
+            add_static_tree(ctx, "live-persistence")
+            ctx.add_text(
+                "rootfs/etc/initramfs-tools/conf.d/linuxlive-persistence",
+                header_comment(plan) + f'LINUXLIVE_VOLID="{plan.volid}"\n',
+            )
         kernel, initrd = "/live/vmlinuz", "/live/initrd.img"
     # The installer's launcher: in the menu and on the live user's desktop
     # (casper and live-config create the live user from /etc/skel).

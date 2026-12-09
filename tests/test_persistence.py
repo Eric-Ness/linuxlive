@@ -1,4 +1,4 @@
-"""Persistence: saving files and settings back to the USB stick (Ubuntu's casper)."""
+"""Persistence: saving files and settings back to the USB stick (Ubuntu's casper, Debian's live-boot)."""
 
 from __future__ import annotations
 
@@ -40,7 +40,27 @@ def test_without_persistence_the_menu_is_unchanged(workspace):
 def test_fedora_cannot_have_persistence_yet(workspace):
     with pytest.raises(SpecError) as err:
         load_spec(write_spec(workspace, spec_data(base="fedora", persistence=True)))
-    assert any(p.startswith("persistence: only Ubuntu-based distros") for p in err.value.problems)
+    assert any(p.startswith("persistence: only Ubuntu- and Debian-based distros") for p in err.value.problems)
+
+
+def test_debian_saves_with_live_boot_and_makes_its_partition(workspace):
+    ctx, _ = build_context(load_spec(write_spec(workspace, spec_data(base="debian", persistence=True))))
+    menu = grub(ctx)
+    assert "linux /live/vmlinuz boot=live persistence components quiet splash" in menu
+    assert "linux /live/vmlinuz boot=live components quiet splash" in menu  # the clean start
+    assert "linux /live/vmlinuz linuxlive.install boot=live components quiet splash" in menu
+    files = ctx.files()
+    premount = "rootfs/etc/initramfs-tools/scripts/init-premount/linuxlive-persistence"
+    hook = "rootfs/etc/initramfs-tools/hooks/linuxlive-persistence"
+    assert files[premount][1] == 0o755 and files[hook][1] == 0o755
+    assert b"sgdisk -n" in files[premount][0] and b"/ union" in files[premount][0]
+    conf = files["rootfs/etc/initramfs-tools/conf.d/linuxlive-persistence"][0].decode()
+    assert 'LINUXLIVE_VOLID="TESTOS_0_1"' in conf
+
+
+def test_debian_without_persistence_has_no_premount_script(workspace):
+    ctx, _ = build_context(load_spec(write_spec(workspace, spec_data(base="debian"))))
+    assert not [f for f in ctx.files() if "initramfs-tools" in f]
 
 
 def test_persistence_is_data(workspace):
@@ -78,7 +98,7 @@ def test_good_persistence_passes(tmp_path):
     [
         ("persist-2", "persistence_seen", ["none"], "persist-2: the system kept what the first boot wrote"),
         ("persist-2", "persistence_home_seen", ["none"], "persist-2: the user's files were kept"),
-        ("persist-1", "persistence_partition", ["none"], "persist-1: casper's writable partition is on the stick"),
+        ("persist-1", "persistence_partition", ["none"], "persist-1: the partition changes are saved to is on the stick"),
         ("persist-1", "cmdline", ["boot=casper quiet splash ---"], "persist-1: the default boot entry saves changes"),
         ("persist-1", "persistence_seen", ["zzz-0"], "persist-1: a new stick has nothing saved yet"),
         ("persist-2", "boot_id", ["aaa-1"], "persist-2 is a second boot"),

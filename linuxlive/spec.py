@@ -236,9 +236,9 @@ def load_spec(path: Path | str, catalog: Catalog | None = None) -> Spec:
     settings, firefox, kiosk, option_problems = _resolve_options(raw, apps + flathub, catalog)
     problems += option_problems
     persistence = bool(raw.get("persistence", False))
-    if persistence and base != "ubuntu":
+    if persistence and base not in ("ubuntu", "debian"):
         problems.append(
-            "persistence: only Ubuntu-based distros can save changes to the USB stick so far "
+            "persistence: only Ubuntu- and Debian-based distros can save changes to the USB stick so far "
             "(Fedora's live boot keeps a saved layer only on a partition nothing makes on a written stick)"
         )
 

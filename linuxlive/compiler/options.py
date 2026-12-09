@@ -132,8 +132,29 @@ def add_options(ctx: BuildContext, plan: Plan) -> None:
             "# Firefox's system policies (the spec's firefox), for Flathub's Firefox.\n"
             f"L+ {FIREFOX_EXTENSION}/{plan.flatpak_arch}/stable - - - - {FIREFOX_SYSTEMCONFIG}\n",
         )
+    browser = default_browser(plan)
+    if browser:
+        # Flathub's browsers are nobody's default until something says so: with
+        # Debian's firefox-esr kept out, Plasma's panel launcher for "the web
+        # browser" showed a generic icon and links had nowhere to open.
+        ctx.add_text(
+            "rootfs/etc/xdg/mimeapps.list",
+            "[Default Applications]\n"
+            + "".join(f"{kind}={browser}.desktop\n" for kind in BROWSER_TYPES),
+        )
     if spec.kiosk:
         add_kiosk(ctx, plan)
+
+
+# The browsers linuxlive can name as the default, in order of preference.
+BROWSERS = ("org.mozilla.firefox", "org.chromium.Chromium")
+BROWSER_TYPES = ("x-scheme-handler/http", "x-scheme-handler/https", "text/html", "application/xhtml+xml")
+
+
+def default_browser(plan: Plan) -> str | None:
+    """The Flatpak ID of the spec's web browser, if it has one of BROWSERS."""
+    flatpaks = {app.flatpak for app in plan.apps}
+    return next((b for b in BROWSERS if b in flatpaks), None)
 
 
 def add_kiosk(ctx: BuildContext, plan: Plan) -> None:

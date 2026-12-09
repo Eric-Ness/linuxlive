@@ -309,9 +309,10 @@ jobs:
 
       - name: Persistence test
         run: |
-          # Only for specs with persistence (Ubuntu): a stick with room after the
-          # ISO, booted twice. casper makes the "writable" partition on the
-          # first boot; the second must find what the first saved.
+          # Only for specs with persistence (Ubuntu, Debian): a stick with room
+          # after the ISO, booted twice. casper (or linuxlive's premount script,
+          # for live-boot) makes the partition on the first boot; the second
+          # must find what the first saved.
           if ! python -c 'import json, sys; sys.exit(0 if json.load(open("build/ctx/linuxlive.json"))["iso"].get("persistence") else 1)'; then
             echo "No persistence in this spec; skipped" >> "$GITHUB_STEP_SUMMARY"
             exit 0

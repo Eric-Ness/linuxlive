@@ -1,0 +1,79 @@
+{
+  "apps": [
+    {
+      "flatpak": "org.mozilla.firefox",
+      "id": "firefox",
+      "name": "Firefox"
+    }
+  ],
+  "base": {
+    "id": "debian",
+    "label": "Debian 13",
+    "release": "13"
+  },
+  "base_image": "public.ecr.aws/docker/library/debian:trixie",
+  "branding": {
+    "accent_color": "#c2185b",
+    "gnome_accent": "pink",
+    "logo": "/usr/share/pixmaps/linuxlive-logo.png",
+    "wallpaper": "/usr/share/backgrounds/linuxlive/wallpaper.png"
+  },
+  "desktop": {
+    "id": "gnome",
+    "label": "GNOME",
+    "shell_process": "gnome-shell"
+  },
+  "id": "aula-linux",
+  "iso": {
+    "arch": "amd64",
+    "file_name": "aula-linux-0.1-debian-amd64.iso",
+    "kernel_args": "boot=live components quiet splash",
+    "layout": "live",
+    "persistence": true,
+    "volume_id": "AULA_LINUX_0_1"
+  },
+  "name": "Aula Linux",
+  "settings": {
+    "autologin": true,
+    "firefox": {
+      "policies": {
+        "Bookmarks": [
+          {
+            "Placement": "toolbar",
+            "Title": "linuxlive Library",
+            "URL": "https://linuxlive.com/library/"
+          }
+        ],
+        "DisableProfileImport": true,
+        "DisplayBookmarksToolbar": "always",
+        "DontCheckDefaultBrowser": true,
+        "Homepage": {
+          "Locked": false,
+          "StartPage": "homepage",
+          "URL": "https://linuxlive.com/"
+        },
+        "NoDefaultBookmarks": true,
+        "OverrideFirstRunPage": "",
+        "OverridePostUpdatePage": "",
+        "SkipTermsOfUse": true,
+        "UserMessaging": {
+          "ExtensionRecommendations": false,
+          "FeatureRecommendations": false,
+          "MoreFromMozilla": false,
+          "SkipOnboarding": true,
+          "UrlbarInterventions": false
+        }
+      }
+    },
+    "hidden_apps": [
+      "org.gnome.Yelp",
+      "org.gnome.Console"
+    ],
+    "hostname": "aula-1",
+    "keyboard": "es",
+    "language": "es_ES",
+    "packages": [],
+    "timezone": "Europe/Madrid"
+  },
+  "version": "0.1"
+}

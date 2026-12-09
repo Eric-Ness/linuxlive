@@ -201,9 +201,14 @@ keep working.
 | `examples/kiosk-fedora.yaml` | Gioco Linux (a GCompris kiosk, Italian) | Fedora 44 | KDE underneath |
 | `examples/macvm-ubuntu.yaml` | TestOS ARM (arm64 only) | Ubuntu 26.04 | GNOME |
 | `examples/macvm-fedora.yaml` | TestOS ARM (arm64 only) | Fedora 44 | KDE Plasma |
+| `examples/testos-debian.yaml` | TestOS | Debian 13 | KDE Plasma |
+| `examples/lawndarts-debian.yaml` | Lawn Darts Linux | Debian 13 | Cinnamon |
+| `examples/settings-debian.yaml` | Aula Linux (Spanish, every setting) | Debian 13 | GNOME |
+| `examples/kiosk-debian.yaml` | Borne Linux (a Firefox kiosk, French) | Debian 13 | GNOME underneath |
+| `examples/macvm-debian.yaml` | TestOS ARM (arm64 only) | Debian 13 | GNOME |
 
-CI builds and boots all eleven; it publishes only TestOS and Lawn Darts, which
-the site offers for download. The other five prove the settings in running
+CI builds and boots all sixteen; it publishes only the Ubuntu and Fedora
+TestOS and Lawn Darts, which the site offers for download. The others prove the settings in running
 systems: the session's language and translations, the layout each desktop
 types with, the time zone, hidden entries, Firefox's open page and bookmarks,
 and automatic login on the installed disk.

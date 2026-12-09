@@ -1,0 +1,19 @@
+[Unit]
+Description=linuxlive live session setup (only when booted from the ISO)
+Documentation=https://linuxlive.com
+# casper (Ubuntu), live-boot (Debian) and dmsquash-live (Fedora) boot the ISO with these.
+ConditionKernelCommandLine=|boot=casper
+ConditionKernelCommandLine=|boot=live
+ConditionKernelCommandLine=|rd.live.image
+# livesys (Fedora) and live-config (Debian) set up the live user first; this
+# adjusts what they wrote.
+After=livesys.service live-config.service
+Before=display-manager.service systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/linuxlive/live-setup
+
+[Install]
+WantedBy=multi-user.target

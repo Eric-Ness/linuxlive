@@ -37,7 +37,7 @@ def add_static_tree(ctx: BuildContext, name: str) -> None:
         data = src.read_bytes()
         if b"\0" not in data:
             data = data.replace(b"\r\n", b"\n")
-        mode = 0o755 if rel.startswith("usr/libexec/") else 0o644
+        mode = 0o755 if rel.startswith(("usr/libexec/", "etc/initramfs-tools/")) else 0o644
         ctx.add_bytes(f"rootfs/{rel}", data, mode=mode)
 
 
@@ -206,13 +206,17 @@ def add_grub_configs(ctx: BuildContext, plan: Plan, kernel: str, initrd: str, in
     """
     title = f"{plan.spec.name} {plan.spec.version}"
     args = plan.kernel_args
-    # Persistence (Ubuntu): casper keeps the live system's changes in a
+    # Persistence: casper (Ubuntu) keeps the live system's changes in a
     # partition labelled "writable" on the USB stick, which it makes itself in
-    # the free space after the ISO the first time. The first entry saves; the
-    # second starts clean (and leaves what was saved alone).
+    # the free space after the ISO the first time; live-boot (Debian) in one
+    # labelled "persistence", which linuxlive's init-premount script makes. The
+    # first entry saves; the second starts clean (and leaves what was saved alone).
     try_args, try_label, fresh_entry = args, f"Try {title}", ""
     if plan.spec.persistence:
-        try_args = args.replace("boot=casper", "boot=casper persistent", 1)
+        if plan.base.live_boot == "casper":
+            try_args = args.replace("boot=casper", "boot=casper persistent", 1)
+        else:
+            try_args = args.replace("boot=live", "boot=live persistence", 1)
         try_label = f"Try {title}, saving your changes on the USB stick"
         fresh_entry = f"""
 menuentry 'Try {title} without saving anything' --id try-fresh {{

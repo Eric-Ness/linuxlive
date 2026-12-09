@@ -1,0 +1,97 @@
+#!/bin/sh
+# linuxlive: "Try ..., saving your changes on the USB stick" on Debian.
+#
+# live-boot keeps the live system's changes on a partition labelled
+# "persistence" that holds a persistence.conf, but unlike Ubuntu's casper it
+# never makes one. On the first saving boot of a stick, this makes it in the
+# free space after the ISO, before live-boot looks for it, so that boot's
+# changes are kept too. Later boots find it and leave it alone.
+PREREQ="udev"
+prereqs() { echo "$PREREQ"; }
+case "$1" in
+prereqs)
+	prereqs
+	exit 0
+	;;
+esac
+
+live="" persistence=""
+for word in $(cat /proc/cmdline); do
+	case "$word" in
+	boot=live) live=1 ;;
+	persistence) persistence=1 ;;
+	esac
+done
+[ -n "$live" ] && [ -n "$persistence" ] || exit 0
+
+# LINUXLIVE_VOLID: the ISO's volume label.
+. /conf/conf.d/linuxlive-persistence
+
+say() { echo "linuxlive-persistence: $*" >/dev/console 2>/dev/null || :; }
+find_label() { blkid -c /dev/null -t "LABEL=$1" -o device 2>/dev/null; }
+
+# The stick: a whole disk (not a CD drive) with the ISO's label. USB sticks can
+# take a few seconds to show up.
+disk="" tries=0
+while [ -z "$disk" ] && [ $tries -lt 20 ]; do
+	udevadm settle --timeout=5 >/dev/null 2>&1 || :
+	for dev in $(find_label "$LINUXLIVE_VOLID"); do
+		name=${dev#/dev/}
+		case "$name" in sr* | loop*) continue ;; esac
+		[ -e "/sys/class/block/$name/partition" ] && continue
+		disk=$dev
+	done
+	[ -n "$disk" ] || sleep 1
+	tries=$((tries + 1))
+done
+if [ -z "$disk" ]; then
+	say "no USB stick labelled $LINUXLIVE_VOLID; changes will not be saved"
+	exit 0
+fi
+udevadm settle --timeout=5 >/dev/null 2>&1 || :
+[ -z "$(find_label persistence)" ] || exit 0
+
+# Writing the ISO to a stick leaves GPT's backup header where the ISO ended;
+# move it to the stick's real end, then use the largest free space after it.
+sgdisk -e "$disk" >/dev/null 2>&1 || :
+first=$(sgdisk -F "$disk" 2>/dev/null | tail -n 1)
+last=$(sgdisk -E "$disk" 2>/dev/null | tail -n 1)
+case "$first$last" in *[!0-9]* | "") first=0 last=0 ;; esac
+# At least 512 MiB (in 512-byte sectors), or there is nothing worth saving to.
+if [ $((last - first)) -lt 1048576 ]; then
+	say "no room on the stick after the system; changes will not be saved"
+	exit 0
+fi
+say "making room on the USB stick to save your changes"
+if ! sgdisk -n "0:$first:$last" -t 0:8300 -c 0:persistence "$disk" >/dev/null 2>&1; then
+	say "could not add a partition to $disk; changes will not be saved"
+	exit 0
+fi
+udevadm settle --timeout=10 >/dev/null 2>&1 || :
+part="" tries=0
+while [ -z "$part" ] && [ $tries -lt 10 ]; do
+	for start in /sys/class/block/"${disk#/dev/}"*/start; do
+		[ -e "$start" ] || continue
+		if [ "$(cat "$start")" = "$first" ]; then
+			part=/dev/$(basename "$(dirname "$start")")
+		fi
+	done
+	[ -n "$part" ] && [ -b "$part" ] || { part=""; sleep 1; }
+	tries=$((tries + 1))
+done
+if [ -z "$part" ]; then
+	say "the new partition on $disk never appeared; changes will not be saved"
+	exit 0
+fi
+if ! mke2fs -q -F -t ext4 -L persistence "$part" >/dev/null 2>&1; then
+	say "could not format $part; changes will not be saved"
+	exit 0
+fi
+mkdir -p /run/linuxlive-persistence
+if mount -t ext4 "$part" /run/linuxlive-persistence; then
+	echo "/ union" >/run/linuxlive-persistence/persistence.conf
+	umount /run/linuxlive-persistence
+fi
+rmdir /run/linuxlive-persistence 2>/dev/null || :
+udevadm settle --timeout=5 >/dev/null 2>&1 || :
+exit 0

@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Lawn Darts Linux
+Description=Boot splash for Lawn Darts Linux, made with linuxlive
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/linuxlive
+ScriptFile=/usr/share/plymouth/themes/linuxlive/linuxlive.script

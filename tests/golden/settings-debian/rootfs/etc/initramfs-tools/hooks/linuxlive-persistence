@@ -1,0 +1,25 @@
+#!/bin/sh
+# linuxlive: the tools scripts/init-premount/linuxlive-persistence needs to
+# make the stick's "persistence" partition before live-boot looks for it.
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in
+prereqs)
+	prereqs
+	exit 0
+	;;
+esac
+. /usr/share/initramfs-tools/hook-functions
+
+# Only while live-boot is installed: the installer purges it from the
+# installed system, whose initramfs needs none of this.
+[ -d /lib/live/boot ] || exit 0
+
+copy_exec /usr/sbin/sgdisk /sbin
+copy_exec /usr/sbin/mke2fs /sbin
+copy_exec /usr/sbin/blkid /sbin
+if [ -f /etc/mke2fs.conf ]; then
+	mkdir -p "$DESTDIR/etc"
+	cp /etc/mke2fs.conf "$DESTDIR/etc/mke2fs.conf"
+fi
+manual_add_modules ext4

@@ -212,12 +212,13 @@ autologin=$(
 	} | sed '/^$/d' | sort -u | tr '\n' ' ' | sed 's/ $//'
 )
 fact autologin_users "${autologin:-none}"
-# Persistence (casper's "persistent"): the partition the live system saves to,
-# and a marker from the boot before, if this stick has been booted already.
+# Persistence (casper's "persistent", live-boot's "persistence"): the partition
+# the live system saves to, and a marker from the boot before, if this stick
+# has been booted already.
 boot_id=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null)
 fact boot_id "$boot_id"
-if grep -qw persistent /proc/cmdline; then
-	writable=$(blkid -L writable 2>/dev/null || blkid -L casper-rw 2>/dev/null)
+if grep -qwE 'persistent|persistence' /proc/cmdline; then
+	writable=$(blkid -L writable 2>/dev/null || blkid -L casper-rw 2>/dev/null || blkid -L persistence 2>/dev/null)
 	fact persistence_partition "${writable:-none}"
 	if [ -n "$writable" ]; then fact persistence_mounted "$(findmnt -rno TARGET "$writable" 2>/dev/null | tr '\n' ' ' | sed 's/ $//')"; fi
 	marker=/var/lib/linuxlive/persistence-boot
@@ -689,7 +690,7 @@ while [ "$(date +%s)" -lt "$deadline" ]; do
 		done
 		desktops=${desktops# }
 		fact desktop_shells "${desktops:-none}"
-		if grep -qw persistent /proc/cmdline; then
+		if grep -qwE 'persistent|persistence' /proc/cmdline; then
 			# The user's own files persist too: a marker in their home.
 			home=$(getent passwd "$user" | cut -d: -f6)
 			mine="$home/.local/state/linuxlive/persistence-boot"

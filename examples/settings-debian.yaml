@@ -1,0 +1,34 @@
+# Example spec: Debian 13 with GNOME, set up for a Spanish classroom. CI
+# builds and boots it to check every setting on Debian: language, keyboard,
+# time zone, computer name, automatic login, hidden menu entries, Firefox's
+# policies, and that files and settings are saved back to the USB stick.
+schema_version: 1
+name: Aula Linux
+version: "0.1"
+base: debian
+desktop: gnome
+apps:
+  - firefox
+branding:
+  wallpaper: assets/wallpaper.png
+  logo: assets/logo.png
+  accent_color: "#c2185b"
+settings:
+  language: es_ES
+  keyboard: es
+  timezone: Europe/Madrid
+  hostname: aula-1
+  autologin: true
+  hidden_apps:
+    - org.gnome.Yelp
+    - org.gnome.Console
+  # Pinned to the dock after the file manager (since v0.9.0).
+  dock:
+    - firefox
+# Save files and settings on the USB stick (Ubuntu since v0.7.0, Debian since v0.10.0).
+persistence: true
+firefox:
+  homepage: https://linuxlive.com/
+  bookmarks:
+    - name: linuxlive Library
+      url: https://linuxlive.com/library/
