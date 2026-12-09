@@ -15,9 +15,10 @@ esac
 # installed system, whose initramfs needs none of this.
 [ -d /lib/live/boot ] || exit 0
 
-copy_exec /usr/sbin/sgdisk /sbin
-copy_exec /usr/sbin/mke2fs /sbin
-copy_exec /usr/sbin/blkid /sbin
+# In a directory of their own: busybox's mke2fs and blkid, earlier on the
+# initramfs's PATH, take fewer options.
+copy_exec /usr/sbin/sgdisk /usr/lib/linuxlive-persistence/sgdisk
+copy_exec /usr/sbin/mke2fs /usr/lib/linuxlive-persistence/mke2fs
 if [ -f /etc/mke2fs.conf ]; then
 	mkdir -p "$DESTDIR/etc"
 	cp /etc/mke2fs.conf "$DESTDIR/etc/mke2fs.conf"

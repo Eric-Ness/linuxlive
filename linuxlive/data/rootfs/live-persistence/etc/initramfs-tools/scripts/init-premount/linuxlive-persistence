@@ -35,6 +35,10 @@ say() {
 	echo "linuxlive-persistence: $*" >/dev/kmsg 2>/dev/null || :
 }
 say "looking for the stick labelled $LINUXLIVE_VOLID"
+# The real sgdisk and mke2fs (see hooks/linuxlive-persistence).
+TOOLS=/usr/lib/linuxlive-persistence
+sgdisk() { "$TOOLS/sgdisk" "$@"; }
+mke2fs() { "$TOOLS/mke2fs" "$@"; }
 # Devices with a filesystem label: udev's by-label link, else blkid's listing
 # (read line by line, which busybox's blkid and util-linux's both print).
 find_label() {
@@ -77,52 +81,60 @@ if [ -n "$(find_label persistence)" ]; then
 	say "it already has a persistence partition: $(find_label persistence)"
 	exit 0
 fi
-
-# Writing the ISO to a stick leaves GPT's backup header where the ISO ended;
-# move it to the stick's real end, then use the largest free space after it.
-sgdisk -e "$disk" >>"$LOG" 2>&1 || say "sgdisk -e failed"
-first=$(sgdisk -F "$disk" 2>>"$LOG" | tail -n 1)
-last=$(sgdisk -E "$disk" 2>>"$LOG" | tail -n 1)
-say "largest free space: sectors $first to $last"
-case "$first$last" in *[!0-9]* | "") first=0 last=0 ;; esac
-# At least 512 MiB (in 512-byte sectors), or there is nothing worth saving to.
-if [ $((last - first)) -lt 1048576 ]; then
-	say "no room on the stick after the system; changes will not be saved"
-	exit 0
+# A partition named "persistence" with no filesystem yet: an earlier boot made
+# it but stopped before formatting it. Format that one.
+part=""
+if [ -e /dev/disk/by-partlabel/persistence ]; then
+	part=$(readlink -f /dev/disk/by-partlabel/persistence)
+	say "formatting the unfinished partition $part"
 fi
-say "making room on the USB stick to save your changes"
-if ! sgdisk -n "0:$first:$last" -t 0:8300 -c 0:persistence "$disk" >>"$LOG" 2>&1; then
-	say "could not add a partition to $disk; changes will not be saved"
-	exit 0
-fi
-udevadm settle --timeout=10 >/dev/null 2>&1 || :
-part="" tries=0
-while [ -z "$part" ] && [ $tries -lt 10 ]; do
-	for start in /sys/class/block/"${disk#/dev/}"*/start; do
-		[ -e "$start" ] || continue
-		if [ "$(cat "$start")" = "$first" ]; then
-			part=/dev/$(basename "$(dirname "$start")")
-		fi
-	done
-	[ -n "$part" ] && [ -b "$part" ] || { part=""; sleep 1; }
-	tries=$((tries + 1))
-done
 if [ -z "$part" ]; then
-	say "the new partition on $disk never appeared; changes will not be saved"
-	exit 0
-fi
-say "formatting $part"
-if ! mke2fs -q -F -t ext4 -L persistence "$part" >>"$LOG" 2>&1; then
-	say "could not format $part; changes will not be saved"
-	exit 0
-fi
-mkdir -p /run/linuxlive-persistence
-if mount -t ext4 "$part" /run/linuxlive-persistence; then
-	echo "/ union" >/run/linuxlive-persistence/persistence.conf
-	umount /run/linuxlive-persistence
-	say "made $part for saving changes"
-else
-	say "could not mount $part"
+	# Writing the ISO to a stick leaves GPT's backup header where the ISO ended;
+	# move it to the stick's real end, then use the largest free space after it.
+	sgdisk -e "$disk" >>"$LOG" 2>&1 || say "sgdisk -e failed"
+	first=$(sgdisk -F "$disk" 2>>"$LOG" | tail -n 1)
+	last=$(sgdisk -E "$disk" 2>>"$LOG" | tail -n 1)
+	say "largest free space: sectors $first to $last"
+	case "$first$last" in *[!0-9]* | "") first=0 last=0 ;; esac
+	# At least 512 MiB (in 512-byte sectors), or there is nothing worth saving to.
+	if [ $((last - first)) -lt 1048576 ]; then
+		say "no room on the stick after the system; changes will not be saved"
+		exit 0
+	fi
+	say "making room on the USB stick to save your changes"
+	if ! sgdisk -n "0:$first:$last" -t 0:8300 -c 0:persistence "$disk" >>"$LOG" 2>&1; then
+		say "could not add a partition to $disk; changes will not be saved"
+		exit 0
+	fi
+	udevadm settle --timeout=10 >/dev/null 2>&1 || :
+	part="" tries=0
+	while [ -z "$part" ] && [ $tries -lt 10 ]; do
+		for start in /sys/class/block/"${disk#/dev/}"*/start; do
+			[ -e "$start" ] || continue
+			if [ "$(cat "$start")" = "$first" ]; then
+				part=/dev/$(basename "$(dirname "$start")")
+			fi
+		done
+		[ -n "$part" ] && [ -b "$part" ] || { part=""; sleep 1; }
+		tries=$((tries + 1))
+	done
+	if [ -z "$part" ]; then
+		say "the new partition on $disk never appeared; changes will not be saved"
+		exit 0
+	fi
+	fi
+	say "formatting $part"
+	if ! mke2fs -q -F -t ext4 -L persistence "$part" >>"$LOG" 2>&1; then
+		say "could not format $part; changes will not be saved"
+		exit 0
+	fi
+	mkdir -p /run/linuxlive-persistence
+	if mount -t ext4 "$part" /run/linuxlive-persistence; then
+		echo "/ union" >/run/linuxlive-persistence/persistence.conf
+		umount /run/linuxlive-persistence
+		say "made $part for saving changes"
+	else
+		say "could not mount $part"
 fi
 rmdir /run/linuxlive-persistence 2>/dev/null || :
 udevadm settle --timeout=5 >/dev/null 2>&1 || :
