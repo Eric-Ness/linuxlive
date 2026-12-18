@@ -6,11 +6,11 @@
 // compiler fills from the spec's branding.accent_color.
 
 // global colors
-$bg_color: #f7f7f8;
+$bg_color: #f3f5f6;
 $base_color: #ffffff;
-$fg_color: #1d1f24;
+$fg_color: #1c2430;
 
-$panel_bg: rgba(250, 250, 251, 0.96);
+$panel_bg: rgba(243, 246, 247, 0.94);
 
 // colored elements
 $error_color: #c0392b;
@@ -35,19 +35,19 @@ $large_icon_color: transparentize($fg_color, 0.45);
 $light_text_color: mix($fg_color, $bg_color, 65%);
 
 // used for button, entries and highlighted items
-$light_bg_color: #ebebee;
-$light_base_color: #e4e4e8;
-$lighter_bg_color: #e1e1e6;
-$lightest_bg_color: #d3d4da;
+$light_bg_color: #e8ecee;
+$light_base_color: #e2e7e9;
+$lighter_bg_color: #dfe5e8;
+$lightest_bg_color: #d0d8dc;
 
 // link colors
 $link_color: $accent_color;
 
 // borders
-$borders_color: #d9d9de;
+$borders_color: #d3dbdf;
 
 // shadows
-$shadow_color: rgba(0, 0, 0, 0.16);
+$shadow_color: rgba(28, 36, 48, 0.12);
 
 // insensitive state
 $insensitive_fg_color: mix($fg_color, $bg_color, 45%);

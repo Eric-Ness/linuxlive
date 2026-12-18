@@ -30,7 +30,7 @@ LOOK_DIR = DATA_DIR / "look"
 THEME = "linuxlive"
 THEME_DIR = f"/usr/share/themes/{THEME}"
 # Without an accent in the spec, the look's own.
-DEFAULT_ACCENT = "#0f766e"
+DEFAULT_ACCENT = "#c4673f"  # a warm terracotta on the cool neutrals
 # The Cinnamon versions the bases ship (Ubuntu 26.04 and Debian 13: 6.4,
 # Fedora 44: 6.6), each with a shell stylesheet compiled from its own Sass.
 CINNAMON_VERSIONS = ("6.4", "6.6")
@@ -64,11 +64,11 @@ PAPIRUS_FOLDERS = {
     "darkcyan": "#45abb7",
 }
 
-# The panel: the menu on the left, running and pinned apps in the centre, the
+# The panel: the menu, then running and pinned apps by name, on the left; the
 # status applets and clock on the right. Only applets every base's Cinnamon has.
 PANEL_APPLETS = (
     "panel1:left:0:menu@cinnamon.org",
-    "panel1:center:0:grouped-window-list@cinnamon.org",
+    "panel1:left:1:grouped-window-list@cinnamon.org",
     "panel1:right:0:systray@cinnamon.org",
     "panel1:right:1:xapp-status@cinnamon.org",
     "panel1:right:2:notifications@cinnamon.org",
@@ -118,7 +118,7 @@ def contrast(a: tuple[int, int, int], b: tuple[int, int, int]) -> float:
 
 
 WHITE = (255, 255, 255)
-INK = (29, 31, 36)  # the look's text colour, #1d1f24
+INK = (28, 36, 48)  # the look's text colour, #1c2430
 
 
 def palette(accent: str) -> dict[str, tuple[int, int, int]]:
@@ -244,7 +244,7 @@ def cinnamon_sections(plan: Plan) -> dict[str, dict[str, str]]:
         # Panel layout and the top-left hot corner (all windows side by side).
         "org.cinnamon": {
             "panels-enabled": _gv_list(["1:0:bottom"]),
-            "panels-height": _gv_list(["1:44"]),
+            "panels-height": _gv_list(["1:30"]),
             "enabled-applets": _gv_list(PANEL_APPLETS),
             "hotcorner-layout": _gv_list(["scale:true:0", "scale:false:0", "scale:false:0", "desktop:false:0"]),
         },
@@ -344,15 +344,17 @@ menuitem:hover, menu menuitem:hover, .menu menuitem:hover, modelbutton.flat:hove
 /* Title bars: flatter and lighter than Adwaita's. */
 headerbar, .titlebar:not(headerbar) {{
   background-image: none;
-  background-color: #f3f3f5;
-  border-color: #dcdce1;
-  box-shadow: inset 0 -1px rgba(0, 0, 0, 0.04);
+  background-color: #eef1f3;
+  border-color: #d3dbdf;
+  box-shadow: none;
 }}
 headerbar:backdrop, .titlebar:backdrop:not(headerbar) {{
   background-image: none;
-  background-color: #f7f7f8;
+  background-color: #f3f5f6;
 }}
-.titlebar, headerbar {{ border-radius: 10px 10px 0 0; }}
+.titlebar, headerbar {{ border-radius: 4px 4px 0 0; }}
+headerbar {{ min-height: 34px; padding: 0 6px; }}
+headerbar button.titlebutton {{ min-height: 20px; min-width: 20px; padding: 2px; }}
 """
 
 

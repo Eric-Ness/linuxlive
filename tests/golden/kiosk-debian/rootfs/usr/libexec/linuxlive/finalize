@@ -256,6 +256,8 @@ changes = {
         "show-avatar": False, "search-position": "top",
     },
     "calendar@cinnamon.org": {"use-custom-format": True, "custom-format": "%a %e %b  %H:%M"},
+    # The panel lists apps by name (2: the app's name), not as bare icons.
+    "grouped-window-list@cinnamon.org": {"title-display": 2},
 }
 for applet, keys in changes.items():
     path = f"/usr/share/cinnamon/applets/{applet}/settings-schema.json"

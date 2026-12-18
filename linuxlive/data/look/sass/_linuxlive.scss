@@ -1,73 +1,76 @@
 // linuxlive look: what makes it ours, on top of Cinnamon's own stylesheet.
 // scripts/make_cinnamon_theme.py imports this last, so these rules win.
 //
-// A light, airy shell: a pale panel with a centred task list, rounded
-// floating popups, accent-tinted selections and Inter throughout.
+// Calm and editorial: cool pale neutrals, one warm accent, a thin quiet
+// panel of app names, flat popups with fine borders, Inter throughout.
 
 stage {
   font-family: "Inter", sans-serif;
+  font-size: 9.5pt;
   color: $fg_color;
 }
 
-// The panel: light, quiet, not bold.
+// The panel: thin, flat, not bold.
 .panel-top, .panel-bottom, .panel-left, .panel-right {
   font-weight: normal;
   color: $fg_color;
   background-color: $panel_bg;
 }
-.panel-bottom { box-shadow: inset 0 1px rgba(0, 0, 0, 0.07); }
-.panel-top { box-shadow: inset 0 -1px rgba(0, 0, 0, 0.07); }
+.panel-bottom { box-shadow: inset 0 1px $borders_color; }
+.panel-top { box-shadow: inset 0 -1px $borders_color; }
 
 .applet-box {
-  border-radius: 10px;
-  transition-duration: 120ms;
+  border-radius: 4px;
+  padding: 0 6px;
+  transition-duration: 100ms;
   &:hover { background-color: $lighter_bg_color; }
-  &:checked { background-color: transparentize($accent_bg_color, 0.82); }
+  &:checked { background-color: transparentize($accent_bg_color, 0.85); }
 }
 
-// Running apps: rounded tiles, the focused one tinted with the accent and
-// underlined in it.
+// Running apps: their names, the focused one underlined in the accent.
 .grouped-window-list-item-box {
-  border-radius: 10px;
-  margin: 3px 2px;
-  &.top, &.bottom { border-bottom-width: 3px; }
+  border-radius: 0;
+  margin: 0 1px;
+  padding: 0 8px;
+  &.top, &.bottom { border-bottom-width: 2px; }
   &:hover { background-color: $lighter_bg_color; }
-  &:focus { background-color: transparentize($accent_bg_color, 0.84); }
+  &:focus { background-color: transparent; color: $fg_color; }
   &:active { border-color: $accent_bg_color; }
 }
+.grouped-window-list-item-label { width: 7em; }
 
-// Popups float: rounder, roomier, a soft shadow.
+// Popups: flat, a fine border, a faint shadow.
 .popup-menu-content {
-  padding: 8px;
-  border-radius: 14px;
+  padding: 6px;
+  border-radius: 8px;
   background-color: $base_color;
   border: 1px solid $borders_color;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 2px 10px rgba(28, 36, 48, 0.10);
 }
 
 .popup-menu-item {
-  border-radius: 8px;
+  border-radius: 4px;
   &:active {
     color: $fg_color;
-    background-color: transparentize($accent_bg_color, 0.84);
+    background-color: transparentize($accent_bg_color, 0.86);
   }
 }
 
 // The main menu.
 .menu-application-button-selected,
 .menu-category-button-selected {
-  border-radius: 8px;
+  border-radius: 4px;
   color: $fg_color;
-  background-color: transparentize($accent_bg_color, 0.84);
+  background-color: transparentize($accent_bg_color, 0.86);
 }
 .menu-category-button,
-.menu-application-button { border-radius: 8px; }
+.menu-application-button { border-radius: 4px; }
 .menu-category-button:hover { background-color: $light_bg_color; }
 
 #menu-search-entry {
-  border-radius: 10px;
+  border-radius: 6px;
   background-color: $light_bg_color;
-  border: 1px solid transparent;
+  border: 1px solid $borders_color;
   color: $fg_color;
   caret-color: $fg_color;
   selection-background-color: $accent_bg_color;
@@ -88,12 +91,12 @@ stage {
 
 // Dialogs and notifications.
 .cinnamon-dialog, .modal-dialog {
-  border-radius: 16px;
+  border-radius: 8px;
   background-color: $base_color;
   border: 1px solid $borders_color;
 }
 .notification, .notification-box {
-  border-radius: 14px;
+  border-radius: 8px;
 }
 
 .modal-dialog-button-box .modal-dialog-button:default,
@@ -104,10 +107,10 @@ stage {
   &:active { background-color: darken($accent_bg_color, 6%); color: $on_accent_color; }
 }
 
-// Tooltips: dark on a light desktop, so they read as tooltips.
+// Tooltips: the ink colour, so they read as tooltips on a pale desktop.
 .tooltip, #Tooltip {
-  border-radius: 8px;
+  border-radius: 4px;
   color: #ffffff;
-  background-color: rgba(29, 31, 36, 0.92);
+  background-color: rgba(28, 36, 48, 0.92);
   border: none;
 }
