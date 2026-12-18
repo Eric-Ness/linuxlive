@@ -78,17 +78,47 @@ menuitem:hover, menu menuitem:hover, .menu menuitem:hover, modelbutton.flat:hove
   color: inherit;
 }
 
-/* Title bars: flatter and lighter than Adwaita's. */
+/* Title bars. The focused window is marked twice in the accent: a solid tab
+ * at the left edge and a 2px rule across the top. Unfocused ones go plain.
+ * Cinnamon's window manager draws its own frames from these rules too. */
 headerbar, .titlebar:not(headerbar) {
   background-image: none;
   background-color: #eef1f3;
   border-color: #d3dbdf;
-  box-shadow: none;
+  box-shadow: inset 6px 0 #e0661f, inset 0 2px #e0661f;
 }
 headerbar:backdrop, .titlebar:backdrop:not(headerbar) {
   background-image: none;
   background-color: #f3f5f6;
+  box-shadow: none;
 }
-.titlebar, headerbar { border-radius: 4px 4px 0 0; }
-headerbar { min-height: 34px; padding: 0 6px; }
-headerbar button.titlebutton { min-height: 20px; min-width: 20px; padding: 2px; }
+headerbar { min-height: 34px; padding: 0 8px 0 14px; }
+
+/* Window buttons: small square boxes; close is filled in the accent. Their
+ * glyphs show on hover. */
+headerbar button.titlebutton, .titlebar button.titlebutton {
+  min-height: 12px; min-width: 12px; padding: 0; margin: 0 3px;
+  border: 1px solid #9aa9b3; border-radius: 0;
+  background-image: none; background-color: transparent; box-shadow: none;
+}
+headerbar button.titlebutton image, .titlebar button.titlebutton image { opacity: 0; }
+headerbar button.titlebutton:hover image, .titlebar button.titlebutton:hover image { opacity: 1; }
+headerbar button.titlebutton:hover, .titlebar button.titlebutton:hover {
+  border-color: #5a6570; background-color: rgba(224, 102, 31, 0.16);
+}
+headerbar button.titlebutton.close, .titlebar button.titlebutton.close {
+  background-color: #e0661f; border-color: #e0661f; color: #ffffff;
+}
+headerbar button.titlebutton.close:hover, .titlebar button.titlebutton.close:hover {
+  background-color: #c55a1b; border-color: #c55a1b;
+}
+headerbar:backdrop button.titlebutton.close, .titlebar:backdrop button.titlebutton.close {
+  background-color: transparent; border-color: #b8c3c9;
+}
+headerbar:backdrop button.titlebutton, .titlebar:backdrop button.titlebutton { border-color: #b8c3c9; }
+
+/* Square corners throughout, as in the shell. Radios stay round, or they
+ * would read as checkboxes. */
+*, window, window.csd, decoration, .titlebar, headerbar, popover, popover.background,
+menu, .menu, .context-menu, tooltip, tooltip.background { border-radius: 0; }
+radio, radio:checked, radio:indeterminate { border-radius: 100%; }

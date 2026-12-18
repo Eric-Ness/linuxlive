@@ -65,12 +65,31 @@ def fetch(release: str) -> Path:
     return dest
 
 
+RADIUS_VARIABLE = re.compile(r"^(\$\w*radius)\s*:[^;]*;", re.MULTILINE)
+
+
+def square(work: Path) -> None:
+    """The look is square-cornered: every radius variable upstream defines
+    ($base_border_radius and those built from it, $modal_dialog_radius)
+    becomes 0 before compiling, so menus, popups and dialogs lose their corners."""
+    found = 0
+    for path in work.rglob("*.scss"):
+        text = path.read_text(encoding="utf-8")
+        new, count = RADIUS_VARIABLE.subn(r"\1: 0;", text)
+        if count:
+            found += count
+            path.write_text(new, encoding="utf-8")
+    if found == 0:
+        raise SystemExit("no radius variables found upstream: has Cinnamon's Sass changed?")
+
+
 def compile_with(upstream: Path, stand_in: dict[str, str]) -> str:
     import sass  # libsass, for this script only
 
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp) / "sass"
         shutil.copytree(upstream, work)
+        square(work)
         colours = (LOOK / "sass" / "_colors.scss").read_text(encoding="utf-8")
         for name, value in zip(("accent_bg", "accent", "on_accent"), STAND_INS[0].values()):
             colours = colours.replace(value, stand_in[name])
