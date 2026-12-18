@@ -33,9 +33,6 @@ cursor-theme='Adwaita'
 font-name='Inter 10'
 color-scheme='prefer-light'
 
-[org.nemo.desktop]
-font='Inter 10'
-
 [org.x.apps.portal]
 color-scheme='prefer-light'
 
@@ -70,9 +67,6 @@ icon-theme='linuxlive'
 cursor-theme='Adwaita'
 font-name='Inter 10'
 color-scheme='prefer-light'
-
-[org.nemo.desktop:X-Cinnamon]
-font='Inter 10'
 
 [org.x.apps.portal:X-Cinnamon]
 color-scheme='prefer-light'

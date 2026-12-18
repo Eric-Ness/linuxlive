@@ -240,7 +240,7 @@ def cinnamon_sections(plan: Plan) -> dict[str, dict[str, str]]:
             "titlebar-font": _gv(f"{FONT} Bold 10"),
             "button-layout": _gv(":minimize,maximize,close"),
         },
-        "org.nemo.desktop": {"font": _gv(font)},
+        # Nemo's desktop font is a localized key, which GSettings won't take per desktop: left alone.
         # Panel layout and the top-left hot corner (all windows side by side).
         "org.cinnamon": {
             "panels-enabled": _gv_list(["1:0:bottom"]),
