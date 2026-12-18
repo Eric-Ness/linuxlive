@@ -39,7 +39,7 @@
 0644 971f82be7af535278fbf5f349a7b6861c33fc993b76e0d45494cdc737d6ab1d2 rootfs/usr/share/plymouth/themes/linuxlive/linuxlive.plymouth
 0644 f390678b6f3ff22bef8dcaf3c48855f837602dde53184e5f3b3b5f58a6b5af50 rootfs/usr/share/plymouth/themes/linuxlive/watermark.png
 0644 9f1cccfe6af4b4e7694f98ec8fe25b86a5807e479120d80c7771fc7548b88141 rootfs/usr/share/polkit-1/rules.d/50-linuxlive-refresh.rules
-0644 f7ac900d996f05cb525fa5081b2886e8eb6980a177f3075551fba504b6c6d0cb rootfs/usr/share/themes/linuxlive/cinnamon/cinnamon-6.4.css
-0644 670350f039e8337d71d266ef5f46fa702270caead41607746e7eadc456c7d227 rootfs/usr/share/themes/linuxlive/cinnamon/cinnamon-6.6.css
+0644 9ccb3e99527e597438e381bc8506b855aea28076755a87eab7094ea5b925721f rootfs/usr/share/themes/linuxlive/cinnamon/cinnamon-6.4.css
+0644 bfdadb7ec2033d31fdca703f06fde6b00f9a716879d0274ffb344843bdc3b7cc rootfs/usr/share/themes/linuxlive/cinnamon/cinnamon-6.6.css
 0644 8bcb0815458a8cf809f96d3ee6d32360960efdf304996cfc970906a1de2e6086 rootfs/usr/share/themes/linuxlive/gtk-3.0/gtk.css
 0644 799b8b44d43438fa7a653472d604d6530b273e6a27370bd261794cd62a585697 rootfs/usr/share/themes/linuxlive/index.theme

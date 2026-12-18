@@ -108,10 +108,12 @@ pass had no menu at all: the applet asks for its settings as
 `menu@cinnamon.org` in its code, the copy asked for the stock applet's, and it
 never started. CI passed that build anyway (see the follow-ups).
 
-The clock has a slot of its own, with a divider before it. The first try drew
-the divider as an inset shadow and it only showed while the calendar was open:
-Cinnamon paints an inset shadow only on an element that has a background or a
-border. It is a left border now.
+The clock has a slot of its own, with a divider before it, and the menu a
+divider between categories and apps. Two limits of Cinnamon's CSS got in the
+way. An inset shadow is only painted on an element with a background or a
+border, and every side of a border is painted in the top side's colour, so
+`border-left: 1px solid` alone is invisible. The colour has to be set on all
+sides and the width on one; a test keeps the shorthand out.
 
 Eric then asked for a smaller menu. It is 440 by 400 plus the footer, where
 Cinnamon's is 590 by 515, with 20 px icons, tighter rows and gutters, and

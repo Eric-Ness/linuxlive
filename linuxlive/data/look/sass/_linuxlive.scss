@@ -152,12 +152,16 @@ stage {
   }
 }
 
-// The clock: the last applet on the right, in a slot of its own. A border,
-// not an inset shadow: Cinnamon only paints those on an element that has a
-// background or a border, and the clock has neither until it is hovered.
+// Dividers: Cinnamon paints every side of a border in the top side's colour,
+// so border-left or border-right alone comes out transparent. The colour goes
+// on all sides and the width on one. (An inset shadow won't do either: it is
+// only painted on an element with a background or a border.)
+
+// The clock: the last applet on the right, in a slot of its own.
 .panelRight .applet-box:last-child {
   padding: 0 12px;
-  border-left: 1px solid #b8c3c9;
+  border-color: #b8c3c9;
+  border-left-width: 1px;
 }
 
 // The menu: categories as an index, the selected one (and the selected
@@ -176,7 +180,7 @@ stage {
 .menu-search-box { padding: 0 4px 4px 4px; }
 #menu-search-entry { padding: 3px 8px; }
 .menu-applications-box { padding: 4px; }
-.menu-categories-box { padding: 4px 6px 4px 0; border-right: 1px solid $borders_color; }
+.menu-categories-box { padding: 4px 6px 4px 0; border-color: $borders_color; border-right-width: 1px; }
 .menu-applications-inner-box {
   &:ltr { padding-left: 6px; }
   &:rtl { padding-right: 6px; }

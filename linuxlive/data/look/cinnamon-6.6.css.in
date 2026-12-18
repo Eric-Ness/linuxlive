@@ -2433,7 +2433,8 @@ stage {
 
 .panelRight .applet-box:last-child {
   padding: 0 12px;
-  border-left: 1px solid #b8c3c9;
+  border-color: #b8c3c9;
+  border-left-width: 1px;
 }
 
 .menu-category-button,
@@ -2463,7 +2464,8 @@ stage {
 
 .menu-categories-box {
   padding: 4px 6px 4px 0;
-  border-right: 1px solid #d3dbdf;
+  border-color: #d3dbdf;
+  border-right-width: 1px;
 }
 
 .menu-applications-inner-box:ltr {

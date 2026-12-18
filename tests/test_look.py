@@ -94,3 +94,10 @@ def test_render_template_operations():
 @pytest.mark.parametrize("accent,folders", [("#e0661f", "deeporange"), ("#2a7ae2", "blue"), ("#6aa84f", "green"), ("#808080", "grey")])
 def test_folder_colour_follows_the_accent(accent, folders):
     assert nearest_folder_colour(accent) == folders
+
+
+def test_dividers_have_a_colour_cinnamon_will_paint():
+    """Cinnamon paints every side of a border in the top side's colour, so a
+    border-left, -right or -bottom shorthand alone is invisible."""
+    sass = (LOOK_DIR / "sass" / "_linuxlive.scss").read_text(encoding="utf-8")
+    assert not re.findall(r"border-(?:left|right|bottom):", sass)
