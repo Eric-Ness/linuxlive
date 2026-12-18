@@ -96,7 +96,11 @@ bootc), then the installer stopped in its next step, "Setting up the system",
 with no error message, on UEFI and on BIOS alike. The look changes nothing the
 installer reads, but that is an argument, not a measurement, so the same
 install from the stick ran on the stock Lawn Darts Fedora (no look):
-FEDORA_CONTROL
+it failed the same way, on UEFI and on BIOS, with every other check passing
+([run 50319724306](https://github.com/Eric-Ness/linuxlive/actions/runs/50319724306),
+1 of 68 checks failed). The failure is in installing Fedora Cinnamon from the
+stick, not in the look. It is a follow-up for the installer, outside this
+spike.
 
 ## Per base: measured
 
