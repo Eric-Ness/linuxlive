@@ -243,17 +243,36 @@ apply_look() {
 
 	fc-list : family | tr ',' '\n' | grep -qx 'Inter' || die "the linuxlive look's font, Inter, is not installed"
 
+	# The menu: a copy of this Cinnamon's own menu applet, as menu@linuxlive,
+	# with main() wrapped to add a footer (the distro, its version, Lock, Log
+	# out, Power off) and a style class for the panel button. The panel uses it
+	# in place of menu@cinnamon.org (the compiler's GSettings defaults).
+	stock=/usr/share/cinnamon/applets/menu@cinnamon.org
+	menu=/usr/share/cinnamon/applets/menu@linuxlive
+	[ -f "$stock/applet.js" ] || die "the linuxlive look's menu needs Cinnamon's own ($stock)"
+	rm -rf "$menu"
+	cp -a "$stock" "$menu"
+	[ "$(grep -c '^function main(' "$menu/applet.js")" = 1 ] ||
+		die "Cinnamon's menu applet has no single main() for the look's footer to wrap"
+	sed -i 's/^function main(/function _upstreamMain(/' "$menu/applet.js"
+	cat /usr/share/linuxlive/look/menu-footer.js >>"$menu/applet.js"
+	sed -i 's/"uuid": *"menu@cinnamon.org"/"uuid": "menu@linuxlive"/; s/"name": *"Menu"/"name": "Menu (linuxlive)"/' "$menu/metadata.json"
+	grep -q '"uuid": "menu@linuxlive"' "$menu/metadata.json" || die "could not rename the look's menu applet"
+	log "look: menu applet menu@linuxlive, from Cinnamon's menu@cinnamon.org"
+
 	# Applet defaults live in each applet's settings schema; keys differ
 	# between Cinnamon versions, so only the ones this Cinnamon has are set.
-	python3 - <<'PY' || die "could not set the look's applet defaults"
-import json
+	LL_NAME="$LL_NAME" python3 - <<'PY' || die "could not set the look's applet defaults"
+import json, os
 changes = {
-    "menu@cinnamon.org": {
+    "menu@linuxlive": {
         # 6.4: no favourites column or places, quieter categories.
         "favbox-show": False, "show-places": False, "show-category-icons": False,
         "application-icon-size": 24,
         # 6.6: no avatar; the search box on top.
         "show-avatar": False, "search-position": "top",
+        # The panel button: the distro's name, no icon.
+        "menu-custom": True, "menu-label": os.environ["LL_NAME"], "menu-icon": "",
     },
     "calendar@cinnamon.org": {"use-custom-format": True, "custom-format": "%a %e %b  %H:%M"},
     # The panel lists apps by name (2: the app's name), not as bare icons.

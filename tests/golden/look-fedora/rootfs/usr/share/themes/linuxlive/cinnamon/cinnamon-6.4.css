@@ -2108,3 +2108,88 @@ stage {
 .appmenu-system-button {
   border-radius: 0;
 }
+
+.panel-bottom {
+  background-color: rgba(251, 252, 252, 0.96);
+}
+
+.applet-box.menu-ll-button {
+  padding: 0 12px;
+  margin: 0;
+  background-color: #e0661f;
+}
+
+.applet-box.menu-ll-button .applet-label {
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.applet-box.menu-ll-button:hover {
+  background-color: #e4783a;
+}
+
+.applet-box.menu-ll-button:checked {
+  background-color: #c55a1b;
+}
+
+.grouped-window-list-item-box.top, .grouped-window-list-item-box.bottom {
+  border-bottom-width: 0;
+}
+
+.grouped-window-list-item-box:active {
+  border-color: transparent;
+}
+
+.grouped-window-list-item-box:focus {
+  background-color: #ffffff;
+  box-shadow: inset 3px 0 0 #e0661f;
+  color: #1c2430;
+}
+
+.panelRight .applet-box:last-child {
+  padding: 0 12px;
+  box-shadow: inset 1px 0 0 #d3dbdf;
+}
+
+.menu-category-button,
+.menu-application-button {
+  padding-left: 10px;
+}
+
+.menu-category-button-selected,
+.menu-application-button-selected {
+  background-color: rgba(224, 102, 31, 0.12);
+  box-shadow: inset 3px 0 0 #e0661f;
+  padding-left: 10px;
+}
+
+.menu-categories-box {
+  border-right: 1px solid #d3dbdf;
+  padding-right: 6px;
+}
+
+.menu-ll-footer {
+  margin-top: 6px;
+  padding: 8px 4px 0 10px;
+  spacing: 2px;
+  border-top: 1px solid #d3dbdf;
+}
+
+.menu-ll-footer-label {
+  color: rgba(28, 36, 48, 0.65);
+  font-size: 9pt;
+}
+
+.menu-ll-footer-button {
+  padding: 4px 9px;
+  border-radius: 0;
+  color: #1c2430;
+}
+
+.menu-ll-footer-button:hover, .menu-ll-footer-button:focus {
+  background-color: #e8ecee;
+}
+
+.menu-ll-footer-button:active {
+  background-color: rgba(224, 102, 31, 0.15);
+}

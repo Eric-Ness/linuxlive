@@ -59,6 +59,11 @@ def test_the_look_on_each_base(workspace, base, font):
     override = out[OVERRIDE]
     assert "[org.cinnamon.theme:X-Cinnamon]\nname='linuxlive'" in override
     assert "'panel1:left:1:grouped-window-list@cinnamon.org'" in override
+    # The panel's menu is the look's copy of Cinnamon's, with the footer.
+    assert "'panel1:left:0:menu@linuxlive'" in override
+    assert "menu@cinnamon.org" not in override
+    footer = out["rootfs/usr/share/linuxlive/look/menu-footer.js"]
+    assert "function main(" in footer and "_upstreamMain(" in footer
     assert "font-name='Inter 10'" in override
     assert "LL_LOOK_FOLDERS=pink" in out["rootfs/usr/lib/linuxlive/branding.env"]
     assert "Name=Welcome to TestOS" in out["rootfs/usr/share/applications/linuxlive-welcome.desktop"]

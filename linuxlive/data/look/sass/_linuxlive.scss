@@ -123,3 +123,66 @@ stage {
 .workspace-switch-osd-indicator,
 .user-icon, .user-icon StIcon, .user-icon.user-avatar,
 .appmenu-system-button { border-radius: 0; }
+
+// ---- Panel and menu, fourth pass: the accent tab, as on the focused
+// window's title bar, marks the focused app and the menu's selections.
+
+.panel-bottom { background-color: rgba(251, 252, 252, 0.96); }
+
+// The menu button (menu@linuxlive adds the class): the distro's name on an
+// accent block, the full height of the panel.
+.applet-box.menu-ll-button {
+  padding: 0 12px;
+  margin: 0;
+  background-color: $accent_bg_color;
+  .applet-label { color: $on_accent_color; font-weight: bold; }
+  &:hover { background-color: lighten($accent_bg_color, 6%); }
+  &:checked { background-color: darken($accent_bg_color, 6%); }
+}
+
+// Running apps: plain names. The focused one is white with the accent tab
+// on its left edge. No underline.
+.grouped-window-list-item-box {
+  &.top, &.bottom { border-bottom-width: 0; }
+  &:active { border-color: transparent; }
+  &:focus {
+    background-color: $base_color;
+    box-shadow: inset 3px 0 0 $accent_bg_color;
+    color: $fg_color;
+  }
+}
+
+// The clock: the last applet on the right, in a slot of its own.
+.panelRight .applet-box:last-child {
+  padding: 0 12px;
+  box-shadow: inset 1px 0 0 $borders_color;
+}
+
+// The menu: categories as an index, the selected one (and the selected
+// app) marked with the accent tab.
+.menu-category-button,
+.menu-application-button { padding-left: 10px; }
+.menu-category-button-selected,
+.menu-application-button-selected {
+  background-color: transparentize($accent_bg_color, 0.88);
+  box-shadow: inset 3px 0 0 $accent_bg_color;
+  padding-left: 10px;
+}
+.menu-categories-box { border-right: 1px solid $borders_color; padding-right: 6px; }
+
+// The footer menu@linuxlive adds: the distro and its version, then Lock,
+// Log out and Power off.
+.menu-ll-footer {
+  margin-top: 6px;
+  padding: 8px 4px 0 10px;
+  spacing: 2px;
+  border-top: 1px solid $borders_color;
+}
+.menu-ll-footer-label { color: transparentize($fg_color, 0.35); font-size: 9pt; }
+.menu-ll-footer-button {
+  padding: 4px 9px;
+  border-radius: 0;
+  color: $fg_color;
+  &:hover, &:focus { background-color: $light_bg_color; }
+  &:active { background-color: transparentize($accent_bg_color, 0.85); }
+}

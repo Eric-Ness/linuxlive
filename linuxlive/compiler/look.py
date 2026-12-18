@@ -67,7 +67,7 @@ PAPIRUS_FOLDERS = {
 # The panel: the menu, then running and pinned apps by name, on the left; the
 # status applets and clock on the right. Only applets every base's Cinnamon has.
 PANEL_APPLETS = (
-    "panel1:left:0:menu@cinnamon.org",
+    "panel1:left:0:menu@linuxlive",
     "panel1:left:1:grouped-window-list@cinnamon.org",
     "panel1:right:0:systray@cinnamon.org",
     "panel1:right:1:xapp-status@cinnamon.org",
