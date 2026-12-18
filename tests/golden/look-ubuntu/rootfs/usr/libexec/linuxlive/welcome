@@ -1,0 +1,135 @@
+#!/usr/bin/python3
+"""Welcome window of the linuxlive look (spike): the distro's name and logo,
+and a few first steps. Python and GTK 3 come with Cinnamon (its settings
+are written in them), so the look adds no packages for it."""
+
+import os
+import shlex
+import shutil
+import subprocess
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import GdkPixbuf, Gtk  # noqa: E402
+
+BRANDING = "/usr/lib/linuxlive/branding.env"
+DONE = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "linuxlive", "welcome-done")
+
+
+def branding() -> dict:
+    values = {}
+    with open(BRANDING, encoding="utf-8") as f:
+        for line in f:
+            if "=" in line and not line.startswith("#"):
+                key, value = line.rstrip("\n").split("=", 1)
+                words = shlex.split(value)
+                values[key] = words[0] if words else ""
+    return values
+
+
+def live_session() -> bool:
+    """Booted from the ISO (casper, live-boot or dmsquash-live), not an installed disk."""
+    with open("/proc/cmdline", encoding="utf-8") as f:
+        words = f.read().split()
+    return "boot=casper" in words or "boot=live" in words or "rd.live.image" in words
+
+
+def run(*command: str) -> None:
+    if shutil.which(command[0]):
+        subprocess.Popen(command)
+
+
+class Welcome(Gtk.Window):
+    def __init__(self, b: dict) -> None:
+        name = b.get("LL_NAME", "linuxlive")
+        super().__init__(title=f"Welcome to {name}")
+        self.set_default_size(640, 470)
+        self.set_position(Gtk.WindowPosition.CENTER)
+        self.set_icon_name("linuxlive-logo")
+
+        header = Gtk.HeaderBar(title=f"Welcome to {name}", show_close_button=True)
+        self.set_titlebar(header)
+
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin=28)
+        self.add(outer)
+
+        top = Gtk.Box(spacing=18)
+        logo = b.get("LL_LOGO", "")
+        if os.path.exists(logo):
+            top.pack_start(Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(logo, 80, 80)), False, False, 0)
+        words = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, valign=Gtk.Align.CENTER)
+        title = Gtk.Label(xalign=0)
+        title.set_markup(f"<span size='xx-large' weight='bold'>{GLib_escape(name)}</span>")
+        words.pack_start(title, False, False, 0)
+        sub = Gtk.Label(xalign=0, label=f"Version {b.get('LL_VERSION', '')}, built on {b.get('LL_BASE_LABEL', 'Linux')}")
+        sub.get_style_context().add_class("dim-label")
+        words.pack_start(sub, False, False, 0)
+        top.pack_start(words, True, True, 0)
+        outer.pack_start(top, False, False, 0)
+
+        grid = Gtk.Grid(column_spacing=12, row_spacing=12, column_homogeneous=True)
+        cards = [
+            ("system-software-install", "Get apps", "Browse and install apps from Flathub", ("gnome-software",)),
+            ("preferences-desktop-theme", "Make it yours", "Wallpaper, themes and colours", ("cinnamon-settings", "backgrounds")),
+            ("preferences-system", "Settings", "Displays, network, sound and more", ("cinnamon-settings",)),
+            ("system-file-manager", "Your files", "Documents, downloads and drives", ("nemo",)),
+        ]
+        if os.path.exists("/usr/share/applications/linuxlive-install.desktop") and live_session():
+            cards.insert(0, ("linuxlive-logo", f"Install {name}", "Put it on this computer's disk", ("/usr/libexec/linuxlive/installer",)))
+            cards = cards[:4]
+        for i, (icon, label, text, command) in enumerate(cards):
+            grid.attach(self.card(icon, label, text, command), i % 2, i // 2, 1, 1)
+        outer.pack_start(grid, True, True, 0)
+
+        bottom = Gtk.Box(spacing=12)
+        again = Gtk.Switch(active=not os.path.exists(DONE), valign=Gtk.Align.CENTER)
+        again.connect("notify::active", self.on_again)
+        bottom.pack_start(again, False, False, 0)
+        bottom.pack_start(Gtk.Label(label="Show this at every login"), False, False, 0)
+        go = Gtk.Button(label="Let's go")
+        go.get_style_context().add_class("suggested-action")
+        go.connect("clicked", lambda _b: self.close())
+        bottom.pack_end(go, False, False, 0)
+        outer.pack_end(bottom, False, False, 0)
+
+    def card(self, icon: str, label: str, text: str, command: tuple) -> Gtk.Button:
+        button = Gtk.Button()
+        box = Gtk.Box(spacing=12, margin=10)
+        box.pack_start(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.DIALOG), False, False, 0)
+        words = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, valign=Gtk.Align.CENTER)
+        heading = Gtk.Label(xalign=0)
+        heading.set_markup(f"<b>{GLib_escape(label)}</b>")
+        words.pack_start(heading, False, False, 0)
+        detail = Gtk.Label(xalign=0, label=text, wrap=True, max_width_chars=26)
+        detail.get_style_context().add_class("dim-label")
+        words.pack_start(detail, False, False, 0)
+        box.pack_start(words, True, True, 0)
+        button.add(box)
+        button.connect("clicked", lambda _b: run(*command))
+        return button
+
+    def on_again(self, switch: Gtk.Switch, _param) -> None:
+        if switch.get_active():
+            if os.path.exists(DONE):
+                os.remove(DONE)
+        else:
+            os.makedirs(os.path.dirname(DONE), exist_ok=True)
+            open(DONE, "w").close()
+
+
+def GLib_escape(text: str) -> str:
+    from gi.repository import GLib
+
+    return GLib.markup_escape_text(text)
+
+
+def main() -> None:
+    window = Welcome(branding())
+    window.connect("destroy", Gtk.main_quit)
+    window.show_all()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

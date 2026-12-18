@@ -1,0 +1,113 @@
+// linuxlive look: what makes it ours, on top of Cinnamon's own stylesheet.
+// scripts/make_cinnamon_theme.py imports this last, so these rules win.
+//
+// A light, airy shell: a pale panel with a centred task list, rounded
+// floating popups, accent-tinted selections and Inter throughout.
+
+stage {
+  font-family: "Inter", sans-serif;
+  color: $fg_color;
+}
+
+// The panel: light, quiet, not bold.
+.panel-top, .panel-bottom, .panel-left, .panel-right {
+  font-weight: normal;
+  color: $fg_color;
+  background-color: $panel_bg;
+}
+.panel-bottom { box-shadow: inset 0 1px rgba(0, 0, 0, 0.07); }
+.panel-top { box-shadow: inset 0 -1px rgba(0, 0, 0, 0.07); }
+
+.applet-box {
+  border-radius: 10px;
+  transition-duration: 120ms;
+  &:hover { background-color: $lighter_bg_color; }
+  &:checked { background-color: transparentize($accent_bg_color, 0.82); }
+}
+
+// Running apps: rounded tiles, the focused one tinted with the accent and
+// underlined in it.
+.grouped-window-list-item-box {
+  border-radius: 10px;
+  margin: 3px 2px;
+  &.top, &.bottom { border-bottom-width: 3px; }
+  &:hover { background-color: $lighter_bg_color; }
+  &:focus { background-color: transparentize($accent_bg_color, 0.84); }
+  &:active { border-color: $accent_bg_color; }
+}
+
+// Popups float: rounder, roomier, a soft shadow.
+.popup-menu-content {
+  padding: 8px;
+  border-radius: 14px;
+  background-color: $base_color;
+  border: 1px solid $borders_color;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+}
+
+.popup-menu-item {
+  border-radius: 8px;
+  &:active {
+    color: $fg_color;
+    background-color: transparentize($accent_bg_color, 0.84);
+  }
+}
+
+// The main menu.
+.menu-application-button-selected,
+.menu-category-button-selected {
+  border-radius: 8px;
+  color: $fg_color;
+  background-color: transparentize($accent_bg_color, 0.84);
+}
+.menu-category-button,
+.menu-application-button { border-radius: 8px; }
+.menu-category-button:hover { background-color: $light_bg_color; }
+
+#menu-search-entry {
+  border-radius: 10px;
+  background-color: $light_bg_color;
+  border: 1px solid transparent;
+  color: $fg_color;
+  caret-color: $fg_color;
+  selection-background-color: $accent_bg_color;
+  selected-color: $on_accent_color;
+  &:focus {
+    background-color: $base_color;
+    border: 1px solid $accent_bg_color;
+  }
+}
+
+// The calendar: today in the accent.
+.calendar-today {
+  color: $on_accent_color;
+  background-color: $accent_bg_color;
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+// Dialogs and notifications.
+.cinnamon-dialog, .modal-dialog {
+  border-radius: 16px;
+  background-color: $base_color;
+  border: 1px solid $borders_color;
+}
+.notification, .notification-box {
+  border-radius: 14px;
+}
+
+.modal-dialog-button-box .modal-dialog-button:default,
+.modal-dialog-button:default {
+  color: $on_accent_color;
+  background-color: $accent_bg_color;
+  &:hover { background-color: lighten($accent_bg_color, 6%); color: $on_accent_color; }
+  &:active { background-color: darken($accent_bg_color, 6%); color: $on_accent_color; }
+}
+
+// Tooltips: dark on a light desktop, so they read as tooltips.
+.tooltip, #Tooltip {
+  border-radius: 8px;
+  color: #ffffff;
+  background-color: rgba(29, 31, 36, 0.92);
+  border: none;
+}

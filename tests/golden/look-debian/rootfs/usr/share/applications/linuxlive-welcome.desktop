@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome to Lawn Darts Linux
+Comment=First steps: apps, the look, settings
+Exec=/usr/libexec/linuxlive/welcome
+Icon=linuxlive-logo
+Terminal=false
+Categories=System;
+Keywords=welcome;start;tour;

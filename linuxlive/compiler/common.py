@@ -6,7 +6,7 @@ import shlex
 
 from linuxlive import __version__
 from linuxlive.catalog import DATA_DIR
-from linuxlive.compiler import options
+from linuxlive.compiler import look, options
 from linuxlive.compiler.context import BuildContext
 from linuxlive.compiler.plan import LOGO_NAME, Plan
 from linuxlive.png import image_info
@@ -61,6 +61,7 @@ def add_branding(ctx: BuildContext, plan: Plan) -> None:
                 "LL_ACCENT_RGB": accent_rgb,
                 "LL_ARCH": plan.arch.name,
                 **options.branding_values(plan),
+                **look.branding_values(plan),
                 # Desktop files pinned to the dock or panel (settings.dock), for KDE's and Cinnamon's setup.
                 **({"LL_DOCK": " ".join(plan.dock)} if plan.dock else {}),
             }
@@ -88,6 +89,7 @@ def add_branding(ctx: BuildContext, plan: Plan) -> None:
     override = {"gnome": gnome_override, "cinnamon": cinnamon_override}.get(plan.desktop.id)
     if override:
         ctx.add_text("rootfs/usr/share/glib-2.0/schemas/zz_linuxlive.gschema.override", override(plan))
+    look.add_look(ctx, plan)
 
 
 SPLASH_DIR = "/usr/share/plymouth/themes/linuxlive"
@@ -185,6 +187,9 @@ def cinnamon_override(plan: Plan) -> str:
         "org.cinnamon.desktop.background": {"picture-uri": uri, "picture-options": "'zoom'"},
         "org.cinnamon": {"app-menu-icon-name": _gvariant_string(LOGO_NAME), "app-menu-label": "''"},
     }
+    # The linuxlive look (branding.look): its themes, font, panel and hot corner.
+    for schema, keys in look.cinnamon_sections(plan).items():
+        sections[schema] = {**sections.get(schema, {}), **keys}
     return _override_text(plan, sections, ["", ":X-Cinnamon"])
 
 

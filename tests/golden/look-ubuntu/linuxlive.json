@@ -1,0 +1,43 @@
+{
+  "apps": [
+    {
+      "flatpak": "org.mozilla.firefox",
+      "id": "firefox",
+      "name": "Firefox"
+    },
+    {
+      "flatpak": "org.videolan.VLC",
+      "id": "vlc",
+      "name": "VLC"
+    }
+  ],
+  "base": {
+    "id": "ubuntu",
+    "label": "Ubuntu 26.04 LTS",
+    "release": "26.04"
+  },
+  "base_image": "public.ecr.aws/docker/library/ubuntu:26.04",
+  "branding": {
+    "accent_color": "#e0661f",
+    "gnome_accent": null,
+    "logo": "/usr/share/pixmaps/linuxlive-logo.png",
+    "look": "linuxlive",
+    "wallpaper": "/usr/share/backgrounds/linuxlive/wallpaper.png"
+  },
+  "desktop": {
+    "id": "cinnamon",
+    "label": "Cinnamon",
+    "shell_process": "cinnamon"
+  },
+  "id": "lawndarts-look",
+  "iso": {
+    "arch": "amd64",
+    "file_name": "lawndarts-look-0.1-ubuntu-amd64.iso",
+    "kernel_args": "boot=casper quiet splash ---",
+    "layout": "casper",
+    "persistence": false,
+    "volume_id": "LAWNDARTS_LOOK_0_1"
+  },
+  "name": "Lawn Darts Linux",
+  "version": "0.1"
+}

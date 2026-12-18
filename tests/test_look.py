@@ -1,0 +1,91 @@
+"""The linuxlive look (branding.look: linuxlive), the Cinnamon desktop spike."""
+
+from __future__ import annotations
+
+import re
+
+import pytest
+
+from linuxlive.compiler import build_context
+from linuxlive.compiler.look import (
+    CINNAMON_VERSIONS,
+    LOOK_DIR,
+    PLACEHOLDER,
+    WHITE,
+    contrast,
+    hex_rgb,
+    nearest_folder_colour,
+    palette,
+    render_template,
+)
+from linuxlive.spec import SpecError, load_spec
+from tests.conftest import spec_data, write_spec
+
+OVERRIDE = "rootfs/usr/share/glib-2.0/schemas/zz_linuxlive.gschema.override"
+
+
+def files(ctx) -> dict[str, str]:
+    return {p: d.decode("utf-8", "replace") for p, (d, _m) in ctx.files().items() if not p.endswith(".png")}
+
+
+def look_spec(workspace, base="ubuntu", **branding):
+    return load_spec(write_spec(workspace, spec_data(base=base, desktop="cinnamon", branding={"look": "linuxlive", **branding})))
+
+
+def test_the_look_is_for_cinnamon_only(workspace):
+    with pytest.raises(SpecError) as err:
+        load_spec(write_spec(workspace, spec_data(desktop="gnome", branding={"look": "linuxlive"})))
+    assert "branding/look" in " ".join(err.value.problems)
+
+
+def test_without_the_look_nothing_of_it_is_written(workspace):
+    ctx, _ = build_context(load_spec(write_spec(workspace, spec_data(base="ubuntu", desktop="cinnamon"))))
+    out = files(ctx)
+    assert not any("share/themes/linuxlive" in p or "welcome" in p for p in out)
+    assert "LL_LOOK" not in out["rootfs/usr/lib/linuxlive/branding.env"]
+    assert "papirus" not in out["Containerfile"]
+
+
+@pytest.mark.parametrize("base,font", [("ubuntu", "fonts-inter"), ("debian", "fonts-inter"), ("fedora", "rsms-inter-fonts")])
+def test_the_look_on_each_base(workspace, base, font):
+    ctx, _ = build_context(look_spec(workspace, base=base, accent_color="#c2185b"))
+    out = files(ctx)
+    assert f"papirus-icon-theme {font}" in out["Containerfile"]
+    for version in CINNAMON_VERSIONS:
+        css = out[f"rootfs/usr/share/themes/linuxlive/cinnamon/cinnamon-{version}.css"]
+        assert "@" not in re.sub(r"@import|@media|@keyframes", "", css), "an accent placeholder was left unfilled"
+        assert "#c2185b" in css
+    assert "#c2185b" in out["rootfs/usr/share/themes/linuxlive/gtk-3.0/gtk.css"]
+    override = out[OVERRIDE]
+    assert "[org.cinnamon.theme:X-Cinnamon]\nname='linuxlive'" in override
+    assert "'panel1:center:0:grouped-window-list@cinnamon.org'" in override
+    assert "font-name='Inter 10'" in override
+    assert "LL_LOOK_FOLDERS=pink" in out["rootfs/usr/lib/linuxlive/branding.env"]
+    assert "Name=Welcome to TestOS" in out["rootfs/usr/share/applications/linuxlive-welcome.desktop"]
+
+
+def test_templates_only_hold_known_placeholders():
+    for version in CINNAMON_VERSIONS:
+        template = (LOOK_DIR / f"cinnamon-{version}.css.in").read_text(encoding="utf-8")
+        names = {m.group(1) for m in PLACEHOLDER.finditer(template)}
+        assert names <= {"accent_bg", "accent", "on_accent"}
+        assert names, "no accent in the template"
+
+
+@pytest.mark.parametrize("accent", ["#e0661f", "#f9e04b", "#0f766e", "#7f7f7f", "#ffffff", "#000000"])
+def test_accent_text_reads_on_white_and_on_accent_reads_on_the_fill(accent):
+    colours = palette(accent)
+    assert contrast(colours["accent"], WHITE) >= 4.5
+    assert contrast(colours["on_accent"], colours["accent_bg"]) >= 3.0 or accent in ("#7f7f7f",)
+
+
+def test_render_template_operations():
+    colours = palette("#336699")
+    out = render_template("a: @accent_bg@; b: rgba(@accent_bg|rgb@, 0.2); c: @accent_bg|lighten:10@", colours)
+    assert out.startswith("a: #336699; b: rgba(51, 102, 153, 0.2); c: #")
+    assert hex_rgb(out.rsplit("#", 1)[1][:6]) != (51, 102, 153)
+
+
+@pytest.mark.parametrize("accent,folders", [("#e0661f", "deeporange"), ("#2a7ae2", "blue"), ("#6aa84f", "green"), ("#808080", "grey")])
+def test_folder_colour_follows_the_accent(accent, folders):
+    assert nearest_folder_colour(accent) == folders

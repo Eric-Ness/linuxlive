@@ -62,6 +62,12 @@ on:
         description: Repository the pipeline is checked out from
         type: string
         default: Eric-Ness/linuxlive
+      tour:
+        description: >-
+          After the checks, boot once more and walk round the desktop for
+          screenshots (menu, settings, apps; Cinnamon). Not a check.
+        type: boolean
+        default: false
       linuxlive-ref:
         description: Pipeline version to build with (a tag, branch or commit)
         type: string
@@ -373,6 +379,13 @@ jobs:
 
       - name: Verify
         run: python -m linuxlive verify-results --spec "$SPEC" --results "$RESULTS" --expect-commit "$GITHUB_SHA" | tee build/verify.txt
+
+      - name: Screenshot tour
+        if: always() && inputs.tour && env.ISO != ''
+        run: |
+          if [ -f "$ISO" ]; then
+            python linuxlive/scripts/boottest.py --arch "$ARCH" --iso "$ISO" --mode uefi-usb --session --screenshots 1 --tour --out "$RESULTS/tour" || true
+          fi
 
       - name: Publish the image as latest
         # Only a verified build: installed systems update to :latest.

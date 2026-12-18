@@ -400,6 +400,47 @@ def boot_shot(qmp: Qmp, workdir: Path, out: Path, result: dict) -> None:
     result["boot_screenshots"].append(name)
 
 
+# A walk round the desktop for screenshots (--tour): keys QEMU types into the
+# live session, each step's picture named after it. Written for Cinnamon (Super
+# opens its menu, Super+C its calendar); used by the look spike.
+TOUR = [
+    ("desktop", [], 0),
+    ("menu", [["meta_l"]], 4),
+    ("menu-search", ["themes"], 3),
+    ("settings-themes", [["ret"]], 10),
+    ("welcome", [["alt", "f4"], 2, ["meta_l"], 2, "welcome", 2, ["ret"]], 8),
+    ("files", [["alt", "f4"], 2, ["meta_l"], 2, "files", 2, ["ret"]], 8),
+    ("calendar", [["meta_l", "c"]], 4),
+]
+QCODES = {" ": "spc", "-": "minus", ".": "dot"}
+
+
+def send_keys(qmp: "Qmp", keys: list[str]) -> None:
+    qmp.command("send-key", keys=[{"type": "qcode", "data": k} for k in keys], **{"hold-time": 120})
+
+
+def tour(qmp: "Qmp", workdir: Path, out: Path, presence: "Presence", result: dict) -> None:
+    result["tour"] = []
+    for i, (name, steps, wait) in enumerate(TOUR, 1):
+        try:
+            for step in steps:
+                if isinstance(step, int):
+                    presence.sleep(step)
+                elif isinstance(step, str):
+                    for ch in step:
+                        send_keys(qmp, [QCODES.get(ch, ch)])
+                        time.sleep(0.08)
+                else:
+                    send_keys(qmp, step)
+            presence.sleep(wait)
+        except Exception as exc:  # a tour step must not hide the boot result
+            print(f"[boottest] tour {name}: {exc}", flush=True)
+        shot = f"tour-{i}-{name}.png"
+        if screenshot(qmp, workdir, out / shot):
+            result["tour"].append(shot)
+            print(f"[boottest] tour: {shot}", flush=True)
+
+
 def run(args) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -496,6 +537,8 @@ def run(args) -> int:
                     result["screenshots"].append(name)
                 if i + 1 < args.screenshots:
                     presence.sleep(args.screenshot_interval)
+            if args.tour:
+                tour(qmp, workdir, out, presence, result)
             # The boot check's last look after login may still be running
             # (emulated, it is much slower): give it time to finish.
             checked_by = time.monotonic() + args.check_timeout * scale
@@ -552,6 +595,7 @@ def main() -> int:
     parser.add_argument("--settle", type=int, default=45, help="seconds to wait before the first screenshot (KVM)")
     parser.add_argument("--screenshots", type=int, default=3)
     parser.add_argument("--screenshot-interval", type=int, default=30)
+    parser.add_argument("--tour", action="store_true", help="after the screenshots, open the menu, settings and apps for more (Cinnamon)")
     parser.add_argument("--check-timeout", type=int, default=120, help="seconds after the screenshots to wait for the boot check to finish (KVM)")
     parser.add_argument("--tcg-factor", type=int, default=5, help="multiply timeouts by this without KVM")
     parser.add_argument("--disk", help="qcow2 disk for the install and installed-* modes; a raw stick image for persist-*")

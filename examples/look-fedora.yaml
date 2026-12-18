@@ -1,0 +1,22 @@
+# Example spec (spike, docs/spikes/cinnamon-desktop.md): Lawn Darts Linux in the
+# linuxlive look, Fedora 44 with Cinnamon. Built by hand: spike.yml with only: look-fedora.
+schema_version: 1
+name: Lawn Darts Linux
+id: lawndarts-look
+version: "0.1"
+base: fedora
+desktop: cinnamon
+apps:
+  - firefox
+  - vlc
+branding:
+  wallpaper: assets/lawndarts/wallpaper.png
+  logo: assets/lawndarts/logo.png
+  accent_color: "#e0661f"
+  # linuxlive's own look on Cinnamon: light theme in the accent, Papirus icons,
+  # Inter, a centred task list and a welcome app.
+  look: linuxlive
+settings:
+  dock:
+    - vlc
+    - firefox

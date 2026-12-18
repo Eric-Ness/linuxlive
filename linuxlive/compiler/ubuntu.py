@@ -6,7 +6,7 @@ boots and finds its user, and in where a few boot files come from.
 
 from __future__ import annotations
 
-from linuxlive.compiler import options
+from linuxlive.compiler import look, options
 from linuxlive.compiler.common import add_grub_configs, add_install_launcher, add_static_tree, header_comment
 from linuxlive.compiler.context import BuildContext
 from linuxlive.compiler.extras import build_step, packages_step
@@ -178,7 +178,7 @@ RUN set -eux; \\
       f"apt-get install -y --download-only -o Dir::Cache::archives={INSTALLER_DEBS} " + " ".join(plan.base_packages("bootloader_packages")),
       f"rm -rf {INSTALLER_DEBS}/partial {INSTALLER_DEBS}/lock",
       f"ls {INSTALLER_DEBS}/grub-efi-{plan.arch.name}-signed_*.deb {INSTALLER_DEBS}/shim-signed_*.deb")}
-{options.packages_step(plan)}{packages_step(plan)}
+{options.packages_step(plan)}{look.packages_step(plan)}{packages_step(plan)}
 # Branding and linuxlive's boot check.
 COPY --from=efi /out/ /usr/lib/linuxlive/efi/
 COPY rootfs/ /

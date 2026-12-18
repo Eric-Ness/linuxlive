@@ -184,7 +184,96 @@ brand_cinnamon() {
 	*) die "display-manager.service is $(readlink -f "$unit"), not lightdm" ;;
 	esac
 	if [ -n "${LL_DOCK:-}" ]; then pin_cinnamon_panel; fi
+	if [ "${LL_LOOK:-}" = linuxlive ]; then apply_look; fi
 	log "Cinnamon wallpaper, menu logo and LightDM login configured"
+}
+
+# branding.look: linuxlive (spike). The compiler wrote the themes and the
+# GSettings defaults; this keeps the shell stylesheet made for the image's
+# Cinnamon, makes the icon theme from Papirus's files, and sets the defaults
+# that live in applets' settings files and the login screen's.
+apply_look() {
+	theme=/usr/share/themes/linuxlive
+	if [ "$apt" = yes ]; then
+		full=$(dpkg-query -W -f '${Version}' cinnamon)
+	else
+		full=$(rpm -q --qf '%{VERSION}' cinnamon)
+	fi
+	version=$(printf '%s' "$full" | sed -n 's/^\([0-9]*\.[0-9]*\).*/\1/p')
+	[ -f "$theme/cinnamon/cinnamon-$version.css" ] ||
+		die "the linuxlive look has no shell stylesheet for Cinnamon $version ($full)"
+	mv "$theme/cinnamon/cinnamon-$version.css" "$theme/cinnamon/cinnamon.css"
+	rm -f "$theme"/cinnamon/cinnamon-*.css
+	# The images Cinnamon's stylesheet draws (check boxes, switches), its blue made the accent.
+	cp /usr/share/cinnamon/theme/*.svg /usr/share/cinnamon/theme/*.png "$theme/cinnamon/"
+	sed -i "s/#3584e4/$LL_LOOK_ACCENT/gI; s/#1c71d8/$LL_LOOK_ACCENT/gI; s/#78aeed/$LL_LOOK_ACCENT/gI" "$theme"/cinnamon/*.svg
+	log "look: Cinnamon $full, shell stylesheet $version"
+
+	# Icons: Papirus, with its folders in the colour nearest the accent
+	# (what papirus-folders does, in a theme of our own instead of Papirus's).
+	icons=/usr/share/icons/linuxlive
+	papirus=/usr/share/icons/Papirus
+	[ -d "$papirus" ] || die "the linuxlive look's icons need Papirus ($papirus)"
+	colour=$LL_LOOK_FOLDERS
+	dirs=
+	for dir in "$papirus"/*/places; do
+		size=$(basename "$(dirname "$dir")")
+		found=0
+		for f in "$dir"/*-"$colour".svg "$dir"/*-"$colour"-*.svg; do
+			[ -e "$f" ] || continue
+			name=$(basename "$f" | sed "s/-$colour\.svg\$/.svg/; s/-$colour-/-/")
+			mkdir -p "$icons/$size/places"
+			ln -sf "$f" "$icons/$size/places/$name"
+			found=1
+		done
+		if [ "$found" = 1 ]; then dirs="$dirs${dirs:+,}$size/places"; fi
+	done
+	[ -n "$dirs" ] || die "Papirus has no $colour folders"
+	{
+		printf '[Icon Theme]\nName=linuxlive\nComment=Papirus, its folders in the distro'"'"'s accent colour\n'
+		printf 'Inherits=Papirus,Adwaita,hicolor\nDirectories=%s\n' "$dirs"
+		printf '%s\n' "$dirs" | tr ',' '\n' | while read -r d; do
+			size=${d%%x*}
+			printf '\n[%s]\nContext=Places\nSize=%s\nType=Fixed\n' "$d" "$size"
+			case $d in *@2x/*) printf 'Scale=2\n' ;; esac
+		done
+	} >"$icons/index.theme"
+	if command -v gtk-update-icon-cache >/dev/null; then gtk-update-icon-cache -q -f "$icons"; fi
+	log "look: icons from Papirus, $colour folders ($(find "$icons" -name '*.svg' | wc -l) links)"
+
+	fc-list : family | tr ',' '\n' | grep -qx 'Inter' || die "the linuxlive look's font, Inter, is not installed"
+
+	# Applet defaults live in each applet's settings schema; keys differ
+	# between Cinnamon versions, so only the ones this Cinnamon has are set.
+	python3 - <<'PY' || die "could not set the look's applet defaults"
+import json
+changes = {
+    "menu@cinnamon.org": {
+        # 6.4: no favourites column or places, quieter categories.
+        "favbox-show": False, "show-places": False, "show-category-icons": False,
+        "application-icon-size": 24,
+        # 6.6: no avatar; the search box on top.
+        "show-avatar": False, "search-position": "top",
+    },
+    "calendar@cinnamon.org": {"use-custom-format": True, "custom-format": "%a %e %b  %H:%M"},
+}
+for applet, keys in changes.items():
+    path = f"/usr/share/cinnamon/applets/{applet}/settings-schema.json"
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    done = [k for k in keys if k in data and "default" in data[k]]
+    for k in done:
+        data[k]["default"] = keys[k]
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=4)
+    print(f"linuxlive-finalize: look: {applet}: {', '.join(done) or 'nothing to set'}")
+PY
+
+	greeter=/etc/lightdm/slick-greeter.conf
+	"$INI" "$greeter" Greeter theme-name linuxlive
+	"$INI" "$greeter" Greeter icon-theme-name linuxlive
+	"$INI" "$greeter" Greeter font-name "Inter 11"
+	log "look: linuxlive, accent $LL_LOOK_ACCENT"
 }
 
 # settings.dock on Cinnamon: the panel's grouped window list starts each new
