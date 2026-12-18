@@ -1,0 +1,246 @@
+# Spike: a linuxlive desktop of our own, on Cinnamon
+
+December 2026, branch `spike/cinnamon-desktop`. The question: could linuxlive
+ship "its own desktop" as an opinionated, branded layer on Cinnamon (level 1:
+theme, layout, defaults, welcome app; no fork, no packages of our own)?
+
+**Recommendation: go**, as an opt-in look on Cinnamon for Ubuntu and Debian
+first, with Fedora in the same release only if we accept a second stylesheet
+to maintain. The layer works on all three bases with no new packages of our
+own, it boots and passes every existing test, and it costs about five to seven
+weeks to finish. The lasting cost is following Cinnamon's stylesheet from one
+release to the next; the reasons and the conditions are under
+[Recommendation](#recommendation).
+
+## What was built
+
+One new spec option, off unless a spec asks for it:
+
+```yaml
+desktop: cinnamon
+branding:
+  accent_color: "#e0661f"
+  look: linuxlive        # upstream (the default) or linuxlive
+```
+
+With `look: linuxlive` the compiler adds, as data like the rest of the
+branding (so "Build it for me" still builds it):
+
+| Piece | How |
+| --- | --- |
+| Shell theme (panel, menus, calendar, dialogs, notifications) | Cinnamon's own Sass at the release each base ships, compiled with a light palette and our rules ([`_colors.scss`](../../linuxlive/data/look/sass/_colors.scss), [`_linuxlive.scss`](../../linuxlive/data/look/sass/_linuxlive.scss)) by [`scripts/make_cinnamon_theme.py`](../../scripts/make_cinnamon_theme.py). The script compiles twice with stand-in accents, turns every colour drawn from the accent into a placeholder, and the compiler fills them from `branding.accent_color`. One template per Cinnamon version (`cinnamon-6.4.css.in`, `cinnamon-6.6.css.in`); finalize keeps the one matching the image's Cinnamon and stops the build if there is none. |
+| GTK 3 apps | A theme that imports Adwaita (built into GTK) and puts the accent where Adwaita has its blue: selections, suggested buttons, switches, checks, sliders, focus rings, tabs, links. Flatter, lighter title bars. Generated per spec. |
+| Icons | Papirus, with its folders in the Papirus colour nearest the accent (what `papirus-folders` does, done in finalize as links in a theme of our own). |
+| Font | Inter, for the shell, apps and title bars. |
+| Layout and defaults | One thin bottom panel: the menu, then apps by name on the left; status and clock on the right. The top-left hot corner shows all windows. The menu has no favourites column. Calendar format, button layout, prefer-light colour scheme, the login screen's theme and font. |
+| Welcome app | [`/usr/libexec/linuxlive/welcome`](../../linuxlive/data/rootfs/look-linuxlive/usr/libexec/linuxlive/welcome): Python and GTK 3, which every Cinnamon already has. The distro's logo and name, Install (live session only), Get apps, Make it yours, Settings. In the menu as "Welcome to <name>"; not started automatically yet. |
+| Packages | From each base's archive only: `papirus-icon-theme` and `fonts-inter` (`rsms-inter-fonts` on Fedora). |
+
+Specs without the option compile exactly as before, apart from the shared
+finalize script, whose new function only runs with `LL_LOOK=linuxlive`.
+Examples: [`examples/look-ubuntu.yaml`](../../examples/look-ubuntu.yaml),
+`look-debian.yaml` and `look-fedora.yaml` (Lawn Darts Linux in the look, with
+its own id so nothing collides with the published Lawn Darts).
+
+The spike also adds `scripts/boottest.py --tour`, which types keys into the
+live session over QMP (Super for the menu, a search, Enter, Super+C for the
+calendar) and takes a screenshot at each step. `build.yml` and `spike.yml`
+take a `tour` input that runs it once after the checks. It is not a check.
+
+### The look
+
+The first pass was light with a roomy 44 px panel, a centred icon task list
+and round popups. Eric then shared the aesthetic he is after: Anthropic's
+film of a prototype operating system, with cool pale neutrals, a single warm
+accent, a thin quiet bar of app names and restrained windows. The second pass
+follows that: a 30 px panel of app names, cooler neutrals and a navy ink,
+smaller radii, flat title bars, and terracotta as the default accent when a
+spec gives none. It deliberately avoids Mint-Y's signatures: no dark panel,
+no favourites column in the menu, no Mint-Y green, different icons and font.
+
+Screenshots from CI's live session (QEMU, 1280×800, Ubuntu 26.04, Lawn Darts
+Linux's art with accent `#e0661f`). The wallpaper is the example's own photo;
+the look doesn't change wallpapers.
+
+| | |
+| --- | --- |
+| Stock Cinnamon on Ubuntu (Lawn Darts, main) ![before](cinnamon-desktop/before-stock-cinnamon.jpg) | The look: default state ![desktop](cinnamon-desktop/ubuntu-desktop.jpg) |
+| Menu open (no favourites column, accent focus) ![menu](cinnamon-desktop/ubuntu-menu.jpg) | A settings window: Themes, all three set to linuxlive ![settings](cinnamon-desktop/ubuntu-settings-themes.jpg) |
+| An app: Files, with Papirus folders in the accent ![files](cinnamon-desktop/ubuntu-files.jpg) | The welcome app (accent switch and button) ![welcome](cinnamon-desktop/ubuntu-welcome.jpg) |
+| The calendar, today in the accent ![calendar](cinnamon-desktop/ubuntu-calendar.jpg) | First pass, before the reference (44 px panel, centred icons) ![v1](cinnamon-desktop/v1-ubuntu-welcome.jpg) |
+
+More of the first pass: [menu](cinnamon-desktop/v1-ubuntu-menu.jpg),
+[settings](cinnamon-desktop/v1-ubuntu-settings-themes.jpg),
+[calendar](cinnamon-desktop/v1-ubuntu-calendar.jpg), and the same on
+[Debian 13](cinnamon-desktop/v1-debian-calendar.jpg).
+
+## It boots
+
+| Build (CI, hand-run of `spike.yml` with `only` and `tour`) | Result |
+| --- | --- |
+| `look-ubuntu`, second pass ([run 50308571400](https://github.com/Eric-Ness/linuxlive/actions/runs/50308571400)) | **Passed**: built, booted five ways, installed, verified (96 checks) |
+| `look-ubuntu`, first pass ([run 50307207603](https://github.com/Eric-Ness/linuxlive/actions/runs/50307207603)) | **Passed** |
+| `look-debian`, first pass ([run 50307212109](https://github.com/Eric-Ness/linuxlive/actions/runs/50307212109)) | **Passed** |
+| `look-fedora`, first pass, installing from the stick ([run 50307216898](https://github.com/Eric-Ness/linuxlive/actions/runs/50307216898)) | Built, booted five ways, live session and tour fine; **the unattended install failed** (both UEFI and BIOS), see [Fedora's install](#fedoras-install) |
+| `look-ubuntu`, very first try | Stopped in finalize: Nemo's desktop font can't be set per desktop (fixed, below) |
+
+"Passed" means every check the other examples get: five firmware and media
+boots, the install test and the installed disk's boots, then
+`verify-results` (the wallpaper on screen, the boot splash, no failed
+services or crashes, the dock settings).
+
+### Fedora's install
+
+On Fedora the image deployed to the disk ("Installation complete!" from
+bootc), then the installer stopped in its next step, "Setting up the system",
+with no error message, on UEFI and on BIOS alike. The look changes nothing the
+installer reads, but that is an argument, not a measurement, so the same
+install from the stick ran on the stock Lawn Darts Fedora (no look):
+FEDORA_CONTROL
+
+## Per base: measured
+
+A probe ([`.github/workflows/cinnamon-probe.yml`](../../.github/workflows/cinnamon-probe.yml),
+[`scripts/spike/cinnamon-probe.sh`](../../scripts/spike/cinnamon-probe.sh)) installs
+the catalog's Cinnamon packages in each base's container and prints what is
+there; the builds above then ran the same theme on each.
+
+| | Ubuntu 26.04 | Debian 13 | Fedora 44 |
+| --- | --- | --- | --- |
+| Cinnamon | 6.4.13 | 6.4.10 | **6.6.9** |
+| Muffin | 6.4.1 | 6.4.1 | 6.6.3 |
+| GTK 3 / libadwaita | 3.24.52 / 1.9.1 | 3.24.49 / 1.7.6 | 3.24.52 / 1.9.4 |
+| XApp | 3.2.2 | 2.8.8 | 3.2.2 |
+| Stock shell theme | Cinnamon's own (dark) | Cinnamon's own (dark) | **Mint-Y-Dark-Aqua** |
+| Stock GTK theme / icons | Adwaita / MATE | Adwaita / GNOME | **Mint-Y-Dark-Aqua / Mint-Y-Aqua** |
+| Stock font, panel | Sans 9, 40 px | Sans 9, 40 px | Noto Sans 9, 32 px |
+| Papirus | 20250501+git20260316 | 20250501 | 20250501 |
+| Inter | `fonts-inter` 4.1 | `fonts-inter` 4.1 | `rsms-inter-fonts` 4.1 |
+| Wayland session | "Experimental" | "Experimental" | "Experimental" |
+
+What differs, and what it costs:
+
+- **Ubuntu and Debian are one target.** Both ship Cinnamon 6.4, take the same
+  stylesheet, the same applet keys and the same package names; the builds
+  logged the same steps on both. Debian's older XApp and libadwaita changed
+  nothing visible.
+- **Fedora is a second target.** Cinnamon 6.6 rebuilt the menu (a sidebar with
+  the avatar and system buttons, new `appmenu-*` style classes, other settings
+  keys) and added variables to the Sass. The generator compiles 6.6's own Sass
+  as easily as 6.4's, so the cost is not compiling it but *looking at it*:
+  every rule in `_linuxlive.scss` has to be checked against both menus, and
+  each Cinnamon release can move selectors again.
+- **Fedora's 6.6 looks different with the same look.** The menu is 6.6's:
+  a sidebar of favourites (Firefox, System Settings, Terminal, Files) with
+  lock, log-out and a red power button, category icons and descriptions under
+  each app ([screenshot](cinnamon-desktop/v1-fedora-menu.jpg)). Fedora's Nemo
+  settings also put Computer, Home and Trash on the desktop. Both are fixable
+  with 6.6-only rules and keys, which is the second-target cost below.
+- **Fedora's Cinnamon is Mint-Y out of the box.** Fedora's packages pull in
+  `mint-themes` and set Mint-Y-Dark-Aqua for the shell, the apps and the login
+  screen. Today's "Cinnamon on Fedora" distros therefore look like Linux Mint;
+  the look's overrides (a later `zz_` file) replace all of it.
+- **Settings that don't travel.** Some keys exist on one version only (6.4's
+  `favbox-show`, 6.6's `show-avatar`); finalize sets only the keys the image
+  has and logs which. Nemo's desktop font is a translatable key that GSettings
+  refuses per desktop, so the look leaves it alone (the pipeline's own
+  override check caught this on the first build).
+- **No accent API to plug into.** None of the bases' XApp portals has an accent
+  colour, and Cinnamon has no accent setting, so the accent has to be baked
+  into the generated themes (which is what the compiler does).
+- **What the look can't reach.** Flatpak apps (every app linuxlive installs
+  from Flathub) don't see host GTK themes; GTK 4 and libadwaita apps ignore GTK
+  themes altogether. They follow the portal's prefer-light, so they stay light,
+  but in their own blue. Firefox and VLC look as they do everywhere.
+
+To support all three: one palette and one rules file; a stylesheet template
+per Cinnamon minor version in use (two today); per-version applet keys (a
+small table); per-base package names (a small table). Ubuntu 26.04 is an LTS
+and Debian 13 a stable release: both stay on 6.4 for years, while Fedora moves
+to a new Cinnamon about once a year.
+
+## Wayland
+
+All three bases ship Cinnamon's Wayland session labelled "Cinnamon on Wayland
+(Experimental)"; linuxlive logs in to the X11 session through LightDM, as the
+Lawn Darts examples already do. Upstream, Cinnamon 6.8 (November 2026, Linux
+Mint 27) drops the experimental label, though Mint still starts on X11 by
+default. None of our bases has 6.8: Ubuntu 26.04 and Debian 13 will keep 6.4
+for their lifetimes, Fedora gets 6.8 in a later release.
+
+What that means for the look: the shell theme, GTK theme, icons and
+GSettings defaults are read by the same Cinnamon in either session, so they
+should carry over, but the spike only booted the X11 session; nothing here was
+tested on Wayland. The long-term risk is not the theme but the base. An X11 Cinnamon on 6.4 for the life of an LTS, while
+upstream and Mint move to Wayland, means our Ubuntu and Debian looks freeze
+on the oldest stylesheet, and any Wayland-only fix never reaches them.
+
+## Effort for the full version
+
+| Piece | Estimate | Notes |
+| --- | --- | --- |
+| Shell theme, finished | 1.5 to 2 weeks | Every corner of 6.4 and 6.6: alt-tab, expo, OSDs, notifications, polkit and run dialogs, desklets, vertical panels; contrast checks; a dark variant only if wanted. |
+| GTK 3, title bars and login screen | 1 week | Muffin's frames, Nemo's sidebar and path bar, slick-greeter's own CSS, the lock screen. |
+| Layout and defaults | 2 to 3 days | Panel, applets, hot corners, sounds, cursor, terminal colours; per-version key table. |
+| Welcome app | 1 week | First login on installed systems, translations, the distro's links from the spec, a11y. |
+| Workshop choice | 3 to 5 days | Catalog entry, the site's form and previews, "Build it for me". Lives in linuxlive.com. |
+| Docs | 2 to 3 days | Spec reference, a page with screenshots, the limits above. |
+| Tests | 3 to 5 days | Bootcheck facts (shell theme, GTK theme, icon theme, font in the session), a verify rule, the tour in CI for one example, golden tests. |
+| **Total** | **about 5 to 7 weeks** | One person; Fedora's second menu is about a week of it. |
+
+Then about two to three days per new Cinnamon minor version a base adopts:
+fetch its Sass, regenerate, check the screenshots, fix the selectors that
+moved.
+
+### A theme repository of its own?
+
+Yes, for the full version. The stylesheets are compiled from Cinnamon's Sass
+(GPL-2.0-or-later, compatible with this GPL-3.0 repository but a different
+licence to keep track of); they follow Cinnamon's releases, not linuxlive's;
+and a theme repository could later be packaged for distros that aren't built
+with linuxlive. The pipeline would pin a release of it, as distros pin
+`linuxlive-ref`, and keep only the compiler side (palette filling, GSettings,
+packages, finalize). For the spike everything stays here.
+
+## Risks
+
+- **Following Cinnamon.** Our stylesheet is Cinnamon's with a new palette and a
+  layer on top. Each Cinnamon release can rename classes (6.6 did, for the
+  menu). The generator makes regenerating cheap; checking is not.
+- **Bases on different Cinnamons.** 6.4 and 6.6 today, maybe 6.4 and 6.8
+  next year. Two templates is manageable; three is where a theme repository
+  stops being optional.
+- **The look stops at Flatpak's edge.** Most of a linuxlive distro's apps come
+  from Flathub and keep their own styling. The desktop will look like ours;
+  the apps won't fully.
+- **Looking like Mint.** Avoided in this design, and Fedora's stock Cinnamon is
+  more Mint-like than the look. Worth a second opinion before it ships.
+- **Papirus and Inter** are external projects in every base's archive today;
+  either could lag or be dropped from one. Finalize stops the build if they are
+  missing.
+
+## Recommendation
+
+**Go**, scoped as:
+
+1. Ship the look as an opt-in `branding.look: linuxlive` on Cinnamon, for
+   Ubuntu and Debian first (one stylesheet, already passing every test).
+2. Fedora in the same release only if we take on the second stylesheet now;
+   otherwise the next release, after a week on 6.6's menu.
+3. Move the theme to its own repository before the first release that has it.
+4. Keep the Workshop's other desktops as they are: this is a look on
+   Cinnamon, not a new desktop, and it should be presented that way.
+
+No-go would make sense if the goal were a desktop that looks the same on all
+three bases forever with no upkeep. That isn't on offer from any desktop
+linuxlive builds on, and Cinnamon's Sass makes the upkeep smaller than it
+looks.
+
+## Follow-ups found on the way
+
+- **Pinned apps don't all show in Cinnamon's panel.** The spec pins VLC and
+  Firefox after Files. On Ubuntu and Debian the panel draws only Files, on
+  Fedora Files and Firefox, though the grouped window list's settings hold all
+  three and CI's dock check (which reads those settings) passes. The stock
+  Lawn Darts on main shows the same on Ubuntu, so the look didn't cause it.
+  It needs its own fix and a check that looks at the panel, not the settings.
