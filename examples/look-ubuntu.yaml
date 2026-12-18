@@ -10,7 +10,7 @@ apps:
   - firefox
   - vlc
 branding:
-  wallpaper: assets/lawndarts/wallpaper.png
+  wallpaper: assets/look/wallpaper.png
   logo: assets/lawndarts/logo.png
   accent_color: "#e0661f"
   # linuxlive's own look on Cinnamon: light theme in the accent, Papirus icons,
