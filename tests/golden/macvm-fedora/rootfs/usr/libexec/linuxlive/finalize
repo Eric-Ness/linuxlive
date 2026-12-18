@@ -202,7 +202,9 @@ link_folder_icons() { # <Papirus's places> <the look's icon theme>
 	colours=$(ls "$1" | sed -n 's/^user-\([a-z]*\)-home\.svg$/\1/p' | tr '\n' '|')
 	colours=${colours%|}
 	[ -n "$colours" ] || colours=blue
-	ls "$1" | grep '\.svg$' | grep -Ev "^(folder|user)-($colours)[-.]" | while read -r file; do
+	for path in "$1"/*.svg; do
+		printf '%s\n' "${path##*/}"
+	done | grep -Ev "^(folder|user)-($colours)[-.]" | while read -r file; do
 		name=${file%.svg}
 		[ ! -e "$2/scalable/places/$file" ] || continue
 		at=$name
