@@ -85,6 +85,33 @@ turn round in CI:
 Layouts with a top bar and a dock, or a left rail, were sketched and set
 aside: the bottom bar stays.
 
+The fourth pass restyled the panel and the menu, carrying the title bar's
+accent tab through both:
+
+- **The menu button** is the distro's name on an accent block, the full height
+  of the panel (the applet's own label setting, its icon left empty).
+- **Running apps** are plain names; the focused one is white with the accent
+  tab on its left edge, like its title bar. No underline.
+- **The menu** is square, its categories an index with the tab on the
+  selected one (and on the selected app), and it has **a footer**: the distro
+  and its version, then Lock, Log out and Power off.
+
+The footer needs code, not just a theme. Rather than fork Cinnamon's menu,
+`finalize` copies the image's own `menu@cinnamon.org` to `menu@linuxlive`,
+renames its `main()` and appends
+[`menu-footer.js`](../../linuxlive/data/rootfs/look-linuxlive/usr/share/linuxlive/look/menu-footer.js),
+whose `main()` calls upstream's and then adds the footer and the button's
+style class. The menu stays whatever Cinnamon the base ships; the build stops
+if upstream ever has more or fewer than one `main()`, or still names itself
+anywhere in the copy. That last check exists because the first build of this
+pass had no menu at all: the applet asks for its settings as
+`menu@cinnamon.org` in its code, the copy asked for the stock applet's, and it
+never started. CI passed that build anyway (see the follow-ups).
+
+Not done: the clock was meant to get a slot of its own, a divider before it.
+The rule targets the right zone's last applet, but Cinnamon keeps hidden
+applets after the clock, so it matched nothing.
+
 Screenshots from CI's live session (QEMU, 1280×800, Ubuntu 26.04, Lawn Darts
 Linux's logo with accent `#e0661f`, the look examples' pale wallpaper). The
 look itself doesn't change wallpapers: the spec owns it.
@@ -92,11 +119,13 @@ look itself doesn't change wallpapers: the spec owns it.
 | | |
 | --- | --- |
 | Stock Cinnamon on Ubuntu (Lawn Darts, main) ![before](cinnamon-desktop/before-stock-cinnamon.jpg) | The look: default state ![desktop](cinnamon-desktop/ubuntu-desktop.jpg) |
-| Menu open, square (no favourites column, accent focus) ![menu](cinnamon-desktop/ubuntu-menu.jpg) | A settings window: Themes, all three set to linuxlive ![settings](cinnamon-desktop/ubuntu-settings-themes.jpg) |
-| An app: Files, its frame drawn by the window manager ![files](cinnamon-desktop/ubuntu-files.jpg) | The welcome app: GTK title bar, square switch, cards and button ![welcome](cinnamon-desktop/ubuntu-welcome.jpg) |
-| The calendar, today a square in the accent ![calendar](cinnamon-desktop/ubuntu-calendar.jpg) | Second pass, before the square pieces ![v2](cinnamon-desktop/v2-ubuntu-welcome.jpg) |
+| Menu open: the name as the button, the tab on the selected category, the footer ![menu](cinnamon-desktop/ubuntu-menu.jpg) | A settings window: Themes, all three set to linuxlive ![settings](cinnamon-desktop/ubuntu-settings-themes.jpg) |
+| An app: Files, its frame drawn by the window manager; in the panel, white with the tab ![files](cinnamon-desktop/ubuntu-files.jpg) | The welcome app: GTK title bar, square switch, cards and button ![welcome](cinnamon-desktop/ubuntu-welcome.jpg) |
+| The calendar, today a square in the accent ![calendar](cinnamon-desktop/ubuntu-calendar.jpg) | Third pass, before the panel and menu ![v3](cinnamon-desktop/v3-ubuntu-menu.jpg) |
 
-More of the second pass: [desktop](cinnamon-desktop/v2-ubuntu-desktop.jpg),
+The third pass: [files](cinnamon-desktop/v3-ubuntu-files.jpg),
+[welcome](cinnamon-desktop/v3-ubuntu-welcome.jpg). The second pass, before the
+square pieces: [welcome](cinnamon-desktop/v2-ubuntu-welcome.jpg), [desktop](cinnamon-desktop/v2-ubuntu-desktop.jpg),
 [menu](cinnamon-desktop/v2-ubuntu-menu.jpg),
 [files](cinnamon-desktop/v2-ubuntu-files.jpg),
 [calendar](cinnamon-desktop/v2-ubuntu-calendar.jpg). The first pass (44 px
@@ -109,6 +138,8 @@ panel, centred icons): [welcome](cinnamon-desktop/v1-ubuntu-welcome.jpg), [menu]
 
 | Build (CI, hand-run of `spike.yml` with `only` and `tour`) | Result |
 | --- | --- |
+| `look-ubuntu`, fourth pass: panel, menu and its footer ([run 50360222533](https://github.com/Eric-Ness/linuxlive/actions/runs/50360222533)) | **Passed** (97 checks), menu and footer seen in the tour |
+| `look-ubuntu`, fourth pass, first try ([run 50354208831](https://github.com/Eric-Ness/linuxlive/actions/runs/50354208831)) | Passed every check, but the panel had no menu: the copied applet still asked for `menu@cinnamon.org`'s settings (fixed) |
 | `look-ubuntu`, third pass: square, title bars, wallpaper ([run 50343928667](https://github.com/Eric-Ness/linuxlive/actions/runs/50343928667)) | **Passed**: built, booted five ways, installed, verified (97 checks) |
 | `look-ubuntu`, second pass ([run 50308571400](https://github.com/Eric-Ness/linuxlive/actions/runs/50308571400)) | **Passed**: built, booted five ways, installed, verified (96 checks) |
 | `look-ubuntu`, first pass ([run 50307207603](https://github.com/Eric-Ness/linuxlive/actions/runs/50307207603)) | **Passed** |
@@ -222,11 +253,12 @@ on the oldest stylesheet, and any Wayland-only fix never reaches them.
 | Shell theme, finished | 1.5 to 2 weeks | Every corner of 6.4 and 6.6: alt-tab, expo, OSDs, notifications, polkit and run dialogs, desklets, vertical panels; contrast checks; a dark variant only if wanted. |
 | GTK 3, title bars and login screen | 1 week | Muffin's frames, Nemo's sidebar and path bar, slick-greeter's own CSS, the lock screen. |
 | Layout and defaults | 2 to 3 days | Panel, applets, hot corners, sounds, cursor, terminal colours; per-version key table. |
+| The menu applet copy | 2 to 3 days | Footer keyboard navigation, 6.6's own menu (which has a sidebar with these buttons already), translations of the footer. |
 | Welcome app | 1 week | First login on installed systems, translations, the distro's links from the spec, a11y. |
 | Workshop choice | 3 to 5 days | Catalog entry, the site's form and previews, "Build it for me". Lives in linuxlive.com. |
 | Docs | 2 to 3 days | Spec reference, a page with screenshots, the limits above. |
 | Tests | 3 to 5 days | Bootcheck facts (shell theme, GTK theme, icon theme, font in the session), a verify rule, the tour in CI for one example, golden tests. |
-| **Total** | **about 5 to 7 weeks** | One person; Fedora's second menu is about a week of it. |
+| **Total** | **about 5.5 to 7.5 weeks** | One person; Fedora's second menu is about a week of it. |
 
 Then about two to three days per new Cinnamon minor version a base adopts:
 fetch its Sass, regenerate, check the screenshots, fix the selectors that
@@ -284,3 +316,7 @@ looks.
   three and CI's dock check (which reads those settings) passes. The stock
   Lawn Darts on main shows the same on Ubuntu, so the look didn't cause it.
   It needs its own fix and a check that looks at the panel, not the settings.
+- **CI's checks don't see a broken panel.** A build with no menu applet at all
+  passed all 97 checks. A bootcheck fact listing the applets Cinnamon actually
+  loaded (from its own log or `lookingGlass`), checked against the spec's
+  panel, would have caught it.
