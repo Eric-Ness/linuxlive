@@ -7,7 +7,7 @@ theme, layout, defaults, welcome app; no fork, no packages of our own)?
 **Recommendation: go**, as an opt-in look on Cinnamon for Ubuntu and Debian
 first, with Fedora in the same release only if we accept a second stylesheet
 to maintain. The layer works on all three bases with no new packages of our
-own, it boots and passes every existing test, and it costs about five to seven
+own, it boots and passes every existing test, and it costs about five and a half to seven and a half
 weeks to finish. The lasting cost is following Cinnamon's stylesheet from one
 release to the next; the reasons and the conditions are under
 [Recommendation](#recommendation).
