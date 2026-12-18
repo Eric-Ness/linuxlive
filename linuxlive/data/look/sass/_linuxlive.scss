@@ -152,35 +152,47 @@ stage {
   }
 }
 
-// The clock: the last applet on the right, in a slot of its own.
+// The clock: the last applet on the right, in a slot of its own. A border,
+// not an inset shadow: Cinnamon only paints those on an element that has a
+// background or a border, and the clock has neither until it is hovered.
 .panelRight .applet-box:last-child {
   padding: 0 12px;
-  box-shadow: inset 1px 0 0 $borders_color;
+  border-left: 1px solid #b8c3c9;
 }
 
 // The menu: categories as an index, the selected one (and the selected
 // app) marked with the accent tab.
 .menu-category-button,
-.menu-application-button { padding-left: 10px; }
+.menu-category-button-greyed,
+.menu-application-button { padding: 3px 8px 3px 10px; }
 .menu-category-button-selected,
 .menu-application-button-selected {
   background-color: transparentize($accent_bg_color, 0.88);
   box-shadow: inset 3px 0 0 $accent_bg_color;
-  padding-left: 10px;
+  padding: 3px 8px 3px 10px;
 }
-.menu-categories-box { border-right: 1px solid $borders_color; padding-right: 6px; }
+
+// Compact: upstream's 9px and 24px gutters cut down (finalize sets the size).
+.menu-search-box { padding: 0 4px 4px 4px; }
+#menu-search-entry { padding: 3px 8px; }
+.menu-applications-box { padding: 4px; }
+.menu-categories-box { padding: 4px 6px 4px 0; border-right: 1px solid $borders_color; }
+.menu-applications-inner-box {
+  &:ltr { padding-left: 6px; }
+  &:rtl { padding-right: 6px; }
+}
 
 // The footer menu@linuxlive adds: the distro and its version, then Lock,
 // Log out and Power off.
 .menu-ll-footer {
-  margin-top: 6px;
-  padding: 8px 4px 0 10px;
+  margin-top: 2px;
+  padding: 5px 2px 0 12px;
   spacing: 2px;
   border-top: 1px solid $borders_color;
 }
 .menu-ll-footer-label { color: transparentize($fg_color, 0.35); font-size: 9pt; }
 .menu-ll-footer-button {
-  padding: 4px 9px;
+  padding: 3px 8px;
   border-radius: 0;
   color: $fg_color;
   &:hover, &:focus { background-color: $light_bg_color; }

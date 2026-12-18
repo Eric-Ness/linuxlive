@@ -256,6 +256,8 @@ apply_look() {
 		die "Cinnamon's menu applet has no single main() for the look's footer to wrap"
 	sed -i 's/^function main(/function _upstreamMain(/' "$menu/applet.js"
 	cat /usr/share/linuxlive/look/menu-footer.js >>"$menu/applet.js"
+	# Its smallest size when dragged, below the look's compact default.
+	sed -i 's/^const POPUP_MIN_WIDTH = [0-9]*;/const POPUP_MIN_WIDTH = 400;/; s/^const POPUP_MIN_HEIGHT = [0-9]*;/const POPUP_MIN_HEIGHT = 320;/' "$menu/applet.js"
 	# The applet names itself in its code too (its settings are looked up as
 	# menu@cinnamon.org's), so every mention is renamed, not only metadata.json.
 	find "$menu" -name '*.js' -exec sed -i 's/menu@cinnamon\.org/menu@linuxlive/g' {} +
@@ -273,7 +275,9 @@ changes = {
     "menu@linuxlive": {
         # 6.4: no favourites column or places, quieter categories.
         "favbox-show": False, "show-places": False, "show-category-icons": False,
-        "application-icon-size": 24,
+        "application-icon-size": 20,
+        # Compact: Cinnamon's own is 590 by 515.
+        "popup-width": 440, "popup-height": 400,
         # 6.6: no avatar; the search box on top.
         "show-avatar": False, "search-position": "top",
         # The panel button: the distro's name, no icon.

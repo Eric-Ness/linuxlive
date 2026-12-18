@@ -2433,29 +2433,50 @@ stage {
 
 .panelRight .applet-box:last-child {
   padding: 0 12px;
-  box-shadow: inset 1px 0 0 #d3dbdf;
+  border-left: 1px solid #b8c3c9;
 }
 
 .menu-category-button,
+.menu-category-button-greyed,
 .menu-application-button {
-  padding-left: 10px;
+  padding: 3px 8px 3px 10px;
 }
 
 .menu-category-button-selected,
 .menu-application-button-selected {
   background-color: rgba(@accent_bg|rgb@, 0.12);
   box-shadow: inset 3px 0 0 @accent_bg@;
-  padding-left: 10px;
+  padding: 3px 8px 3px 10px;
+}
+
+.menu-search-box {
+  padding: 0 4px 4px 4px;
+}
+
+#menu-search-entry {
+  padding: 3px 8px;
+}
+
+.menu-applications-box {
+  padding: 4px;
 }
 
 .menu-categories-box {
+  padding: 4px 6px 4px 0;
   border-right: 1px solid #d3dbdf;
+}
+
+.menu-applications-inner-box:ltr {
+  padding-left: 6px;
+}
+
+.menu-applications-inner-box:rtl {
   padding-right: 6px;
 }
 
 .menu-ll-footer {
-  margin-top: 6px;
-  padding: 8px 4px 0 10px;
+  margin-top: 2px;
+  padding: 5px 2px 0 12px;
   spacing: 2px;
   border-top: 1px solid #d3dbdf;
 }
@@ -2466,7 +2487,7 @@ stage {
 }
 
 .menu-ll-footer-button {
-  padding: 4px 9px;
+  padding: 3px 8px;
   border-radius: 0;
   color: #1c2430;
 }

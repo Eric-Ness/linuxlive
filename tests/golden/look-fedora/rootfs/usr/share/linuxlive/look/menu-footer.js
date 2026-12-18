@@ -63,6 +63,9 @@ function main(metadata, orientation, panel_height, instance_id) {
     let applet = _upstreamMain(metadata, orientation, panel_height, instance_id);
     // The panel button: the distro's name on an accent block (theme rules).
     applet.actor.add_style_class_name('menu-ll-button');
+    // The strip kept for the selected app's description: blank most of the time.
+    if (applet.selectedAppBox)
+        applet.selectedAppBox.hide();
     try {
         _linuxliveFooter(applet);
     } catch (e) {
