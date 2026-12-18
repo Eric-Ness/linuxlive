@@ -380,12 +380,11 @@ headerbar:backdrop button.titlebutton.close, .titlebar:backdrop button.titlebutt
 }}
 headerbar:backdrop button.titlebutton, .titlebar:backdrop button.titlebutton {{ border-color: #b8c3c9; }}
 
-/* Square corners throughout, as in the shell. Radios stay round, or they
- * would read as checkboxes. */
-*, window, window.csd, decoration, .titlebar, headerbar, popover, popover.background,
-menu, .menu, .context-menu, tooltip, tooltip.background {{ border-radius: 0; }}
-radio, radio:checked, radio:indeterminate {{ border-radius: 100%; }}
-"""
+/* Square corners throughout, as in the shell: every selector Adwaita rounds,
+ * at radius 0 (below). Radios and scale knobs stay round. */
+window, window.csd, decoration, .titlebar, headerbar {{ border-radius: 0; }}
+
+""" + (LOOK_DIR / "gtk-square.css").read_text(encoding="utf-8")
 
 
 def index_theme(plan: Plan) -> str:

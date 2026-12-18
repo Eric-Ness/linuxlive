@@ -46,5 +46,5 @@
 0644 9f1cccfe6af4b4e7694f98ec8fe25b86a5807e479120d80c7771fc7548b88141 rootfs/usr/share/polkit-1/rules.d/50-linuxlive-refresh.rules
 0644 7de7190f31c4eb8973366036b0c8c9b88bef0c489621c540195db4479e918ff6 rootfs/usr/share/themes/linuxlive/cinnamon/cinnamon-6.4.css
 0644 f1af94bdb574d2df78277edc38c453c2597588b0429c15e5166b9aaeb228754c rootfs/usr/share/themes/linuxlive/cinnamon/cinnamon-6.6.css
-0644 50f226606cbd62e04a1711034e6bcf0a1a282afdbfcd41f74a763fba95c70f3b rootfs/usr/share/themes/linuxlive/gtk-3.0/gtk.css
+0644 8bcb0815458a8cf809f96d3ee6d32360960efdf304996cfc970906a1de2e6086 rootfs/usr/share/themes/linuxlive/gtk-3.0/gtk.css
 0644 799b8b44d43438fa7a653472d604d6530b273e6a27370bd261794cd62a585697 rootfs/usr/share/themes/linuxlive/index.theme
