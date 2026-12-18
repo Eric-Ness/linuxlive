@@ -145,6 +145,7 @@ panel, centred icons): [welcome](cinnamon-desktop/v1-ubuntu-welcome.jpg), [menu]
 
 | Build (CI, hand-run of `spike.yml` with `only` and `tour`) | Result |
 | --- | --- |
+| `look-ubuntu`, the compact menu and both dividers ([run 50399611436](https://github.com/Eric-Ness/linuxlive/actions/runs/50399611436)) | **Passed** (97 checks), both seen in the tour |
 | `look-ubuntu`, fourth pass: panel, menu and its footer ([run 50360222533](https://github.com/Eric-Ness/linuxlive/actions/runs/50360222533)) | **Passed** (97 checks), menu and footer seen in the tour |
 | `look-ubuntu`, fourth pass, first try ([run 50354208831](https://github.com/Eric-Ness/linuxlive/actions/runs/50354208831)) | Passed every check, but the panel had no menu: the copied applet still asked for `menu@cinnamon.org`'s settings (fixed) |
 | `look-ubuntu`, third pass: square, title bars, wallpaper ([run 50343928667](https://github.com/Eric-Ness/linuxlive/actions/runs/50343928667)) | **Passed**: built, booted five ways, installed, verified (97 checks) |
