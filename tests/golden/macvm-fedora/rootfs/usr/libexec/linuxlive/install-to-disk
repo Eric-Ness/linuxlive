@@ -36,6 +36,9 @@ die() {
 	printf 'ERROR %s\n' "$*"
 	exit 1
 }
+# A command that fails outside a check ends the script (set -e); say where,
+# so the installer and the test log show more than an empty error.
+trap 'printf "ERROR the installer stopped unexpectedly (line %s)\n" "$LINENO"' ERR
 
 # The disk the live system was started from, if any.
 live_disk() {
@@ -245,8 +248,13 @@ mnt=$(mktemp -d /tmp/linuxlive-root.XXXXXX)
 # bootc leaves the new root mounted read-only at /run/bootc/storage, and a
 # second mount of the same xfs shares that read-only mount ("source
 # write-protected"): unmount whatever bootc left first. If a writable mount
-# still fails, say why.
-findmnt -rno TARGET -S "$root" 2>/dev/null | sort -r | while read -r m; do umount "$m" 2>/dev/null || umount -l "$m" 2>/dev/null || true; done
+# still fails, say why. bootc does not always leave it mounted, and findmnt
+# fails when nothing is: with pipefail that must not end the script.
+left=$(findmnt -rno TARGET -S "$root" 2>/dev/null | sort -r || true)
+printf 'left mounted by bootc: %s\n' "$(printf '%s' "${left:-none}" | tr '\n' ' ')"
+if [ -n "$left" ]; then
+	printf '%s\n' "$left" | while read -r m; do umount "$m" 2>/dev/null || umount -l "$m" 2>/dev/null || true; done
+fi
 blockdev --setrw "$root" 2>/dev/null || true
 if ! mount -o rw "$root" "$mnt" 2>/dev/null || ! touch "$mnt/.linuxlive-rw" 2>/dev/null; then
 	mountpoint -q "$mnt" && umount "$mnt"
