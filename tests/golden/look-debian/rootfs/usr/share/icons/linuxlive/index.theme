@@ -1,0 +1,33 @@
+[Icon Theme]
+Name=linuxlive
+Comment=linuxlive's folders, in the distro's accent colour; the rest from Papirus
+Inherits=Papirus,Adwaita,hicolor
+Directories=scalable/places,small/places,scalable/apps,small/apps
+
+[scalable/places]
+Context=Places
+Size=64
+MinSize=32
+MaxSize=512
+Type=Scalable
+
+[small/places]
+Context=Places
+Size=16
+MinSize=8
+MaxSize=31
+Type=Scalable
+
+[scalable/apps]
+Context=Applications
+Size=64
+MinSize=32
+MaxSize=512
+Type=Scalable
+
+[small/apps]
+Context=Applications
+Size=16
+MinSize=8
+MaxSize=31
+Type=Scalable

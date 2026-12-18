@@ -9,8 +9,8 @@ the branding, so a spec with the look is still one "Build it for me" builds:
   the bases ship; the compiler fills in the spec's accent colour;
 - a GTK 3 theme: Adwaita (built into GTK) with the accent in its selections,
   buttons, switches and focus rings, and flatter, lighter title bars;
-- an icon theme over Papirus, its folders in the Papirus colour nearest the
-  accent (made in finalize, which can see Papirus's files);
+- an icon theme over Papirus, with folders of our own in the accent
+  (look_icons.py; finalize points Papirus's other folder names at them);
 - GSettings defaults: those themes, Inter, the panel layout and hot corner;
 - a small welcome app.
 
@@ -23,6 +23,7 @@ import colorsys
 import re
 
 from linuxlive.catalog import DATA_DIR
+from linuxlive.compiler import look_icons
 from linuxlive.compiler.context import BuildContext
 from linuxlive.compiler.plan import Plan
 
@@ -41,27 +42,6 @@ PACKAGES = {
     "ubuntu": ("papirus-icon-theme", "fonts-inter"),
     "debian": ("papirus-icon-theme", "fonts-inter"),
     "fedora": ("papirus-icon-theme", "rsms-inter-fonts"),
-}
-
-# Papirus's folder colours (papirus-folders' names) and roughly how each looks.
-PAPIRUS_FOLDERS = {
-    "blue": "#5294e2",
-    "red": "#e25252",
-    "green": "#87b158",
-    "orange": "#ee923a",
-    "yellow": "#f9bd30",
-    "teal": "#16a085",
-    "cyan": "#00bcd4",
-    "violet": "#7e57c2",
-    "magenta": "#ca71df",
-    "pink": "#f06292",
-    "brown": "#ae8e6c",
-    "grey": "#8e8e8e",
-    "indigo": "#5c6bc0",
-    "deeporange": "#eb6637",
-    "bluegrey": "#607d8b",
-    "carmine": "#a30002",
-    "darkcyan": "#45abb7",
 }
 
 # The panel: the menu, then running and pinned apps by name, on the left; the
@@ -159,20 +139,6 @@ def render_template(template: str, colours: dict[str, tuple[int, int, int]]) -> 
     return PLACEHOLDER.sub(fill, template)
 
 
-def nearest_folder_colour(accent: str) -> str:
-    rgb = hex_rgb(accent)
-    h, _l, s = colorsys.rgb_to_hls(*(c / 255 for c in rgb))
-
-    def distance(item: tuple[str, str]) -> float:
-        other = hex_rgb(item[1])
-        oh, _ol, os_ = colorsys.rgb_to_hls(*(c / 255 for c in other))
-        hue = min(abs(h - oh), 1 - abs(h - oh))
-        # Hue matters most; a grey accent should land on grey.
-        return hue * 4 + abs(s - os_) + sum((a - b) ** 2 for a, b in zip(rgb, other)) ** 0.5 / 441
-
-    return min(PAPIRUS_FOLDERS.items(), key=distance)[0]
-
-
 # The spec side ------------------------------------------------------------
 
 
@@ -185,13 +151,12 @@ def accent(plan: Plan) -> str:
 
 
 def branding_values(plan: Plan) -> dict[str, str]:
-    """For finalize: which look, and the folder colour it builds the icons from."""
+    """For finalize: which look, and its accent."""
     if not uses_look(plan):
         return {}
     return {
         "LL_LOOK": "linuxlive",
         "LL_LOOK_ACCENT": accent(plan),
-        "LL_LOOK_FOLDERS": nearest_folder_colour(accent(plan)),
         "LL_LOOK_ON_ACCENT": rgb_hex(palette(accent(plan))["on_accent"]),
     }
 
@@ -430,5 +395,8 @@ def add_look(ctx: BuildContext, plan: Plan) -> None:
         # finalize keeps the one for the image's Cinnamon as cinnamon.css.
         ctx.add_text(f"rootfs{THEME_DIR}/cinnamon/cinnamon-{version}.css", render_template(template, colours))
     ctx.add_text(f"rootfs{THEME_DIR}/gtk-3.0/gtk.css", gtk_css(colours))
+    ctx.add_text(f"rootfs{look_icons.ICONS_DIR}/index.theme", look_icons.index_theme())
+    for path, svg in look_icons.icons(accent(plan)).items():
+        ctx.add_text(f"rootfs{look_icons.ICONS_DIR}/{path}", svg)
     ctx.add_text("rootfs/usr/share/applications/linuxlive-welcome.desktop", welcome_launcher(plan))
     add_static_tree(ctx, "look-linuxlive")

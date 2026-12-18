@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import re
+import subprocess
+import sys
+from xml.etree import ElementTree
 
 import pytest
 
+from linuxlive.catalog import DATA_DIR
 from linuxlive.compiler import build_context
 from linuxlive.compiler.look import (
     CINNAMON_VERSIONS,
@@ -14,10 +18,10 @@ from linuxlive.compiler.look import (
     WHITE,
     contrast,
     hex_rgb,
-    nearest_folder_colour,
     palette,
     render_template,
 )
+from linuxlive.compiler.look_icons import icons
 from linuxlive.spec import SpecError, load_spec
 from tests.conftest import spec_data, write_spec
 
@@ -65,7 +69,10 @@ def test_the_look_on_each_base(workspace, base, font):
     footer = out["rootfs/usr/share/linuxlive/look/menu-footer.js"]
     assert "function main(" in footer and "_upstreamMain(" in footer
     assert "font-name='Inter 10'" in override
-    assert "LL_LOOK_FOLDERS=pink" in out["rootfs/usr/lib/linuxlive/branding.env"]
+    theme = "rootfs/usr/share/icons/linuxlive"
+    assert "Inherits=Papirus," in out[f"{theme}/index.theme"]
+    for size in ("scalable", "small"):
+        assert "#c2185b" in out[f"{theme}/{size}/places/folder-documents.svg"]
     assert "Name=Welcome to TestOS" in out["rootfs/usr/share/applications/linuxlive-welcome.desktop"]
 
 
@@ -91,9 +98,43 @@ def test_render_template_operations():
     assert hex_rgb(out.rsplit("#", 1)[1][:6]) != (51, 102, 153)
 
 
-@pytest.mark.parametrize("accent,folders", [("#e0661f", "deeporange"), ("#2a7ae2", "blue"), ("#6aa84f", "green"), ("#808080", "grey")])
-def test_folder_colour_follows_the_accent(accent, folders):
-    assert nearest_folder_colour(accent) == folders
+def test_icons_are_well_formed_and_drawn_at_both_sizes():
+    drawn = icons("#e0661f")
+    for path, svg in drawn.items():
+        ElementTree.fromstring(svg)
+        assert "{" not in svg, path
+    large = {p.split("/", 1)[1] for p in drawn if p.startswith("scalable/")}
+    assert large == {p.split("/", 1)[1] for p in drawn if p.startswith("small/")}
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="needs real symlinks and sh")
+def test_papirus_folder_names_lead_to_the_looks_icons(tmp_path):
+    """finalize's link_folder_icons, over a small copy of Papirus's links."""
+    papirus, theme = tmp_path / "places", tmp_path / "theme"
+    papirus.mkdir()
+    for path, svg in icons("#e0661f").items():
+        (theme / path).parent.mkdir(parents=True, exist_ok=True)
+        (theme / path).write_text(svg)
+    for name in ("folder-blue", "folder-blue-documents", "folder-blue-code", "folder-blue-music-open", "folder-red", "user-blue-home",
+                 "user-red-home", "folder-cloudy", "certificate-server", "user-trash"):  # fmt: skip
+        (papirus / f"{name}.svg").write_text("papirus")
+    for name, target in {
+        "folder": "folder-blue", "folder-documents": "folder-blue-documents", "folder-downloads": "folder-download",
+        "folder-code": "folder-blue-code", "folder-script": "folder-code", "folder-music-open": "folder-blue-music-open",
+        "inode-directory": "folder", "folder_home": "user-home", "user-home": "user-blue-home",
+        "trashcan_empty": "user-trash", "folder-loop": "folder-loop2", "folder-loop2": "folder-loop",
+    }.items():  # fmt: skip
+        (papirus / f"{name}.svg").symlink_to(f"{target}.svg")
+    finalize = (DATA_DIR / "rootfs/common/usr/libexec/linuxlive/finalize").read_text(encoding="utf-8")
+    function = re.search(r"^link_folder_icons\(\) \{.*?^\}$", finalize, re.M | re.S).group(0)
+    subprocess.run(["sh", "-euc", f'{function}\nlink_folder_icons "$1" "$2"', "sh", str(papirus), str(theme)], check=True, timeout=60)
+    for size in ("scalable", "small"):
+        links = {p.stem: p.readlink().stem for p in (theme / size / "places").iterdir() if p.is_symlink()}
+        assert links == {
+            "folder-downloads": "folder-download", "folder-code": "folder", "folder-script": "folder",
+            "folder-music-open": "folder-music", "folder-cloudy": "folder", "inode-directory": "folder",
+            "folder_home": "user-home", "trashcan_empty": "user-trash", "folder-loop": "folder", "folder-loop2": "folder",
+        }  # fmt: skip
 
 
 def test_dividers_have_a_colour_cinnamon_will_paint():

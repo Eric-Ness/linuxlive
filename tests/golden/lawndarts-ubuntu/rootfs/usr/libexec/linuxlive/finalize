@@ -192,6 +192,46 @@ brand_cinnamon() {
 # GSettings defaults; this keeps the shell stylesheet made for the image's
 # Cinnamon, makes the icon theme from Papirus's files, and sets the defaults
 # that live in applets' settings files and the login screen's.
+# Point every folder name Papirus has at the look's own folders, so none of
+# Papirus's shows up among them. Its names are mostly links to one another
+# (folder-downloads -> folder-download, folder-documents ->
+# folder-blue-documents): follow them until the look has that name. A folder
+# the look has nothing for gets its plain one. Papirus's coloured sets
+# (folder-red...) stay, for anyone who picks one.
+link_folder_icons() { # <Papirus's places> <the look's icon theme>
+	colours=$(ls "$1" | sed -n 's/^user-\([a-z]*\)-home\.svg$/\1/p' | tr '\n' '|')
+	colours=${colours%|}
+	[ -n "$colours" ] || colours=blue
+	ls "$1" | grep '\.svg$' | grep -Ev "^(folder|user)-($colours)[-.]" | while read -r file; do
+		name=${file%.svg}
+		[ ! -e "$2/scalable/places/$file" ] || continue
+		at=$name
+		hops=0
+		while [ ! -f "$2/scalable/places/$at.svg" ] || [ -L "$2/scalable/places/$at.svg" ]; do
+			next=
+			if [ "$hops" -lt 8 ] && [ -L "$1/$at.svg" ]; then
+				next=$(readlink "$1/$at.svg")
+				next=${next##*/}
+				next=${next%.svg}
+			fi
+			hops=$((hops + 1))
+			plain=$(printf '%s' "${next:-$at}" | sed -E "s/^(folder|user)-($colours)(-|\$)/\1\3/; s/-open\$//")
+			if [ -f "$2/scalable/places/$plain.svg" ] && [ ! -L "$2/scalable/places/$plain.svg" ]; then
+				at=$plain
+			elif [ -n "$next" ]; then
+				at=$next
+			else
+				case $name in folder*) at=folder ;; *) at= ;; esac
+				break
+			fi
+		done
+		[ -n "$at" ] || continue
+		for set in scalable small; do
+			ln -s "$at.svg" "$2/$set/places/$file"
+		done
+	done
+}
+
 apply_look() {
 	theme=/usr/share/themes/linuxlive
 	if [ "$apt" = yes ]; then
@@ -209,37 +249,15 @@ apply_look() {
 	sed -i "s/#3584e4/$LL_LOOK_ACCENT/gI; s/#1c71d8/$LL_LOOK_ACCENT/gI; s/#78aeed/$LL_LOOK_ACCENT/gI" "$theme"/cinnamon/*.svg
 	log "look: Cinnamon $full, shell stylesheet $version"
 
-	# Icons: Papirus, with its folders in the colour nearest the accent
-	# (what papirus-folders does, in a theme of our own instead of Papirus's).
+	# Icons: the look's own folders (the compiler wrote them, in the accent),
+	# Papirus for the rest.
 	icons=/usr/share/icons/linuxlive
 	papirus=/usr/share/icons/Papirus
-	[ -d "$papirus" ] || die "the linuxlive look's icons need Papirus ($papirus)"
-	colour=$LL_LOOK_FOLDERS
-	dirs=
-	for dir in "$papirus"/*/places; do
-		size=$(basename "$(dirname "$dir")")
-		found=0
-		for f in "$dir"/*-"$colour".svg "$dir"/*-"$colour"-*.svg; do
-			[ -e "$f" ] || continue
-			name=$(basename "$f" | sed "s/-$colour\.svg\$/.svg/; s/-$colour-/-/")
-			mkdir -p "$icons/$size/places"
-			ln -sf "$f" "$icons/$size/places/$name"
-			found=1
-		done
-		if [ "$found" = 1 ]; then dirs="$dirs${dirs:+,}$size/places"; fi
-	done
-	[ -n "$dirs" ] || die "Papirus has no $colour folders"
-	{
-		printf '[Icon Theme]\nName=linuxlive\nComment=Papirus, its folders in the distro'"'"'s accent colour\n'
-		printf 'Inherits=Papirus,Adwaita,hicolor\nDirectories=%s\n' "$dirs"
-		printf '%s\n' "$dirs" | tr ',' '\n' | while read -r d; do
-			size=${d%%x*}
-			printf '\n[%s]\nContext=Places\nSize=%s\nType=Fixed\n' "$d" "$size"
-			case $d in *@2x/*) printf 'Scale=2\n' ;; esac
-		done
-	} >"$icons/index.theme"
+	[ -d "$papirus/48x48/places" ] || die "the linuxlive look's icons need Papirus ($papirus)"
+	link_folder_icons "$papirus/48x48/places" "$icons"
+	[ -e "$icons/scalable/places/folder-downloads.svg" ] || die "Papirus's folder names did not lead to the look's icons"
 	if command -v gtk-update-icon-cache >/dev/null; then gtk-update-icon-cache -q -f "$icons"; fi
-	log "look: icons from Papirus, $colour folders ($(find "$icons" -name '*.svg' | wc -l) links)"
+	log "look: icons, $(find "$icons" -type f -name '*.svg' | wc -l) of the look's own and $(find "$icons" -type l | wc -l) links"
 
 	fc-list : family | tr ',' '\n' | grep -qx 'Inter' || die "the linuxlive look's font, Inter, is not installed"
 
