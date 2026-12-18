@@ -58,18 +58,49 @@ smaller radii, flat title bars, and terracotta as the default accent when a
 spec gives none. It deliberately avoids Mint-Y's signatures: no dark panel,
 no favourites column in the menu, no Mint-Y green, different icons and font.
 
+Eric's verdict on the second pass was that it still read as standard
+Cinnamon, and that he wanted to keep the bottom bar but change the pieces.
+The third pass does that, and was built on Ubuntu only, the quickest base to
+turn round in CI:
+
+- **Square corners everywhere.** `scripts/make_cinnamon_theme.py` sets every
+  radius variable in Cinnamon's Sass to 0 before compiling (menus, popups,
+  dialogs, OSDs), and our own rules square the rest; only dots (event dots,
+  badges, the pointer ripple) stay round. GTK apps lose theirs too:
+  [`scripts/make_gtk_square.py`](../../scripts/make_gtk_square.py) takes every
+  selector Adwaita (GTK 3.24) gives a radius and writes it again at 0, after
+  the import, because a blanket `*` rule loses to Adwaita's own. Radios and
+  scale knobs stay round.
+- **A title bar of our own**, on the focused window: a solid accent tab at the
+  left edge, a 2px accent rule across the top, and window buttons as small
+  square boxes with close filled in the accent. Unfocused windows drop both
+  marks and the fill. Cinnamon's window manager draws its frames (Files,
+  Settings) from the same GTK rules, because its theme is "Default", which
+  doesn't exist and falls back to GTK; there the buttons are a little larger
+  and always show their glyphs, while in GTK's own title bars (the welcome
+  app) the glyphs appear on hover.
+- **A pale wallpaper** for the look examples, soft blue-grey with a faint warm
+  patch ([`examples/assets/look/wallpaper.png`](../../examples/assets/look/wallpaper.png), 78 KB).
+
+Layouts with a top bar and a dock, or a left rail, were sketched and set
+aside: the bottom bar stays.
+
 Screenshots from CI's live session (QEMU, 1280×800, Ubuntu 26.04, Lawn Darts
-Linux's art with accent `#e0661f`). The wallpaper is the example's own photo;
-the look doesn't change wallpapers.
+Linux's logo with accent `#e0661f`, the look examples' pale wallpaper). The
+look itself doesn't change wallpapers: the spec owns it.
 
 | | |
 | --- | --- |
 | Stock Cinnamon on Ubuntu (Lawn Darts, main) ![before](cinnamon-desktop/before-stock-cinnamon.jpg) | The look: default state ![desktop](cinnamon-desktop/ubuntu-desktop.jpg) |
-| Menu open (no favourites column, accent focus) ![menu](cinnamon-desktop/ubuntu-menu.jpg) | A settings window: Themes, all three set to linuxlive ![settings](cinnamon-desktop/ubuntu-settings-themes.jpg) |
-| An app: Files, with Papirus folders in the accent ![files](cinnamon-desktop/ubuntu-files.jpg) | The welcome app (accent switch and button) ![welcome](cinnamon-desktop/ubuntu-welcome.jpg) |
-| The calendar, today in the accent ![calendar](cinnamon-desktop/ubuntu-calendar.jpg) | First pass, before the reference (44 px panel, centred icons) ![v1](cinnamon-desktop/v1-ubuntu-welcome.jpg) |
+| Menu open, square (no favourites column, accent focus) ![menu](cinnamon-desktop/ubuntu-menu.jpg) | A settings window: Themes, all three set to linuxlive ![settings](cinnamon-desktop/ubuntu-settings-themes.jpg) |
+| An app: Files, its frame drawn by the window manager ![files](cinnamon-desktop/ubuntu-files.jpg) | The welcome app: GTK title bar, square switch, cards and button ![welcome](cinnamon-desktop/ubuntu-welcome.jpg) |
+| The calendar, today a square in the accent ![calendar](cinnamon-desktop/ubuntu-calendar.jpg) | Second pass, before the square pieces ![v2](cinnamon-desktop/v2-ubuntu-welcome.jpg) |
 
-More of the first pass: [menu](cinnamon-desktop/v1-ubuntu-menu.jpg),
+More of the second pass: [desktop](cinnamon-desktop/v2-ubuntu-desktop.jpg),
+[menu](cinnamon-desktop/v2-ubuntu-menu.jpg),
+[files](cinnamon-desktop/v2-ubuntu-files.jpg),
+[calendar](cinnamon-desktop/v2-ubuntu-calendar.jpg). The first pass (44 px
+panel, centred icons): [welcome](cinnamon-desktop/v1-ubuntu-welcome.jpg), [menu](cinnamon-desktop/v1-ubuntu-menu.jpg),
 [settings](cinnamon-desktop/v1-ubuntu-settings-themes.jpg),
 [calendar](cinnamon-desktop/v1-ubuntu-calendar.jpg), and the same on
 [Debian 13](cinnamon-desktop/v1-debian-calendar.jpg).
@@ -78,10 +109,11 @@ More of the first pass: [menu](cinnamon-desktop/v1-ubuntu-menu.jpg),
 
 | Build (CI, hand-run of `spike.yml` with `only` and `tour`) | Result |
 | --- | --- |
+| `look-ubuntu`, third pass: square, title bars, wallpaper ([run 50343928667](https://github.com/Eric-Ness/linuxlive/actions/runs/50343928667)) | **Passed**: built, booted five ways, installed, verified (97 checks) |
 | `look-ubuntu`, second pass ([run 50308571400](https://github.com/Eric-Ness/linuxlive/actions/runs/50308571400)) | **Passed**: built, booted five ways, installed, verified (96 checks) |
 | `look-ubuntu`, first pass ([run 50307207603](https://github.com/Eric-Ness/linuxlive/actions/runs/50307207603)) | **Passed** |
 | `look-debian`, first pass ([run 50307212109](https://github.com/Eric-Ness/linuxlive/actions/runs/50307212109)) | **Passed** |
-| `look-fedora`, first pass, installing from the stick ([run 50307216898](https://github.com/Eric-Ness/linuxlive/actions/runs/50307216898)) | Built, booted five ways, live session and tour fine; **the unattended install failed** (both UEFI and BIOS), see [Fedora's install](#fedoras-install) |
+| `look-fedora`, first pass, installing from the stick ([run 50307216898](https://github.com/Eric-Ness/linuxlive/actions/runs/50307216898)) | Built, booted five ways, live session and tour fine; **the unattended install failed** (both UEFI and BIOS): an installer bug, since fixed, see [Fedora's install](#fedoras-install) |
 | `look-ubuntu`, very first try | Stopped in finalize: Nemo's desktop font can't be set per desktop (fixed, below) |
 
 "Passed" means every check the other examples get: five firmware and media
@@ -99,8 +131,12 @@ install from the stick ran on the stock Lawn Darts Fedora (no look):
 it failed the same way, on UEFI and on BIOS, with every other check passing
 ([run 50319724306](https://github.com/Eric-Ness/linuxlive/actions/runs/50319724306),
 1 of 68 checks failed). The failure is in installing Fedora Cinnamon from the
-stick, not in the look. It is a follow-up for the installer, outside this
-spike.
+stick, not in the look. The cause was one unguarded `findmnt` in the
+installer under `set -euo pipefail`, which ended the script silently when
+bootc left nothing mounted; it is fixed on main by
+[#9](https://github.com/Eric-Ness/linuxlive/pull/9), merged into this branch.
+The look's Fedora build was not re-run after the third pass: the spike now
+builds Ubuntu only.
 
 ## Per base: measured
 
