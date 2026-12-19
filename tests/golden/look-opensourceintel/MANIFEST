@@ -297,7 +297,7 @@
 0644 44c701263cea9b607c81a37d05297ab580a7df94d6dd1957da76cd753295abfa rootfs/usr/share/icons/linuxlive/symbolic/actions/window-minimize-symbolic.svg
 0644 334415e8864f6b6986373bc0c2d284fa035ad2e617ad62f1c341cbb1fdc41fe7 rootfs/usr/share/icons/linuxlive/symbolic/actions/window-restore-symbolic.svg
 0644 f5d56d18c2bfa91ea73ea5543476386573b9b396b825cb90325b9df27ec1f71b rootfs/usr/share/icons/linuxlive/symbolic/actions/xapp-user-favorites-symbolic.svg
-0644 c8d19459c3bd3f61b7c0f11ea4e8b1c96e20f6f3686d2eee92db26fdbcca0d1e rootfs/usr/share/linuxlive/look/menu.js
+0644 be22ac2a3a15dc5c813e62a28c63d54df5744084059c9eb2bc92c89d5d128fc1 rootfs/usr/share/linuxlive/look/menu.js
 0644 98731a2d0c8a6384ed0ca9bac4756aa5366593652bed25b9d49f9bb8ac07b3ff rootfs/usr/share/linuxlive/look/style.json
 0644 ab76b7a84b3da8ff601a7e969223ba09d1e4cc0fcdfc137c28385a02f57de9a8 rootfs/usr/share/linuxlive/look/welcome.css
 0644 d4cd3211a02dc103a8f3edf25bbcaa61e9a6d5c0bafec38e5293407830a7ebe3 rootfs/usr/share/pixmaps/linuxlive-logo.png

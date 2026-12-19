@@ -57,7 +57,8 @@ js "$menu menu.menu.open(false);"
 sleep 3; shot 2-menu
 js "$menu let m = menu.menu.actor, c = menu.main_container, n = m.get_theme_node(), M = imports.ui.main.layoutManager.findMonitorForActor(menu.actor); 'sizes ' + JSON.stringify([M.height, c.natural_height, c.get_preferred_height(-1), c.height, m.get_preferred_height(-1), m.height, n.get_margin(0), n.get_margin(2), n.get_padding(2), menu.popup_height, menu._size_dirty, m.style])"
 echo "menu:"; js "$menu let a = menu.menu.actor; JSON.stringify([a.x, a.y, a.width, a.height, a.opacity, a.visible, a.style_class, menu._applet_icon && menu._applet_icon.get_icon_size()])"
-js "$menu menu._linuxliveHome.showList()"; sleep 2; shot 3-menu-all
+xdotool key Up; sleep 1; xdotool key Return; sleep 2; shot 3-menu-all
+xdotool type themes; sleep 2; shot 3-menu-search
 js "$menu menu.menu.close(false)"
 nemo ~ >/dev/null 2>&1 & sleep 6; shot 4-files
 js "$menu menu.menu.open(true);"; sleep 3; shot 5-menu-over-files

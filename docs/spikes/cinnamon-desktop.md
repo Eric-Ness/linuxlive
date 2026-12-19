@@ -7,7 +7,7 @@ theme, layout, defaults, welcome app; no fork, no packages of our own)?
 **Recommendation: go**, as an opt-in look on Cinnamon for Ubuntu and Debian
 first, with Fedora in the same release only if we accept a second stylesheet
 to maintain. The layer works on all three bases with no new packages of our
-own, it boots and passes every existing test, and it costs about five and a half to seven and a half
+own, it boots and passes every existing test, and it costs about six to eight
 weeks to finish. The lasting cost is following Cinnamon's stylesheet from one
 release to the next; the reasons and the conditions are under
 [Recommendation](#recommendation).
@@ -178,10 +178,67 @@ panel, centred icons): [welcome](cinnamon-desktop/v1-ubuntu-welcome.jpg), [menu]
 [calendar](cinnamon-desktop/v1-ubuntu-calendar.jpg), and the same on
 [Debian 13](cinnamon-desktop/v1-debian-calendar.jpg).
 
+### One look, many distros: styles
+
+Eric's next review: the look was too tied to one distro and wouldn't travel to
+Tiki Head, Lawn Darts, Number Stations or OpenSourceIntel Linux. So the sixth
+pass takes everything that gave it a character out of the theme and puts it in
+the spec:
+
+```yaml
+branding:
+  look: linuxlive
+  accent_color: "#b9822f"
+  style:
+    start: chart        # sheet (the default, the fifth pass), chart, playful, printout, console
+    colors: {paper: "#f7f1e3", ink: "#12303d", main: "#12485a", bar: "#0c2b3a"}
+    corners: soft       # square, soft, round, very-round
+    layout: centred     # bottom, centred, floating, top, side
+    menu: banner        # tiles, banner, list, rail
+```
+
+`start` gives every choice a value; any of them can then be changed, so the
+starts are examples and not the limit. The rest are `title_bar`, `mark`,
+`font`, `title_font`, `icons`, `folders` and `greeting`.
+
+| | |
+| --- | --- |
+| Tiki Head, `chart` ![Tiki Head](cinnamon-desktop/v6-tikihead.jpg) | Lawn Darts, `playful` ![Lawn Darts](cinnamon-desktop/v6-lawndarts.jpg) |
+| Number Stations, `printout` ![Number Stations](cinnamon-desktop/v6-numberstations.jpg) | OpenSourceIntel, `console` ![OpenSourceIntel](cinnamon-desktop/v6-opensourceintel.jpg) |
+
+Pictures from the preview below; the discs look the same. These are example specs in this repository (`examples/look-*.yaml`). The
+released distros are unchanged, and three of them use GNOME: taking a style
+means moving to Cinnamon.
+
+- **Colours.** The themes are compiled from upstream's Sass with stand-in
+  colours, corners and fonts, three sets of them; the generator compares the
+  results and writes down what each value is ("ink, 30% towards paper"). The
+  compiler fills in the spec's. A test tries close to 4,000 combinations,
+  yellow on white included, and holds text to a readable contrast in all of
+  them.
+- **Layouts and menus** are short stylesheets over the shell theme
+  (`linuxlive/data/look/parts/`) and one menu script. Cinnamon's panel can't be
+  split, so the floating bar is a clear panel whose three zones are drawn as
+  pieces: a window can't be put between them.
+- **Limits.** Paper must be light (the bar may be dark): Cinnamon's Sass
+  takes another path for dark themes. Debian has IBM Plex only in contrib,
+  which our images don't use, so the spec check refuses it there. Apps built
+  with GTK 4 (Calculator, Software) and Flatpaks keep their own looks.
+- **A quick preview.** `look-preview.yml` runs Cinnamon on a virtual screen in
+  a container and photographs all five starts in about four minutes, against 35 for a
+  disc. It found a menu 2^32 pixels high (Cinnamon stores margins as unsigned
+  numbers, and one was -8px), which every check had passed. It is also a start
+  on previews for the Workshop.
+
 ## It boots
 
 | Build (CI, hand-run of `spike.yml` with `only` and `tour`) | Result |
 | --- | --- |
+| `look-tikihead`, sixth pass ([run 50513528256](https://github.com/Eric-Ness/linuxlive/actions/runs/50513528256)) | **Passed** (98 checks), seen in the tour |
+| `look-lawndarts`, sixth pass ([run 50513536527](https://github.com/Eric-Ness/linuxlive/actions/runs/50513536527)) | **Passed** (98 checks), seen in the tour |
+| `look-numberstations`, sixth pass ([run 50513544737](https://github.com/Eric-Ness/linuxlive/actions/runs/50513544737)) | **Passed** (99 checks), seen in the tour |
+| `look-opensourceintel`, sixth pass ([run 50513552352](https://github.com/Eric-Ness/linuxlive/actions/runs/50513552352)) | **Passed** (98 checks), seen in the tour |
+| `look-tikihead`, sixth pass, first try ([run 50508922024](https://github.com/Eric-Ness/linuxlive/actions/runs/50508922024)) | Built, booted and installed, but the menu was 2^32 pixels high (fixed); the one failed check was a JPEG wallpaper, which it can't measure |
 | `look-ubuntu`, fifth pass: Welcome at login and unticked, a 40-character name ([run 50503434367](https://github.com/Eric-Ness/linuxlive/actions/runs/50503434367)) | **Passed** (99 checks), seen in the tour |
 | `look-ubuntu`, fifth pass: Welcome at login, first try ([run 50500938962](https://github.com/Eric-Ness/linuxlive/actions/runs/50500938962)) | **Passed** (99 checks), but in the tour Shift+Tab missed Welcome's tick box (fixed) |
 | `look-ubuntu`, fifth pass: lock screen made readable, Debian's logo gone ([run 50496351001](https://github.com/Eric-Ness/linuxlive/actions/runs/50496351001)) | **Passed** (97 checks), seen in the tour |
@@ -309,10 +366,10 @@ on the oldest stylesheet, and any Wayland-only fix never reaches them.
 | Layout and defaults | 2 to 3 days | Panel, applets, hot corners, sounds, cursor, terminal colours; per-version key table. |
 | The menu applet copy | 2 to 3 days | Footer keyboard navigation, 6.6's own menu (which has a sidebar with these buttons already), translations of the footer. |
 | Welcome app | 1 week | First login on installed systems, translations, the distro's links from the spec, a11y. |
-| Workshop choice | 3 to 5 days | Catalog entry, the site's form and previews, "Build it for me". Lives in linuxlive.com. |
+| Workshop choice | 1 to 1.5 weeks | Pick a start, then colours, corners, layout, menu and fonts, with a preview drawn in the browser; "Build it for me" needs nothing new. Lives in linuxlive.com. |
 | Docs | 2 to 3 days | Spec reference, a page with screenshots, the limits above. |
 | Tests | 3 to 5 days | Bootcheck facts (shell theme, GTK theme, icon theme, font in the session), a verify rule, the tour in CI for one example, golden tests. |
-| **Total** | **about 5.5 to 7.5 weeks** | One person; Fedora's second menu is about a week of it. |
+| **Total** | **about 6 to 8 weeks** | One person; Fedora's second menu is about a week of it. |
 
 Then about two to three days per new Cinnamon minor version a base adopts:
 fetch its Sass, regenerate, check the screenshots, fix the selectors that

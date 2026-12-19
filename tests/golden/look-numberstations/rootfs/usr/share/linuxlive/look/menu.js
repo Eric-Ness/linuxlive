@@ -330,7 +330,7 @@ class LinuxliveHome {
             case Clutter.KEY_Up:
             case Clutter.KEY_KP_Up:
                 if (at < 0)
-                    this.select(all);
+                    this.select(this.items.indexOf(this.allApps));
                 else if (at < all)
                     this.select(at - this.columns >= 0 ? at - this.columns : -1);
                 else
