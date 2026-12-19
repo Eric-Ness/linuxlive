@@ -161,7 +161,7 @@ Screenshots from CI's live session (QEMU, 1280×800, Ubuntu 26.04, accent
 | The menu: favourites and recent files ![menu](cinnamon-desktop/ubuntu-menu.jpg) | All apps, Cinnamon's own list ![all apps](cinnamon-desktop/ubuntu-menu-all.jpg) |
 | Files ![files](cinnamon-desktop/ubuntu-files.jpg) | The welcome window ![welcome](cinnamon-desktop/ubuntu-welcome.jpg) |
 | A settings window ![settings](cinnamon-desktop/ubuntu-settings-themes.jpg) | The terminal ![terminal](cinnamon-desktop/ubuntu-terminal.jpg) |
-| The calendar ![calendar](cinnamon-desktop/ubuntu-calendar.jpg) | |
+| The calendar ![calendar](cinnamon-desktop/ubuntu-calendar.jpg) | The lock screen ![lock](cinnamon-desktop/ubuntu-lock.jpg) |
 
 The fourth pass: [menu](cinnamon-desktop/v4-ubuntu-menu.jpg),
 [files](cinnamon-desktop/v4-ubuntu-files.jpg),
@@ -181,6 +181,8 @@ panel, centred icons): [welcome](cinnamon-desktop/v1-ubuntu-welcome.jpg), [menu]
 
 | Build (CI, hand-run of `spike.yml` with `only` and `tour`) | Result |
 | --- | --- |
+| `look-ubuntu`, fifth pass: lock screen made readable, Debian's logo gone ([run 50496351001](https://github.com/Eric-Ness/linuxlive/actions/runs/50496351001)) | **Passed** (97 checks), seen in the tour |
+| `look-ubuntu`, fifth pass: lock screen, first seen ([run 50494023014](https://github.com/Eric-Ness/linuxlive/actions/runs/50494023014)) | **Passed** (97 checks), but dark words on a dimmed wallpaper and Debian's logo as the user's picture |
 | `look-ubuntu`, fifth pass: menu, recent files, pinned Flatpaks ([run 50491058913](https://github.com/Eric-Ness/linuxlive/actions/runs/50491058913)) | **Passed** (97 checks), all seen in the tour |
 | `look-ubuntu`, fifth pass: the menu, first try ([run 50431236763](https://github.com/Eric-Ness/linuxlive/actions/runs/50431236763)) | Stopped in finalize: the pinned apps fix read a list that isn't set there (fixed, and its test now runs as strictly as the build) |
 | `look-ubuntu`, fifth pass: icons and welcome window ([run 50428254104](https://github.com/Eric-Ness/linuxlive/actions/runs/50428254104)) | **Passed** (97 checks) |
