@@ -122,15 +122,15 @@ jobs:
       fail-fast: false
       matrix:
         # Each name is a spec in examples/; a hand-run with "only" builds just that one.
-        # The settings, kiosk and ARM64 (macvm) examples are built and checked, never published.
-        example: ${{ fromJSON(inputs.only && format('["{0}"]', inputs.only) || '["testos-ubuntu", "testos-fedora", "lawndarts-ubuntu", "lawndarts-fedora", "settings-ubuntu", "settings-fedora", "settings-cinnamon", "kiosk-ubuntu", "kiosk-fedora", "macvm-ubuntu", "macvm-fedora", "testos-debian", "lawndarts-debian", "settings-debian", "kiosk-debian", "macvm-debian"]') }}
+        # The settings, kiosk, look and ARM64 (macvm) examples are built and checked, never published.
+        example: ${{ fromJSON(inputs.only && format('["{0}"]', inputs.only) || '["testos-ubuntu", "testos-fedora", "lawndarts-ubuntu", "lawndarts-fedora", "settings-ubuntu", "settings-fedora", "settings-cinnamon", "kiosk-ubuntu", "kiosk-fedora", "macvm-ubuntu", "macvm-fedora", "testos-debian", "lawndarts-debian", "settings-debian", "kiosk-debian", "macvm-debian", "look-ubuntu", "look-debian", "look-fedora"]') }}
     uses: ./.github/workflows/build.yml
     with:
       spec: examples/${{ matrix.example }}.yaml
       name: ${{ matrix.example }}
       keep-iso: ${{ inputs.keep_iso == true || inputs.publish == true || github.event_name == 'schedule' }}
       # GNOME, KDE and kiosk examples install from the stick in some, the registry in others.
-      publish-image: ${{ inputs.from_stick != true && !contains(fromJSON('["settings-fedora", "kiosk-fedora"]'), matrix.example) }}
+      publish-image: ${{ inputs.from_stick != true && !contains(fromJSON('["settings-fedora", "kiosk-fedora", "look-fedora"]'), matrix.example) }}
       iso-retention-days: 1
       tour: ${{ inputs.tour == true }}
       # Build with the pipeline at this commit, not the release build.yml defaults to.
