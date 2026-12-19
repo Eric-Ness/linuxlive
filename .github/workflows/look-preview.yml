@@ -31,7 +31,7 @@ jobs:
       - name: Photograph
         run: |
           mkdir -p out
-          sudo podman run --rm --shm-size=1g -v "$PWD:/src:ro,z" -v "$PWD/out:/out:z" docker.io/library/ubuntu:26.04 \
+          sudo podman run --rm --privileged --shm-size=1g -v "$PWD:/src:ro,z" -v "$PWD/out:/out:z" docker.io/library/ubuntu:26.04 \
             /bin/bash /src/scripts/spike/look-preview.sh ${{ matrix.style }}
       - uses: actions/upload-artifact@v7
         if: always()

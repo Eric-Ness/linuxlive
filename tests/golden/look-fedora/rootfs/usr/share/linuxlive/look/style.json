@@ -2,7 +2,6 @@
   "menu": "tiles",
   "greeting": "Where to today?",
   "tile_icon": 24,
-  "menu_icon": 0,
   "colours": {
     "paper": "#fdfefe",
     "paper_2": "#f4f5f6",

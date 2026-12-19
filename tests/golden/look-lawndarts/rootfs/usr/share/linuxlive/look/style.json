@@ -2,7 +2,6 @@
   "menu": "tiles",
   "greeting": "Where to today?",
   "tile_icon": 40,
-  "menu_icon": 36,
   "colours": {
     "paper": "#fffdf6",
     "paper_2": "#f6f5ed",
@@ -50,7 +49,7 @@
       "menu-custom": true,
       "menu-label": "Lawn Darts Linux",
       "menu-icon": "/usr/share/pixmaps/linuxlive-logo.png",
-      "menu-icon-size": 20
+      "menu-icon-size": 36
     },
     "calendar@cinnamon.org": {
       "use-custom-format": true,

@@ -43,7 +43,7 @@ function _linuxliveBranding() {
 
 // The style, as the compiler worked it out (linuxlive/compiler/look.py).
 const LinuxliveStyle = (() => {
-    let style = { menu: "tiles", tile_icon: 24, menu_icon: 0, greeting: "" };
+    let style = { menu: "tiles", tile_icon: 24, greeting: "" };
     try {
         let [ok, bytes] = GLib.file_get_contents(LINUXLIVE_STYLE);
         if (ok)
@@ -105,7 +105,7 @@ class LinuxliveHome {
         // The banner menu's files go in a second column, the others' below the apps.
         let beside = this.kind === "banner";
         this.actor = new St.BoxLayout({ style_class: 'menu-ll-home', vertical: !beside });
-        this.grid = new St.BoxLayout({ vertical: true });
+        this.grid = new St.BoxLayout({ style_class: 'menu-ll-grid', vertical: true });
         let side = this.actor;
         if (beside) {
             this.actor.add(this.grid, { expand: true, x_fill: true, y_fill: false, y_align: St.Align.START });
@@ -433,11 +433,15 @@ function _linuxliveFullHeight(applet) {
             if (panel.panelPosition <= 1) // top, bottom
                 height -= panel.actor.height;
         // What the popup has besides the page, measured with the page at a known height.
+        // Twice: the first guess may be a page too short for what is on it.
         let page = 600;
+        for (let i = 0; i < 2; i++) {
+            applet._setMenuSize(applet.popup_width, page);
+            let rest = this.actor.get_preferred_height(-1)[1] - page * global.ui_scale;
+            if (rest >= 0 && rest < height / 2)
+                page = (height - rest) / global.ui_scale;
+        }
         applet._setMenuSize(applet.popup_width, page);
-        let rest = this.actor.get_preferred_height(-1)[1] - page * global.ui_scale;
-        if (rest >= 0 && rest < height / 2)
-            applet._setMenuSize(applet.popup_width, (height - rest) / global.ui_scale);
         open.call(this, animate);
     };
 }
@@ -465,11 +469,6 @@ function main(metadata, orientation, panel_height, instance_id) {
     for (let actor of [applet.menu.actor, applet.menu.box])
         if (actor && actor.has_style_class_name && actor.has_style_class_name('popup-menu-content'))
             actor.add_style_class_name('menu-ll-popup');
-    // A logo in the bar may be larger than the apps beside it.
-    if (LinuxliveStyle.menu_icon) {
-        applet.getPanelIconSize = () => LinuxliveStyle.menu_icon;
-        applet._updateIconAndLabel();
-    }
     // A distro's name may be 40 characters long. The theme gives the button a
     // widest width; Cinnamon's labels don't shorten their text unless told to.
     if (applet._applet_label)

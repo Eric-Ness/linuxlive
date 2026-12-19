@@ -11,8 +11,9 @@
 }
 .menu-ll-banner-name { font-family: "@title_font@"; font-size: 20pt; font-weight: @title_weight@; color: @on_deep@; }
 .menu-ll-banner-ask { color: @on_deep@; }
-.menu-ll-home { padding: 8px 0 0 12px; }
+.menu-ll-home { padding: 0 0 0 12px; }
+.menu-ll-grid { padding-top: 8px; }
 .menu-search-box { padding: 10px 22px 12px 24px; }
-.menu-ll-side { width: 188px; padding: 8px 8px 10px 10px; margin: -8px 0 0 8px; background-color: @paper_2@; border-color: @hairline@; border-left-width: 1px; }
+.menu-ll-side { width: 188px; padding: 8px 8px 10px 10px; margin: 0 0 0 8px; background-color: @paper_2@; border-color: @hairline@; border-left-width: 1px; }
 .menu-ll-side .menu-ll-heading { padding: 10px 10px 4px 10px; }
 .menu-ll-popup .menu-ll-footer { padding-top: 8px; }

@@ -55,7 +55,7 @@ class Layout:
     size: int
     apps: int  # the size of the apps' icons
     menu_icon: str  # an icon's name, a file, or nothing
-    menu_icon_size: int = 0  # 0: as the zone's other icons
+    menu_icon_size: int = 20
     centred: str = ""  # "": all on the left; "apps": the apps in the middle; "all": the menu too
     name: bool = True  # the distro's name on the menu button
     app_names: bool = True
@@ -182,7 +182,7 @@ def style_json(plan: Plan) -> str:
             "popup-width": width, "popup-height": height,
             # 6.6: no avatar; the search box on top.
             "show-avatar": False, "search-position": "top",
-            "menu-custom": True, "menu-label": plan.spec.name if layout.name else "", "menu-icon": layout.menu_icon, "menu-icon-size": 20,
+            "menu-custom": True, "menu-label": plan.spec.name if layout.name else "", "menu-icon": layout.menu_icon, "menu-icon-size": layout.menu_icon_size,
         },
         "calendar@cinnamon.org": {"use-custom-format": True, "custom-format": layout.clock},
         # The panel lists apps by name (2: the app's name), or as icons (1).
@@ -194,7 +194,6 @@ def style_json(plan: Plan) -> str:
         "menu": style.menu,
         "greeting": style.greeting,
         "tile_icon": 40 if style.icons != "line" else 32 if drawn else 24,
-        "menu_icon": layout.menu_icon_size,
         "colours": {name: rgb_hex(rgb) for name, rgb in palette(style).items()},
         "applets": applets,
     }, indent=2) + "\n"  # fmt: skip

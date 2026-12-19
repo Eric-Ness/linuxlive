@@ -13,7 +13,7 @@ favorite-apps=['nemo.desktop', 'org.mozilla.firefox.desktop:flatpak', 'org.video
 hotcorner-layout=['scale:true:0', 'scale:false:0', 'scale:false:0', 'desktop:false:0']
 
 [org.cinnamon.desktop.background]
-picture-uri='file:///usr/share/backgrounds/linuxlive/wallpaper.jpg'
+picture-uri='file:///usr/share/backgrounds/linuxlive/wallpaper.png'
 picture-options='zoom'
 
 [org.cinnamon.desktop.interface]
@@ -69,7 +69,7 @@ favorite-apps=['nemo.desktop', 'org.mozilla.firefox.desktop:flatpak', 'org.video
 hotcorner-layout=['scale:true:0', 'scale:false:0', 'scale:false:0', 'desktop:false:0']
 
 [org.cinnamon.desktop.background:X-Cinnamon]
-picture-uri='file:///usr/share/backgrounds/linuxlive/wallpaper.jpg'
+picture-uri='file:///usr/share/backgrounds/linuxlive/wallpaper.png'
 picture-options='zoom'
 
 [org.cinnamon.desktop.interface:X-Cinnamon]

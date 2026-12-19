@@ -2,7 +2,6 @@
   "menu": "banner",
   "greeting": "Where to today?",
   "tile_icon": 40,
-  "menu_icon": 46,
   "colours": {
     "paper": "#f7f1e3",
     "paper_2": "#eee9dc",
@@ -50,7 +49,7 @@
       "menu-custom": true,
       "menu-label": "",
       "menu-icon": "/usr/share/pixmaps/linuxlive-logo.png",
-      "menu-icon-size": 20
+      "menu-icon-size": 46
     },
     "calendar@cinnamon.org": {
       "use-custom-format": true,

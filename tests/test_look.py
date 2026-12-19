@@ -300,3 +300,10 @@ def test_dividers_have_a_colour_cinnamon_will_paint():
     border-left, -right or -bottom shorthand alone is invisible."""
     for path in (LOOK_DIR / "sass" / "_linuxlive.scss", *(LOOK_DIR / "parts").glob("layout-*.css"), *(LOOK_DIR / "parts").glob("menu-*.css")):
         assert not re.findall(r"border-(?:left|right|bottom):", path.read_text(encoding="utf-8")), path.name
+
+
+def test_shell_css_has_no_negative_margins():
+    # Cinnamon keeps margins as unsigned numbers: -8px made a popup 2^32 high.
+    for path in sorted((LOOK_DIR / "parts").glob("*.css")) + sorted(LOOK_DIR.glob("cinnamon*.css.in")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            assert not re.search(r"margin[a-z-]*:[^;]*-\d", line), f"{path.name}: {line}"

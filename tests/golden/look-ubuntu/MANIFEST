@@ -8,7 +8,7 @@
 0644 4be902343453684a318904beb5e1b394351b609db47098be245d6e9cf586bc51 rootfs/etc/casper.conf
 0755 111b932ce5ea7d1ef01e102eabdbef80a0ff77d67ebd8bd3050a2eead88a1227 rootfs/etc/initramfs-tools/hooks/linuxlive-splash
 0644 a63da74b22750623c4c19ab60b0e0bc4f647d1297c3f4b4893590f174c0baacd rootfs/etc/lightdm/lightdm.conf.d/90-linuxlive.conf
-0644 8b5347febc335a8651380bf3bde9a0e51fbaa9530ef5e83e22890eafd19ff8d9 rootfs/etc/skel/.config/gtk-3.0/gtk.css
+0644 76e39d99006381e9cc6cbca7ce4441cfdd2803c8898769bc8b157e04c9acfeab rootfs/etc/skel/.config/gtk-3.0/gtk.css
 0755 e5f0c50195af21b3dfc864ca82d286fa334941b222e614e5285f6510d96c648d rootfs/etc/skel/Desktop/linuxlive-install.desktop
 0644 4f0f848de653e50ddf0beed12f7a1e0d3f73ee4c0190ed19510f0b9d0b365df6 rootfs/etc/xdg/autostart/linuxlive-install-on-boot.desktop
 0644 153c9cd1fa3d40b457648029614d7bfd630b880f5e62c855408e14ff3990c04a rootfs/etc/xdg/autostart/linuxlive-welcome.desktop
@@ -297,8 +297,8 @@
 0644 44c701263cea9b607c81a37d05297ab580a7df94d6dd1957da76cd753295abfa rootfs/usr/share/icons/linuxlive/symbolic/actions/window-minimize-symbolic.svg
 0644 334415e8864f6b6986373bc0c2d284fa035ad2e617ad62f1c341cbb1fdc41fe7 rootfs/usr/share/icons/linuxlive/symbolic/actions/window-restore-symbolic.svg
 0644 f5d56d18c2bfa91ea73ea5543476386573b9b396b825cb90325b9df27ec1f71b rootfs/usr/share/icons/linuxlive/symbolic/actions/xapp-user-favorites-symbolic.svg
-0644 44057a2146c042a40123f641dd3edcfb36b2bdd4b2d4d6426df72799c142d07a rootfs/usr/share/linuxlive/look/menu.js
-0644 4732b59dd35e353d2f4db5f3d13ea7439b9ffca13547b5f28024f59e8434af7b rootfs/usr/share/linuxlive/look/style.json
+0644 403812547a04e2dcf6813d34d72e73225082b0639067e72322cfb1f91940e535 rootfs/usr/share/linuxlive/look/menu.js
+0644 120b69189a9528e07437054833e6b81503069392d3dd6790ddf08069c41b7928 rootfs/usr/share/linuxlive/look/style.json
 0644 8de78bc37c1789fad5d97e3b09534e3763d669871d8f0300d4c93127ac2fd3f3 rootfs/usr/share/linuxlive/look/welcome.css
 0644 0bb1ac30a7165ab616fe2513fb5cff9a9298cfa7b9ce1c02a8d4e2a00379dbcc rootfs/usr/share/pixmaps/linuxlive-logo.png
 0644 7cd81b987b83eae9186f137be1069b4cbe2e153dfcee1b8072e116bcc43fcef6 rootfs/usr/share/plymouth/themes/linuxlive-text/linuxlive-text.plymouth
