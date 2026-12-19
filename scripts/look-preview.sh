@@ -1,14 +1,27 @@
 #!/bin/bash
-# Spike only: run by .github/workflows/look-preview.yml in an Ubuntu container.
+# Run by .github/workflows/look-preview.yml in a container of the base: look-preview.sh <base> <style>.
 # Themes it as the image build would, starts Cinnamon on a virtual screen and
 # photographs the desktop, menu, files and welcome window into /out.
 set -eu
-style=$1
-export DEBIAN_FRONTEND=noninteractive
-apt-get update -qq
-apt-get install -y -qq --no-install-recommends cinnamon nemo gnome-terminal gnome-calculator file-roller gnome-disk-utility gnome-software \
-	slick-greeter lightdm tigervnc-standalone-server xdotool imagemagick x11-utils feh dbus-x11 fontconfig libgl1-mesa-dri python3-jsonschema python3-yaml adwaita-icon-theme gnome-icon-theme \
-	papirus-icon-theme fonts-inter fonts-lato fonts-ibm-plex fonts-comfortaa fonts-jetbrains-mono libglib2.0-bin sudo >/dev/null 2>/tmp/apt.log || { tail -20 /tmp/apt.log; exit 1; }
+base=$1 style=$2
+case $base in
+fedora)
+	dnf install -y -q --setopt=install_weak_deps=False cinnamon nemo gnome-terminal gnome-calculator file-roller gnome-disk-utility gnome-software \
+		slick-greeter lightdm tigervnc-server-minimal xdotool ImageMagick xprop feh dbus-x11 dbus-daemon fontconfig mesa-dri-drivers python3-jsonschema python3-pyyaml adwaita-icon-theme \
+		papirus-icon-theme rsms-inter-fonts lato-fonts aajohan-comfortaa-fonts ibm-plex-sans-fonts ibm-plex-serif-fonts ibm-plex-mono-fonts jetbrains-mono-fonts \
+		glib2 sudo procps-ng findutils util-linux >/tmp/install.log 2>&1 || { tail -20 /tmp/install.log; exit 1; }
+	;;
+*)
+	export DEBIAN_FRONTEND=noninteractive
+	fonts="fonts-inter fonts-lato fonts-comfortaa fonts-jetbrains-mono"
+	[ "$base" = debian ] || fonts="$fonts fonts-ibm-plex gnome-icon-theme"
+	apt-get update -qq
+	# shellcheck disable=SC2086
+	apt-get install -y -qq --no-install-recommends cinnamon nemo gnome-terminal gnome-calculator file-roller gnome-disk-utility gnome-software \
+		slick-greeter lightdm tigervnc-standalone-server xdotool imagemagick x11-utils feh dbus-x11 fontconfig libgl1-mesa-dri python3-jsonschema python3-yaml adwaita-icon-theme \
+		papirus-icon-theme $fonts libglib2.0-bin sudo >/tmp/install.log 2>&1 || { tail -20 /tmp/install.log; exit 1; }
+	;;
+esac
 
 cp -r /src /work && cd /work
 case $style in
@@ -18,7 +31,23 @@ playful) spec=look-lawndarts ;;
 printout) spec=look-numberstations ;;
 console) spec=look-opensourceintel ;;
 esac
-python3 -m linuxlive compile examples/$spec.yaml -o /tmp/context
+# The same example on this base. Debian has no IBM Plex: the nearest it has.
+python3 - "examples/$spec.yaml" "$base" <<'PY'
+import sys, yaml
+path, base = sys.argv[1:]
+spec = yaml.safe_load(open(path, encoding="utf-8"))
+spec["base"] = base
+if base == "debian":
+    from linuxlive.compiler.look_style import STARTS
+    near = {"plex-sans": "inter", "plex-serif": "lato", "plex-mono": "jetbrains-mono"}
+    style = spec["branding"].setdefault("style", {})
+    start = STARTS[style.get("start", "sheet")]
+    for key, was in (("font", start.font), ("title_font", start.titles)):
+        if style.get(key, was) in near:
+            style[key] = near[style.get(key, was)]
+yaml.safe_dump(spec, open("examples/preview.yaml", "w", encoding="utf-8"))
+PY
+python3 -m linuxlive compile examples/preview.yaml -o /tmp/context
 cp -r /tmp/context/rootfs/. /
 # finalize's own functions, then only the ones for Cinnamon.
 sed '/^rewrite_os_release$/,$d' /usr/libexec/linuxlive/finalize | sed '/^# In order/,$d' >/tmp/functions.sh
