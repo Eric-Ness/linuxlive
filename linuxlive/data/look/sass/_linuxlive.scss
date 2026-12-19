@@ -1,8 +1,21 @@
 // linuxlive look: what makes it ours, on top of Cinnamon's own stylesheet.
 // scripts/make_cinnamon_theme.py imports this last, so these rules win.
 //
-// Calm and editorial, square-cornered throughout: cool pale neutrals, one warm accent, a thin quiet
-// panel of app names, flat popups with fine borders, Inter throughout.
+// Sheets of paper on a desk, with one mark of colour. Square, flat, cool and
+// pale; the accent only marks where you are: the tab on the window in use, the
+// rule under its name in the panel, today in the calendar.
+//
+// Cinnamon paints every side of a border in the top side's colour, so
+// border-left or -right alone comes out transparent: the colour goes on all
+// sides and the width on one. An inset shadow is only painted on an element
+// with a background or a border.
+
+$ink_2: #55616d;
+$ink_3: #8a959f;
+$paper_2: #f4f7f8;
+$wash: #e8edf0;
+$hairline: #e1e7ea;
+$edge: rgba(28, 36, 48, 0.14);
 
 stage {
   font-family: "Inter", sans-serif;
@@ -10,195 +23,178 @@ stage {
   color: $fg_color;
 }
 
-// The panel: thin, flat, not bold.
+// ---- The panel: a strip of the same paper.
 .panel-top, .panel-bottom, .panel-left, .panel-right {
   font-weight: normal;
   color: $fg_color;
   background-color: $panel_bg;
 }
-.panel-bottom { box-shadow: inset 0 1px $borders_color; }
-.panel-top { box-shadow: inset 0 -1px $borders_color; }
+.panel-bottom { box-shadow: inset 0 1px $hairline; }
+.panel-top { box-shadow: inset 0 -1px $hairline; }
 
 .applet-box {
   border-radius: 0;
-  padding: 0 6px;
-  transition-duration: 100ms;
-  &:hover { background-color: $lighter_bg_color; }
-  &:checked { background-color: transparentize($accent_bg_color, 0.85); }
+  padding: 0 7px;
+  color: $ink_2;
+  transition-duration: 120ms;
+  &:hover { background-color: $wash; color: $fg_color; }
+  &:checked { background-color: $wash; color: $fg_color; }
 }
 
-// Running apps: their names, the focused one underlined in the accent.
+// The menu button (menu@linuxlive adds the class): the distro's mark and name.
+.applet-box.menu-ll-button {
+  padding: 0 16px 0 10px;
+  margin: 0;
+  spacing: 4px;
+  .applet-label { color: $fg_color; font-weight: 600; }
+}
+
+// Running apps: the one in use has the accent rule under it.
 .grouped-window-list-item-box {
   border-radius: 0;
-  margin: 0 1px;
-  padding: 0 8px;
-  &.top, &.bottom { border-bottom-width: 2px; }
-  &:hover { background-color: $lighter_bg_color; }
-  &:focus { background-color: transparent; color: $fg_color; }
-  &:active { border-color: $accent_bg_color; }
+  margin: 0;
+  padding: 0 11px;
+  color: $ink_2;
+  &.top, &.bottom { border-bottom-width: 0; }
+  &:hover { background-color: $wash; color: $fg_color; }
+  &:active { border-color: transparent; }
+  &:focus {
+    color: $fg_color;
+    background-color: $panel_bg;
+    box-shadow: inset 0 -2px 0 0 $accent_bg_color;
+  }
 }
 .grouped-window-list-item-label { width: 7em; }
 
-// Popups: flat, a fine border, a faint shadow.
+// The clock: the last applet on the right, in a slot of its own.
+.panelRight .applet-box:last-child {
+  padding: 0 16px;
+  color: $fg_color;
+  font-weight: 500;
+  border-color: $hairline;
+  border-left-width: 1px;
+}
+
+// ---- Popups: a sheet, a fine edge, a wide soft shadow.
 .popup-menu-content {
-  padding: 6px;
+  padding: 8px 0;
   border-radius: 0;
   background-color: $base_color;
-  border: 1px solid $borders_color;
-  box-shadow: 0 2px 10px rgba(28, 36, 48, 0.10);
+  border: 1px solid $edge;
+  box-shadow: 0 10px 28px rgba(28, 36, 48, 0.14);
 }
-
 .popup-menu-item {
   border-radius: 0;
-  &:active {
-    color: $fg_color;
-    background-color: transparentize($accent_bg_color, 0.86);
-  }
+  padding: 6px 18px;
+  &:active { color: $fg_color; background-color: $wash; }
 }
+.popup-separator-menu-item { -gradient-start: $hairline; -gradient-end: $hairline; }
 
-// The main menu.
-.menu-application-button-selected,
-.menu-category-button-selected {
-  border-radius: 0;
-  color: $fg_color;
-  background-color: transparentize($accent_bg_color, 0.86);
-}
+// ---- The main menu.
 .menu-category-button,
-.menu-application-button { border-radius: 0; }
-.menu-category-button:hover { background-color: $light_bg_color; }
+.menu-category-button-greyed,
+.menu-application-button {
+  border-radius: 0;
+  padding: 4px 8px 4px 12px;
+}
+.menu-category-button { color: $ink_2; }
+.menu-category-button:hover { background-color: $paper_2; }
+.menu-category-button-selected,
+.menu-application-button-selected {
+  border-radius: 0;
+  padding: 4px 8px 4px 12px;
+  color: $fg_color;
+  background-color: $wash;
+}
+.menu-category-button-selected { font-weight: 600; }
 
 #menu-search-entry {
   border-radius: 0;
-  background-color: $light_bg_color;
-  border: 1px solid $borders_color;
+  padding: 5px 10px;
   color: $fg_color;
   caret-color: $fg_color;
-  selection-background-color: $accent_bg_color;
-  selected-color: $on_accent_color;
-  &:focus {
-    background-color: $base_color;
-    border: 1px solid $accent_bg_color;
-  }
+  selection-background-color: $wash;
+  selected-color: $fg_color;
+  background-color: $paper_2;
+  border: 1px solid transparent;
+  &:focus { background-color: $paper_2; border: 1px solid transparent; }
+  .menu-search-entry-icon { color: $ink_2; }
+}
+.menu-search-box { padding: 4px 14px 10px 14px; }
+.menu-applications-box { padding: 0 8px; }
+.menu-categories-box { padding: 0 8px 0 0; border-color: $hairline; border-right-width: 1px; }
+.menu-applications-inner-box {
+  &:ltr { padding-left: 8px; }
+  &:rtl { padding-right: 8px; }
 }
 
-// The calendar: today in the accent.
+// The footer menu@linuxlive adds.
+.menu-ll-footer {
+  margin-top: 8px;
+  padding: 8px 12px 2px 20px;
+  spacing: 2px;
+  border-top: 1px solid $hairline;
+}
+.menu-ll-footer-label { color: $ink_3; font-size: 8.5pt; }
+.menu-ll-footer-button {
+  padding: 5px 9px;
+  border-radius: 0;
+  color: $ink_2;
+  &:hover, &:focus { background-color: $wash; color: $fg_color; }
+}
+
+// ---- The calendar: the day small, the date large, today in the accent.
+.calendar-main-box { margin: 10px 18px 6px 18px; }
+.calendar-today-day-label { font-size: 10pt; font-weight: normal; color: $ink_2; }
+.calendar-today-date-label { font-size: 17pt; font-weight: 300; color: $fg_color; }
+.calendar-month-label { font-size: 9.5pt; font-weight: 600; }
+.calendar-day-base { border-radius: 0; }
+.calendar-day-heading { color: $ink_3; font-size: 8.5pt; }
+.calendar-work-day, .calendar-nonwork-day { color: $fg_color; }
+.calendar-other-month-day { color: #b9c2c9; }
 .calendar-today {
   color: $on_accent_color;
   background-color: $accent_bg_color;
+  font-weight: 600;
   border-radius: 0;
   box-shadow: none;
+  &:hover { background-color: $accent_bg_color; }
 }
 
-// Dialogs and notifications.
+// ---- Dialogs and notifications.
 .cinnamon-dialog, .modal-dialog {
   border-radius: 0;
   background-color: $base_color;
-  border: 1px solid $borders_color;
+  border: 1px solid $edge;
+  box-shadow: 0 14px 40px rgba(28, 36, 48, 0.18);
 }
 .notification, .notification-box {
   border-radius: 0;
+  color: $fg_color;
+  background-color: $base_color;
+  border: 1px solid $edge;
+  box-shadow: 0 10px 28px rgba(28, 36, 48, 0.14);
 }
-
 .modal-dialog-button-box .modal-dialog-button:default,
 .modal-dialog-button:default {
-  color: $on_accent_color;
-  background-color: $accent_bg_color;
-  &:hover { background-color: lighten($accent_bg_color, 6%); color: $on_accent_color; }
-  &:active { background-color: darken($accent_bg_color, 6%); color: $on_accent_color; }
+  color: #ffffff;
+  background-color: $fg_color;
+  &:hover { background-color: #2d3847; color: #ffffff; }
+  &:active { background-color: #10161e; color: #ffffff; }
 }
 
-// Tooltips: the ink colour, so they read as tooltips on a pale desktop.
 .tooltip, #Tooltip {
   border-radius: 0;
+  padding: 5px 10px;
   color: #ffffff;
-  background-color: rgba(28, 36, 48, 0.92);
+  background-color: $fg_color;
   border: none;
 }
 
 // Square where upstream hard-codes a round shape. Dots (the pointer ripple,
 // calendar event dots, window-list badges) stay round.
-.calendar-day-base,
 .media-keys-osd,
 .workspace-switch-osd,
 .workspace-switch-osd-indicator,
 .user-icon, .user-icon StIcon, .user-icon.user-avatar,
 .appmenu-system-button { border-radius: 0; }
-
-// ---- Panel and menu, fourth pass: the accent tab, as on the focused
-// window's title bar, marks the focused app and the menu's selections.
-
-.panel-bottom { background-color: rgba(251, 252, 252, 0.96); }
-
-// The menu button (menu@linuxlive adds the class): the distro's name on an
-// accent block, the full height of the panel.
-.applet-box.menu-ll-button {
-  padding: 0 12px;
-  margin: 0;
-  background-color: $accent_bg_color;
-  .applet-label { color: $on_accent_color; font-weight: bold; }
-  &:hover { background-color: lighten($accent_bg_color, 6%); }
-  &:checked { background-color: darken($accent_bg_color, 6%); }
-}
-
-// Running apps: plain names. The focused one is white with the accent tab
-// on its left edge. No underline.
-.grouped-window-list-item-box {
-  &.top, &.bottom { border-bottom-width: 0; }
-  &:active { border-color: transparent; }
-  &:focus {
-    background-color: $base_color;
-    box-shadow: inset 3px 0 0 $accent_bg_color;
-    color: $fg_color;
-  }
-}
-
-// Dividers: Cinnamon paints every side of a border in the top side's colour,
-// so border-left or border-right alone comes out transparent. The colour goes
-// on all sides and the width on one. (An inset shadow won't do either: it is
-// only painted on an element with a background or a border.)
-
-// The clock: the last applet on the right, in a slot of its own.
-.panelRight .applet-box:last-child {
-  padding: 0 12px;
-  border-color: #b8c3c9;
-  border-left-width: 1px;
-}
-
-// The menu: categories as an index, the selected one (and the selected
-// app) marked with the accent tab.
-.menu-category-button,
-.menu-category-button-greyed,
-.menu-application-button { padding: 3px 8px 3px 10px; }
-.menu-category-button-selected,
-.menu-application-button-selected {
-  background-color: transparentize($accent_bg_color, 0.88);
-  box-shadow: inset 3px 0 0 $accent_bg_color;
-  padding: 3px 8px 3px 10px;
-}
-
-// Compact: upstream's 9px and 24px gutters cut down (finalize sets the size).
-.menu-search-box { padding: 0 4px 4px 4px; }
-#menu-search-entry { padding: 3px 8px; }
-.menu-applications-box { padding: 4px; }
-.menu-categories-box { padding: 4px 6px 4px 0; border-color: $borders_color; border-right-width: 1px; }
-.menu-applications-inner-box {
-  &:ltr { padding-left: 6px; }
-  &:rtl { padding-right: 6px; }
-}
-
-// The footer menu@linuxlive adds: the distro and its version, then Lock,
-// Log out and Power off.
-.menu-ll-footer {
-  margin-top: 2px;
-  padding: 5px 2px 0 12px;
-  spacing: 2px;
-  border-top: 1px solid $borders_color;
-}
-.menu-ll-footer-label { color: transparentize($fg_color, 0.35); font-size: 9pt; }
-.menu-ll-footer-button {
-  padding: 3px 8px;
-  border-radius: 0;
-  color: $fg_color;
-  &:hover, &:focus { background-color: $light_bg_color; }
-  &:active { background-color: transparentize($accent_bg_color, 0.85); }
-}

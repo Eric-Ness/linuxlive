@@ -5,7 +5,9 @@
 app-menu-icon-name='linuxlive-logo'
 app-menu-label=''
 panels-enabled=['1:0:bottom']
-panels-height=['1:30']
+panels-height=['1:40']
+panel-zone-icon-sizes='[{"panelId": 1, "left": 20, "center": 20, "right": 16}]'
+panel-zone-symbolic-icon-sizes='[{"panelId": 1, "left": 16, "center": 16, "right": 16}]'
 enabled-applets=['panel1:left:0:menu@linuxlive', 'panel1:left:1:grouped-window-list@cinnamon.org', 'panel1:right:0:systray@cinnamon.org', 'panel1:right:1:xapp-status@cinnamon.org', 'panel1:right:2:notifications@cinnamon.org', 'panel1:right:3:printers@cinnamon.org', 'panel1:right:4:removable-drives@cinnamon.org', 'panel1:right:5:keyboard@cinnamon.org', 'panel1:right:6:network@cinnamon.org', 'panel1:right:7:sound@cinnamon.org', 'panel1:right:8:power@cinnamon.org', 'panel1:right:9:calendar@cinnamon.org']
 hotcorner-layout=['scale:true:0', 'scale:false:0', 'scale:false:0', 'desktop:false:0']
 
@@ -20,8 +22,12 @@ cursor-theme='Adwaita'
 font-name='Inter 10'
 
 [org.cinnamon.desktop.wm.preferences]
-titlebar-font='Inter Bold 10'
+titlebar-font='Inter Semi-Bold 10'
 button-layout=':minimize,maximize,close'
+
+[org.cinnamon.settings-daemon.plugins.xsettings]
+antialiasing='grayscale'
+hinting='slight'
 
 [org.cinnamon.theme]
 name='linuxlive'
@@ -33,6 +39,11 @@ cursor-theme='Adwaita'
 font-name='Inter 10'
 color-scheme='prefer-light'
 
+[org.nemo.window-state]
+start-with-menu-bar=false
+start-with-status-bar=false
+sidebar-width=190
+
 [org.x.apps.portal]
 color-scheme='prefer-light'
 
@@ -40,7 +51,9 @@ color-scheme='prefer-light'
 app-menu-icon-name='linuxlive-logo'
 app-menu-label=''
 panels-enabled=['1:0:bottom']
-panels-height=['1:30']
+panels-height=['1:40']
+panel-zone-icon-sizes='[{"panelId": 1, "left": 20, "center": 20, "right": 16}]'
+panel-zone-symbolic-icon-sizes='[{"panelId": 1, "left": 16, "center": 16, "right": 16}]'
 enabled-applets=['panel1:left:0:menu@linuxlive', 'panel1:left:1:grouped-window-list@cinnamon.org', 'panel1:right:0:systray@cinnamon.org', 'panel1:right:1:xapp-status@cinnamon.org', 'panel1:right:2:notifications@cinnamon.org', 'panel1:right:3:printers@cinnamon.org', 'panel1:right:4:removable-drives@cinnamon.org', 'panel1:right:5:keyboard@cinnamon.org', 'panel1:right:6:network@cinnamon.org', 'panel1:right:7:sound@cinnamon.org', 'panel1:right:8:power@cinnamon.org', 'panel1:right:9:calendar@cinnamon.org']
 hotcorner-layout=['scale:true:0', 'scale:false:0', 'scale:false:0', 'desktop:false:0']
 
@@ -55,8 +68,12 @@ cursor-theme='Adwaita'
 font-name='Inter 10'
 
 [org.cinnamon.desktop.wm.preferences:X-Cinnamon]
-titlebar-font='Inter Bold 10'
+titlebar-font='Inter Semi-Bold 10'
 button-layout=':minimize,maximize,close'
+
+[org.cinnamon.settings-daemon.plugins.xsettings:X-Cinnamon]
+antialiasing='grayscale'
+hinting='slight'
 
 [org.cinnamon.theme:X-Cinnamon]
 name='linuxlive'
@@ -67,6 +84,11 @@ icon-theme='linuxlive'
 cursor-theme='Adwaita'
 font-name='Inter 10'
 color-scheme='prefer-light'
+
+[org.nemo.window-state:X-Cinnamon]
+start-with-menu-bar=false
+start-with-status-bar=false
+sidebar-width=190
 
 [org.x.apps.portal:X-Cinnamon]
 color-scheme='prefer-light'

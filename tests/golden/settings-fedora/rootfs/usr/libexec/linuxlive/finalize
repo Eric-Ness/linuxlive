@@ -301,7 +301,7 @@ changes = {
         # 6.6: no avatar; the search box on top.
         "show-avatar": False, "search-position": "top",
         # The panel button: the distro's name, no icon.
-        "menu-custom": True, "menu-label": os.environ["LL_NAME"], "menu-icon": "",
+        "menu-custom": True, "menu-label": os.environ["LL_NAME"], "menu-icon": "linuxlive-mark", "menu-icon-size": 20,
     },
     "calendar@cinnamon.org": {"use-custom-format": True, "custom-format": "%a %e %b  %H:%M"},
     # The panel lists apps by name (2: the app's name), not as bare icons.

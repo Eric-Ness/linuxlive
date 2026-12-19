@@ -17,6 +17,7 @@ from linuxlive.compiler.look import (
     PLACEHOLDER,
     WHITE,
     contrast,
+    gtk_css,
     hex_rgb,
     palette,
     render_template,
@@ -89,6 +90,18 @@ def test_accent_text_reads_on_white_and_on_accent_reads_on_the_fill(accent):
     colours = palette(accent)
     assert contrast(colours["accent"], WHITE) >= 4.5
     assert contrast(colours["on_accent"], colours["accent_bg"]) >= 3.0 or accent in ("#7f7f7f",)
+
+
+def test_gtk_theme_is_whole_and_in_the_accent():
+    template = (LOOK_DIR / "gtk-3.24.css.in").read_text(encoding="utf-8")
+    assert {m.group(1) for m in PLACEHOLDER.finditer(template)} <= {"accent_bg", "accent", "on_accent"}
+    css = gtk_css(palette("#c2185b"))
+    assert not PLACEHOLDER.search(css)
+    assert css.count("{") == css.count("}")
+    # Adwaita's own blue and beige are gone, and its images come from GTK.
+    for colour in ("#3584e4", "#1b6acb", "#f6f5f4", "#cdc7c2"):
+        assert colour not in css.lower()
+    assert 'url("assets/' not in css and "url('assets/" not in css
 
 
 def test_render_template_operations():

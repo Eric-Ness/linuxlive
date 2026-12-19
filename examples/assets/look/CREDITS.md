@@ -1,3 +1,3 @@
 # Look wallpaper
 
-`wallpaper.png` was generated for the linuxlive look spike (soft pale blue-grey shapes, drawn with Pillow). No third-party content.
+`wallpaper.png` is drawn by [`scripts/make_look_wallpaper.py`](../../../scripts/make_look_wallpaper.py): sheets of pale paper with one thin edge in the example's accent colour. No third-party content.

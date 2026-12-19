@@ -104,6 +104,16 @@ BINS = {
 FILE_MANAGER = ("system-file-manager", "nemo")
 
 
+# The window buttons, for Cinnamon's frames and apps' own: hairline glyphs.
+# GTK recolours symbolic icons by their fill, so each is an outline filled.
+WINDOW_BUTTONS = {
+    "window-minimize": "M4 8h8v1H4z",
+    "window-maximize": "M4 4v8h8V4zM5 5h6v6H5z",
+    "window-restore": "M6 3v2h1V4h5v5h-1v1h2V3zM3 6v7h7V6zM4 7h5v5H4z",
+    "window-close": "M4.700 4L4 4.700 7.300 8 4 11.300l.7.7L8 8.700l3.300 3.300.7-.7L8.700 8 12 4.700 11.300 4 8 7.300z",
+}
+
+
 def _svg(grid: int, body: str) -> str:
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="{grid}" height="{grid}" viewBox="0 0 {grid} {grid}">{body}</svg>\n'
 
@@ -138,6 +148,11 @@ def icons(accent: str) -> dict[str, str]:
             out[f"{folder}/places/{name}.svg"] = _svg(grid, body)
         for name in FILE_MANAGER:
             out[f"{folder}/apps/{name}.svg"] = _folder(grid, [], accent)
+    for name, path in WINDOW_BUTTONS.items():
+        out[f"symbolic/actions/{name}-symbolic.svg"] = _svg(16, f'<path d="{path}" fill="#1c2430" fill-rule="evenodd"/>')
+    # The mark on the menu button, until the distro has a simple one of its own.
+    out["scalable/apps/linuxlive-mark.svg"] = _svg(64, f'<path d="M16 16h32v32H16z" fill="{accent}"/>')
+    out["small/apps/linuxlive-mark.svg"] = _svg(16, f'<path d="M3 3h10v10H3z" fill="{accent}"/>')
     return out
 
 
@@ -147,6 +162,7 @@ def index_theme() -> str:
         ("small/places", "Places", 16, 8, 31),
         ("scalable/apps", "Applications", 64, 32, 512),
         ("small/apps", "Applications", 16, 8, 31),
+        ("symbolic/actions", "Actions", 16, 8, 512),
     ]
     text = (
         "[Icon Theme]\nName=linuxlive\n"

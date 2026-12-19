@@ -59,13 +59,34 @@ function _linuxliveFooter(applet) {
     section.addActor(footer, { expand: true, span: -1 });
 }
 
+// Window shadows: wider and fainter than Muffin's. Muffin draws them itself, so
+// no theme can set them; this runs inside Cinnamon, which can.
+function _linuxliveShadows() {
+    const Meta = imports.gi.Meta;
+    let factory = Meta.ShadowFactory.get_default();
+    for (let name of ['normal', 'dialog', 'modal_dialog', 'utility', 'border']) {
+        for (let [focused, radius, y, opacity] of [[true, 24, 12, 72], [false, 14, 6, 44]]) {
+            let params = factory.get_params(name, focused);
+            params.radius = radius;
+            params.y_offset = y;
+            params.opacity = opacity;
+            factory.set_params(name, focused, params);
+        }
+    }
+}
+
 function main(metadata, orientation, panel_height, instance_id) {
     let applet = _upstreamMain(metadata, orientation, panel_height, instance_id);
-    // The panel button: the distro's name on an accent block (theme rules).
+    // The panel button: the distro's mark and name (theme rules).
     applet.actor.add_style_class_name('menu-ll-button');
     // The strip kept for the selected app's description: blank most of the time.
     if (applet.selectedAppBox)
         applet.selectedAppBox.hide();
+    try {
+        _linuxliveShadows();
+    } catch (e) {
+        global.logError("linuxlive menu: window shadows left as they were: " + e);
+    }
     try {
         _linuxliveFooter(applet);
     } catch (e) {

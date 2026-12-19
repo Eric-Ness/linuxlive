@@ -1,0 +1,46 @@
+// linuxlive look, GTK 3: Adwaita's drawing mixins, flat. Imported right after
+// Adwaita's _drawing.scss, whose `button` the build script renames to
+// `adwaita_button`; Adwaita's own rules then draw with these.
+
+@mixin button($t, $c: $bg_color, $tc: $fg_color, $edge: none, $backimage: null) {
+  $plain: $c == $bg_color;
+  @if $t == undecorated or str-index($t, osd) == 1 {
+    @include adwaita_button($t, $c, $tc, $edge, $backimage);
+  }
+  @else {
+    $fill: if($plain, $base_color, $c);
+    $edge_colour: if($plain, $hairline_2, $c);
+    @if $t == hover or $t == hover-alt { $fill: if($plain, $paper_2, lighten($c, 8%)); }
+    @if $t == active or $t == backdrop-active {
+      $fill: if($plain, $wash, darken($c, 6%));
+      $edge_colour: if($plain, $hairline_2, darken($c, 6%));
+    }
+    @if str-index($t, insensitive) {
+      $fill: if($plain, $paper_2, mix($c, $base_color, 40%));
+      $edge_colour: if($plain, $hairline, $fill);
+    }
+    color: if(str-index($t, insensitive) and $plain, $insensitive_fg_color, if($plain, $tc, if(lightness($c) < 60%, white, $tc)));
+    outline-color: transparentize($tc, 0.7);
+    border-color: $edge_colour;
+    background-image: image($fill);
+    box-shadow: none;
+    text-shadow: none;
+    -gtk-icon-shadow: none;
+  }
+}
+
+@mixin headerbar_fill($c: $headerbar_color, $hc: $top_hilight, $ov: none) {
+  background: $paper;
+  box-shadow: none;
+}
+
+@mixin check($t, $c: $bg_color, $tc: $fg_color, $checked: false) {
+  $on: $c == $checkradio_bg_color;
+  background-clip: border-box;
+  background-image: image(if($on, $c, $base_color));
+  border-color: if($on, $c, $ink_3);
+  box-shadow: none;
+  color: $tc;
+  @if $t == hover and not $on { background-image: image($wash); }
+  @if str-index($t, insensitive) { -gtk-icon-effect: dim; opacity: 0.5; }
+}
