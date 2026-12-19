@@ -19,7 +19,7 @@ One new spec option, off unless a spec asks for it:
 ```yaml
 desktop: cinnamon
 branding:
-  accent_color: "#e0661f"
+  accent_color: "#c4552b"
   look: linuxlive        # upstream (the default) or linuxlive
 ```
 
@@ -29,11 +29,11 @@ branding (so "Build it for me" still builds it):
 | Piece | How |
 | --- | --- |
 | Shell theme (panel, menus, calendar, dialogs, notifications) | Cinnamon's own Sass at the release each base ships, compiled with a light palette and our rules ([`_colors.scss`](../../linuxlive/data/look/sass/_colors.scss), [`_linuxlive.scss`](../../linuxlive/data/look/sass/_linuxlive.scss)) by [`scripts/make_cinnamon_theme.py`](../../scripts/make_cinnamon_theme.py). The script compiles twice with stand-in accents, turns every colour drawn from the accent into a placeholder, and the compiler fills them from `branding.accent_color`. One template per Cinnamon version (`cinnamon-6.4.css.in`, `cinnamon-6.6.css.in`); finalize keeps the one matching the image's Cinnamon and stops the build if there is none. |
-| GTK 3 apps | A theme that imports Adwaita (built into GTK) and puts the accent where Adwaita has its blue: selections, suggested buttons, switches, checks, sliders, focus rings, tabs, links. Flatter, lighter title bars. Generated per spec. |
-| Icons | Folders, the bin and the file manager are our own ([`look_icons.py`](../../linuxlive/compiler/look_icons.py)): a square sheet of paper with the title bars' tab and rule in the exact accent, drawn once for 32 px and up and once for smaller sizes. Papirus has the rest. Finalize follows Papirus's links between folder names and points each (about 105) at ours, so none of its own folders shows; a kind we have no drawing for, such as `folder-git`, gets the plain folder. |
+| GTK 3 apps | Adwaita's own Sass (3.24), compiled the same way with our colours and flat drawing ([`make_gtk_theme.py`](../../scripts/make_gtk_theme.py)), then every corner squared. |
+| Icons | Folders and the bin are our own ([`look_icons.py`](../../linuxlive/compiler/look_icons.py)): a square sheet of paper with the windows' tab in the exact accent, drawn once for 32 px and up and once for smaller sizes. Line icons for the desktop's apps, settings and symbols come from [`look_glyphs.py`](../../linuxlive/compiler/look_glyphs.py). Papirus has the rest. Finalize follows Papirus's links between folder names and points each (about 105) at ours, so none of its own folders shows; a kind we have no drawing for, such as `folder-git`, gets the plain folder. |
 | Font | Inter, for the shell, apps and title bars. |
-| Layout and defaults | One thin bottom panel: the menu, then apps by name on the left; status and clock on the right. The top-left hot corner shows all windows. The menu has no favourites column. Calendar format, button layout, prefer-light colour scheme, the login screen's theme and font. |
-| Welcome app | [`/usr/libexec/linuxlive/welcome`](../../linuxlive/data/rootfs/look-linuxlive/usr/libexec/linuxlive/welcome): Python and GTK 3, which every Cinnamon already has. The distro's logo and name, Install (live session only), Get apps, Make it yours, Settings. In the menu as "Welcome to <name>"; not started automatically yet. |
+| Layout and defaults | One thin bottom panel: the menu, pinned and running apps on the left; status and clock on the right. The menu has a front page of favourites and recent files. The top-left hot corner shows all windows. Calendar format, button layout, prefer-light colour scheme, the lock screen's clock, the login screen's theme and font. |
+| Welcome app | [`/usr/libexec/linuxlive/welcome`](../../linuxlive/data/rootfs/look-linuxlive/usr/libexec/linuxlive/welcome): Python and GTK 3, which every Cinnamon already has. The distro's logo and name, Install (live session only), Get apps, Make it yours, Settings. In the menu as "Welcome to <name>"; not started automatically yet, so its "Show this at every login" box does nothing so far. |
 | Packages | From each base's archive only: `papirus-icon-theme` and `fonts-inter` (`rsms-inter-fonts` on Fedora). |
 
 Specs without the option compile exactly as before, apart from the shared
@@ -119,17 +119,51 @@ Eric then asked for a smaller menu. It is 440 by 400 plus the footer, where
 Cinnamon's is 590 by 515, with 20 px icons, tighter rows and gutters, and
 without the strip Cinnamon keeps for the selected app's description.
 
-Screenshots from CI's live session (QEMU, 1280×800, Ubuntu 26.04, Lawn Darts
-Linux's logo with accent `#e0661f`, the look examples' pale wallpaper). The
-look itself doesn't change wallpapers: the spec owns it.
+The fifth pass is a redesign from scratch, after Eric asked for something far
+more polished, worked out as mockups first and built on Ubuntu. Sheets of
+paper on a desk, with one mark of colour: the accent only shows where you are
+(the tab on the window in use, the rule under its name in the panel, today in
+the calendar), and the main button is ink. It replaces the accent blocks and
+side tabs of the passes above.
+
+- **App windows** are Adwaita 3.24 compiled from its Sass with our colours and
+  flat drawing ([`scripts/make_gtk_theme.py`](../../scripts/make_gtk_theme.py)),
+  not rules patched on top. Cinnamon always centres window titles, so the
+  mockups' mark beside the title became a short tab at the window's top left,
+  the same as on the folders.
+- **Window shadows** are drawn by Muffin from fixed numbers no theme can reach.
+  Our menu applet runs inside Cinnamon and sets softer ones.
+- **Line icons** for the desktop's apps, every Cinnamon settings page and the
+  small symbols in Files and the panel, each a line of strokes in
+  [`look_glyphs.py`](../../linuxlive/compiler/look_glyphs.py). Apps we haven't
+  drawn (Firefox, VLC) keep their own.
+- **The menu** opens on a page of its own: eight favourites, the last three
+  files, and an icon footer. All apps and typing lead to Cinnamon's own list
+  and search, which stay upstream's code. If our page fails to start, the stock menu is
+  what's left.
+- **The welcome window** has the distro's name on a sheet at the left and four
+  steps at the right. **The lock screen** is light: a theme may replace
+  all its rules, and its clock, written in white, takes markup from a setting.
+  Its layout is in its own code, so the password box stays in the middle.
+- **Files** hides its menu bar until Alt and its status bar altogether, which also
+  hides the free space and the zoom slider.
+- **The wallpaper** (`scripts/make_look_wallpaper.py`) and the examples' mark
+  (`scripts/make_look_images.py`) are drawn by scripts. The spec still owns both.
+
+Screenshots from CI's live session (QEMU, 1280×800, Ubuntu 26.04, accent
+`#c4552b`).
 
 | | |
 | --- | --- |
 | Stock Cinnamon on Ubuntu (Lawn Darts, main) ![before](cinnamon-desktop/before-stock-cinnamon.jpg) | The look: default state ![desktop](cinnamon-desktop/ubuntu-desktop.jpg) |
-| Menu open: the name as the button, the tab on the selected category, the footer ![menu](cinnamon-desktop/ubuntu-menu.jpg) | A settings window: Themes, all three set to linuxlive ![settings](cinnamon-desktop/ubuntu-settings-themes.jpg) |
-| An app: Files, its frame drawn by the window manager; in the panel, white with the tab ![files](cinnamon-desktop/ubuntu-files.jpg) | The welcome app: GTK title bar, square switch, cards and button ![welcome](cinnamon-desktop/ubuntu-welcome.jpg) |
-| The calendar, today a square in the accent ![calendar](cinnamon-desktop/ubuntu-calendar.jpg) | Third pass, before the panel and menu ![v3](cinnamon-desktop/v3-ubuntu-menu.jpg) |
+| The menu: favourites and recent files ![menu](cinnamon-desktop/ubuntu-menu.jpg) | All apps, Cinnamon's own list ![all apps](cinnamon-desktop/ubuntu-menu-all.jpg) |
+| Files ![files](cinnamon-desktop/ubuntu-files.jpg) | The welcome window ![welcome](cinnamon-desktop/ubuntu-welcome.jpg) |
+| A settings window ![settings](cinnamon-desktop/ubuntu-settings-themes.jpg) | The terminal ![terminal](cinnamon-desktop/ubuntu-terminal.jpg) |
+| The calendar ![calendar](cinnamon-desktop/ubuntu-calendar.jpg) | |
 
+The fourth pass: [menu](cinnamon-desktop/v4-ubuntu-menu.jpg),
+[files](cinnamon-desktop/v4-ubuntu-files.jpg),
+[welcome](cinnamon-desktop/v4-ubuntu-welcome.jpg).
 The third pass: [files](cinnamon-desktop/v3-ubuntu-files.jpg),
 [welcome](cinnamon-desktop/v3-ubuntu-welcome.jpg). The second pass, before the
 square pieces: [welcome](cinnamon-desktop/v2-ubuntu-welcome.jpg), [desktop](cinnamon-desktop/v2-ubuntu-desktop.jpg),
@@ -145,6 +179,10 @@ panel, centred icons): [welcome](cinnamon-desktop/v1-ubuntu-welcome.jpg), [menu]
 
 | Build (CI, hand-run of `spike.yml` with `only` and `tour`) | Result |
 | --- | --- |
+| `look-ubuntu`, fifth pass: menu, recent files, pinned Flatpaks ([run 50491058913](https://github.com/Eric-Ness/linuxlive/actions/runs/50491058913)) | **Passed** (97 checks), all seen in the tour |
+| `look-ubuntu`, fifth pass: the menu, first try ([run 50431236763](https://github.com/Eric-Ness/linuxlive/actions/runs/50431236763)) | Stopped in finalize: the pinned apps fix read a list that isn't set there (fixed, and its test now runs as strictly as the build) |
+| `look-ubuntu`, fifth pass: icons and welcome window ([run 50428254104](https://github.com/Eric-Ness/linuxlive/actions/runs/50428254104)) | **Passed** (97 checks) |
+| `look-ubuntu`, fifth pass: windows, panel and wallpaper ([run 50425159348](https://github.com/Eric-Ness/linuxlive/actions/runs/50425159348)) | **Passed** (97 checks) |
 | `look-ubuntu`, the look's own folder icons ([run 50405547076](https://github.com/Eric-Ness/linuxlive/actions/runs/50405547076)) | **Passed** (97 checks), seen in Files and the panel |
 | `look-ubuntu`, the compact menu and both dividers ([run 50399611436](https://github.com/Eric-Ness/linuxlive/actions/runs/50399611436)) | **Passed** (97 checks), both seen in the tour |
 | `look-ubuntu`, fourth pass: panel, menu and its footer ([run 50360222533](https://github.com/Eric-Ness/linuxlive/actions/runs/50360222533)) | **Passed** (97 checks), menu and footer seen in the tour |
@@ -261,7 +299,7 @@ on the oldest stylesheet, and any Wayland-only fix never reaches them.
 | --- | --- | --- |
 | Shell theme, finished | 1.5 to 2 weeks | Every corner of 6.4 and 6.6: alt-tab, expo, OSDs, notifications, polkit and run dialogs, desklets, vertical panels; contrast checks; a dark variant only if wanted. |
 | GTK 3, title bars and login screen | 1 week | Muffin's frames, Nemo's sidebar and path bar, slick-greeter's own CSS, the lock screen. |
-| Layout and defaults | 2 to 3 days | Panel, applets, hot corners, sounds, cursor, terminal colours; per-version key table. |
+| Layout and defaults | One thin bottom panel: the menu, pinned and running apps on the left; status and clock on the right. The menu has a front page of favourites and recent files. The top-left hot corner shows all windows. Calendar format, button layout, prefer-light colour scheme, the lock screen's clock, the login screen's theme and font. |
 | The menu applet copy | 2 to 3 days | Footer keyboard navigation, 6.6's own menu (which has a sidebar with these buttons already), translations of the footer. |
 | Welcome app | 1 week | First login on installed systems, translations, the distro's links from the spec, a11y. |
 | Workshop choice | 3 to 5 days | Catalog entry, the site's form and previews, "Build it for me". Lives in linuxlive.com. |
@@ -319,12 +357,11 @@ looks.
 
 ## Follow-ups found on the way
 
-- **Pinned apps don't all show in Cinnamon's panel.** The spec pins VLC and
-  Firefox after Files. On Ubuntu and Debian the panel draws only Files, on
-  Fedora Files and Firefox, though the grouped window list's settings hold all
-  three and CI's dock check (which reads those settings) passes. The stock
-  Lawn Darts on main shows the same on Ubuntu, so the look didn't cause it.
-  It needs its own fix and a check that looks at the panel, not the settings.
+- **Pinned Flatpaks were missing from Cinnamon's panel**, on main too. Its menu
+  library calls a Flatpak's launcher `name.desktop:flatpak`, and we pinned
+  `name.desktop`. Fixed on this branch (`Plan.panel_pins`), seen on Ubuntu; main
+  needs it separately, and Fedora hasn't been tried. CI's dock check
+  reads the settings, not the panel, so it passed all along.
 - **CI's checks don't see a broken panel.** A build with no menu applet at all
   passed all 97 checks. A bootcheck fact listing the applets Cinnamon actually
   loaded (from its own log or `lookingGlass`), checked against the spec's

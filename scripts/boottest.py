@@ -405,14 +405,14 @@ def boot_shot(qmp: Qmp, workdir: Path, out: Path, result: dict) -> None:
 # opens its menu, Super+C its calendar, Ctrl+Alt+L locks); used by the look spike.
 # The session's own terminal prepares the last two pictures, in the test
 # machine only: some recent files, and a screensaver that locks a live session
-# (Cinnamon's never does), so its lock screen can be seen.
+# (Cinnamon's never does), with a password, or it unlocks itself at once.
 RECENT_FILES = (
     "touch Documents/budget.ods Pictures/kitchen.png notes.txt; python3 -c \"import gi, os; gi.require_version('Gtk', '3.0'); "
     "from gi.repository import Gtk, GLib; m = Gtk.RecentManager.get_default(); "
     "[m.add_item('file://' + os.getcwd() + '/' + f) for f in ('notes.txt', 'Pictures/kitchen.png', 'Documents/budget.ods')]; "
     "GLib.timeout_add(900, Gtk.main_quit); Gtk.main()\""
 )
-LOCK_LIVE = "sudo sed -i 's/return False/return True/' /usr/share/cinnamon-screensaver/util/utils.py; pkill -f cinnamon-screensaver"
+LOCK_LIVE = "echo live:tour | sudo chpasswd; sudo sed -i 's/return False/return True/' /usr/share/cinnamon-screensaver/util/utils.py; pkill -f cinnamon-screensaver"
 TOUR = [
     ("desktop", [], 0),
     ("menu", [["meta_l"]], 4),
@@ -424,7 +424,8 @@ TOUR = [
     ("calendar", [["meta_l", "c"]], 4),
     ("terminal", [["esc"], 1, ["ctrl", "alt", "t"], 5, RECENT_FILES, ["ret"], 4, LOCK_LIVE, ["ret"]], 3),
     ("menu-recent", [["alt", "f4"], 2, ["meta_l"]], 4),
-    ("lock", [["esc"], 1, ["ctrl", "alt", "l"], 6, ["shift"]], 4),
+    ("lock-clock", [["esc"], 1, ["ctrl", "alt", "l"]], 6),
+    ("lock", [["shift"]], 4),
 ]
 # US keyboard: QEMU's names for the keys that aren't a letter or digit, and what Shift makes.
 QCODES = {
