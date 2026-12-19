@@ -332,15 +332,13 @@ PY
 
 # settings.dock on Cinnamon: the panel's grouped window list starts each new
 # user with its schema's default pinned-apps; make that the spec's list.
-# Cinnamon's menu library knows a Flatpak's launcher by its name and ":flatpak".
 pin_cinnamon_panel() {
 	schema=/usr/share/cinnamon/applets/grouped-window-list@cinnamon.org/settings-schema.json
 	[ -f "$schema" ] || die "Cinnamon's panel has no grouped window list to pin apps to ($schema)"
 	# shellcheck disable=SC2086 # LL_DOCK is a list of desktop file names
-	LL_FLATPAKS="$LL_FLATPAKS" python3 - "$schema" $LL_DOCK <<'PY' || die "could not pin the apps to Cinnamon's panel"
-import json, os, sys
-flatpaks = {f"{app}.desktop" for app in os.environ["LL_FLATPAKS"].split()}
-path, apps = sys.argv[1], [f"{a}:flatpak" if a in flatpaks else a for a in sys.argv[2:]]
+	python3 - "$schema" $LL_DOCK <<'PY' || die "could not pin the apps to Cinnamon's panel"
+import json, sys
+path, apps = sys.argv[1], sys.argv[2:]
 with open(path, encoding="utf-8") as f:
     data = json.load(f)
 if "pinned-apps" not in data:

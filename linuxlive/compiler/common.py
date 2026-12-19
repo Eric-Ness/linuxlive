@@ -63,7 +63,7 @@ def add_branding(ctx: BuildContext, plan: Plan) -> None:
                 **options.branding_values(plan),
                 **look.branding_values(plan),
                 # Desktop files pinned to the dock or panel (settings.dock), for KDE's and Cinnamon's setup.
-                **({"LL_DOCK": " ".join(plan.dock)} if plan.dock else {}),
+                **({"LL_DOCK": " ".join(plan.panel_pins)} if plan.dock else {}),
             }
         ),
     )

@@ -85,8 +85,10 @@ def test_cinnamon_finds_flatpaks_by_its_own_name_for_them(workspace):
     """Cinnamon's menu library adds :flatpak to a Flatpak's desktop file name;
     pinned without it, the app is missing from the panel and the menu."""
     data = spec_data(desktop="cinnamon", apps=["firefox", "vlc"], settings={"dock": ["vlc"]}, branding={"look": "linuxlive"})
-    _, plan = build_context(load_spec(write_spec(workspace, data)))
+    ctx, plan = build_context(load_spec(write_spec(workspace, data)))
     assert plan.panel_pins == ("nemo.desktop", "org.videolan.VLC.desktop:flatpak")
+    # finalize pins LL_DOCK as it stands.
+    assert "LL_DOCK='nemo.desktop org.videolan.VLC.desktop:flatpak'" in files(ctx)["rootfs/usr/lib/linuxlive/branding.env"]
     favourites = cinnamon_sections(plan)["org.cinnamon"]["favorite-apps"]
     assert favourites.startswith("['nemo.desktop', 'org.videolan.VLC.desktop:flatpak', 'org.mozilla.firefox.desktop:flatpak', ")
 
