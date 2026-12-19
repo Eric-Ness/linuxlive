@@ -333,6 +333,18 @@ def test_without_a_dock_nothing_is_pinned(workspace):
     assert "favorite-apps" not in text(ctx, "rootfs/usr/share/glib-2.0/schemas/zz_linuxlive.gschema.override")
 
 
+@pytest.mark.parametrize(("name", "renamed"), [
+    ("settings-ubuntu", False),  # GNOME
+    ("settings-fedora", False),  # KDE
+    ("settings-cinnamon", True),
+])
+def test_only_cinnamon_pins_flatpaks_by_its_own_name(name, renamed):
+    plan = build_context(load_spec(EXAMPLES / f"{name}.yaml"))[1]
+    files, *apps = plan.dock
+    assert apps
+    assert plan.panel_pins == (files, *(f"{app}:flatpak" if renamed else app for app in apps))
+
+
 @pytest.mark.skipif(shutil.which("sh") is None, reason="needs a POSIX sh")
 def test_finalize_pins_the_dock_in_cinnamons_panel_schema(tmp_path):
     """finalize's own pin_cinnamon_panel, run on a copy of the grouped window list's schema."""
