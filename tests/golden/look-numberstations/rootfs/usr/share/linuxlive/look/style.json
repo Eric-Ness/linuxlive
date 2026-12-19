@@ -1,0 +1,62 @@
+{
+  "menu": "list",
+  "greeting": "Where to today?",
+  "tile_icon": 24,
+  "colours": {
+    "paper": "#f8fbfd",
+    "paper_2": "#eff3f6",
+    "wash": "#e4e9ec",
+    "hairline": "#dee3e7",
+    "hairline_2": "#c8cfd4",
+    "ink": "#1d3442",
+    "ink_2": "#546671",
+    "ink_3": "#7f8e97",
+    "go": "#1d3442",
+    "on_go": "#f8fbfd",
+    "sel": "#e4e9ec",
+    "sel_ink": "#1d3442",
+    "panel": "#f8fbfd",
+    "panel_ink": "#1d3442",
+    "panel_ink_2": "#546671",
+    "panel_wash": "#e4e9ec",
+    "panel_line": "#dee3e7",
+    "panel_mark": "#c0432c",
+    "title": "#f8fbfd",
+    "title_ink": "#1d3442",
+    "title_ink_2": "#546671",
+    "title_ink_3": "#7f8e97",
+    "title_wash": "#e4e9ec",
+    "title_line": "#dee3e7",
+    "main": "#3b7ea1",
+    "on_main": "#000000",
+    "main_mark": "#75281b",
+    "deep": "#265269",
+    "on_deep": "#f8fbfd",
+    "accent_bg": "#c0432c",
+    "accent": "#c0432c",
+    "on_accent": "#ffffff"
+  },
+  "applets": {
+    "menu@linuxlive": {
+      "favbox-show": false,
+      "show-places": false,
+      "show-category-icons": false,
+      "application-icon-size": 20,
+      "popup-width": 400,
+      "popup-height": 440,
+      "show-avatar": false,
+      "search-position": "top",
+      "menu-custom": true,
+      "menu-label": "Number Stations",
+      "menu-icon": "",
+      "menu-icon-size": 20
+    },
+    "calendar@cinnamon.org": {
+      "use-custom-format": true,
+      "custom-format": "%Y-%m-%d %H:%M"
+    },
+    "grouped-window-list@cinnamon.org": {
+      "title-display": 2
+    }
+  }
+}

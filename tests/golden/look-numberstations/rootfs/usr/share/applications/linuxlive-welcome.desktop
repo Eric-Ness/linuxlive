@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome to Number Stations
+Comment=First steps: apps, the look, settings
+Exec=/usr/libexec/linuxlive/welcome
+Icon=linuxlive-welcome
+Terminal=false
+Categories=System;
+Keywords=welcome;start;tour;

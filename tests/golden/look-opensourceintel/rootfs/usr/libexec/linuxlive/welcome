@@ -1,0 +1,220 @@
+#!/usr/bin/python3
+"""Welcome window of the linuxlive look (spike): the distro's name on a sheet
+of paper, and a few first steps beside it. Python and GTK 3 come with Cinnamon
+(its settings are written in them), so the look adds no packages for it."""
+
+import json
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+
+import gi
+
+gi.require_version("Gdk", "3.0")
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gdk, GdkPixbuf, Gtk, Pango  # noqa: E402
+
+BRANDING = "/usr/lib/linuxlive/branding.env"
+DONE = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "linuxlive", "welcome-done")
+WIDTH, HEIGHT, PANE, TITLEBAR = 780, 480, 300, 44
+
+# The style's rules for this window, and its colours.
+LOOK = "/usr/share/linuxlive/look"
+
+
+def colours() -> dict:
+    with open(f"{LOOK}/style.json", encoding="utf-8") as f:
+        return {name: tuple(int(value[i : i + 2], 16) / 255 for i in (1, 3, 5)) for name, value in json.load(f)["colours"].items()}
+
+
+def branding() -> dict:
+    values = {}
+    with open(BRANDING, encoding="utf-8") as f:
+        for line in f:
+            if "=" in line and not line.startswith("#"):
+                key, value = line.rstrip("\n").split("=", 1)
+                words = shlex.split(value)
+                values[key] = words[0] if words else ""
+    return values
+
+
+def boot_words() -> list:
+    with open("/proc/cmdline", encoding="utf-8") as f:
+        return f.read().split()
+
+
+def wanted_at_login() -> bool:
+    """Until its box is unticked, and not over the installer, which the boot
+    menu's Install entry opens by itself (install-on-boot)."""
+    return not os.path.exists(DONE) and "linuxlive.install" not in boot_words()
+
+
+def live_session() -> bool:
+    """Booted from the ISO (casper, live-boot or dmsquash-live), not an installed disk."""
+    words = boot_words()
+    return "boot=casper" in words or "boot=live" in words or "rd.live.image" in words
+
+
+def run(*command: str) -> None:
+    if shutil.which(command[0]):
+        subprocess.Popen(command)
+
+
+def label(text: str, *classes: str, **properties) -> Gtk.Label:
+    widget = Gtk.Label(label=text, xalign=0, **properties)
+    for name in classes:
+        widget.get_style_context().add_class(name)
+    return widget
+
+
+class Welcome(Gtk.Window):
+    def __init__(self, b: dict) -> None:
+        name = b.get("LL_NAME", "linuxlive")
+        super().__init__(title="Welcome", resizable=False)
+        self.set_position(Gtk.WindowPosition.CENTER)
+        self.set_icon_name("linuxlive-welcome")
+        self.get_style_context().add_class("ll-welcome")
+        self.colours = colours()
+
+        # The sheet runs the window's full height, so the title bar is in two
+        # parts as well: the top of the sheet, and the window's buttons.
+        bar = Gtk.Box()
+        top = self.sheet(0)
+        top.set_size_request(PANE, TITLEBAR)
+        bar.pack_start(top, False, False, 0)
+        header = Gtk.HeaderBar(show_close_button=True)
+        header.set_custom_title(Gtk.Label())
+        bar.pack_start(header, True, True, 0)
+        self.set_titlebar(bar)
+
+        body = Gtk.Box()
+        self.add(body)
+        body.pack_start(self.pane(b, name), False, False, 0)
+        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        body.pack_start(right, True, True, 0)
+        right.pack_start(label("Where would you like to start?", "ll-ask", margin_start=32, margin_top=8, margin_bottom=16), False, False, 0)
+        right.pack_start(self.steps(), True, True, 0)
+        right.pack_end(self.foot(), False, False, 0)
+        body.set_size_request(WIDTH, HEIGHT)
+        # Once it is in the window: set sooner, Tab starts from the wrong place.
+        self.set_default(self.go)
+        self.go.grab_focus()
+
+    def sheet(self, offset: int) -> Gtk.DrawingArea:
+        """The sheet, or the part of it that starts `offset` down."""
+        area = Gtk.DrawingArea()
+        area.connect("draw", self.draw_sheet, offset)
+        return area
+
+    def draw_sheet(self, area: Gtk.DrawingArea, cr, offset: int) -> bool:
+        tall = HEIGHT + TITLEBAR
+        cr.translate(0, -offset)
+        # The gradient, a band for each row of pixels.
+        for y in range(offset, offset + area.get_allocated_height()):
+            t = y / tall
+            cr.set_source_rgb(*(a + (b - a) * t for a, b in zip(self.colours["paper_2"], self.colours["hairline"])))
+            cr.rectangle(0, y, PANE, 1)
+            cr.fill()
+        # A second sheet over its corner, edged in the accent.
+        cr.move_to(PANE * 0.75, 0)
+        cr.line_to(PANE, 0)
+        cr.line_to(PANE, tall * 0.62)
+        cr.close_path()
+        cr.set_source_rgb(*self.colours["paper"])
+        cr.fill()
+        cr.move_to(PANE * 0.75, 0)
+        cr.line_to(PANE, tall * 0.62)
+        cr.set_line_width(2)
+        cr.set_source_rgb(*self.colours["accent_bg"])
+        cr.stroke()
+        return False
+
+    def pane(self, b: dict, name: str) -> Gtk.Overlay:
+        overlay = Gtk.Overlay()
+        sheet = self.sheet(TITLEBAR)
+        sheet.set_size_request(PANE, -1)
+        overlay.add(sheet)
+        words = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_start=32, margin_end=24, margin_bottom=36)
+        logo = b.get("LL_LOGO", "")
+        if os.path.exists(logo):
+            image = Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(logo, 56, 56))
+            image.set_halign(Gtk.Align.START)
+            words.pack_start(image, False, False, 0)
+        words.pack_end(label(f"Built on {b.get('LL_BASE_LABEL', 'Linux')}", "ll-quiet"), False, False, 0)
+        words.pack_end(label(f"Version {b.get('LL_VERSION', '')}", "ll-quiet"), False, False, 0)
+        title = label(name, "ll-name", wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, max_width_chars=12, margin_bottom=10)
+        words.pack_end(title, False, False, 0)
+        overlay.add_overlay(words)
+        return overlay
+
+    def steps(self) -> Gtk.ListBox:
+        steps = [
+            ("org.gnome.Software", "Get apps", "Browse and install from Flathub", ("gnome-software",)),
+            ("cs-backgrounds", "Make it yours", "Wallpaper, themes and colours", ("cinnamon-settings", "backgrounds")),
+            ("preferences-system", "Settings", "Displays, network, sound and more", ("cinnamon-settings",)),
+            ("system-file-manager", "Your files", "Documents, downloads and drives", ("nemo",)),
+        ]
+        if os.path.exists("/usr/share/applications/linuxlive-install.desktop") and live_session():
+            steps.insert(0, ("linuxlive-install", "Install to this computer", "Put it on this computer's disk", ("/usr/libexec/linuxlive/installer",)))
+        box = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, margin_start=32, margin_end=32)
+        box.get_style_context().add_class("ll-steps")
+        commands = {}
+        for icon, heading, detail, command in steps[:4]:
+            row = Gtk.ListBoxRow()
+            line = Gtk.Box(spacing=18)
+            image = Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.LARGE_TOOLBAR)
+            image.set_pixel_size(24)
+            line.pack_start(image, False, False, 0)
+            words = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            words.pack_start(label(heading, "ll-step"), False, False, 0)
+            words.pack_start(label(detail, "ll-quiet"), False, False, 0)
+            line.pack_start(words, True, True, 0)
+            arrow = Gtk.Image.new_from_icon_name("linuxlive-arrow-symbolic", Gtk.IconSize.MENU)
+            arrow.get_style_context().add_class("ll-arrow")
+            line.pack_end(arrow, False, False, 0)
+            row.add(line)
+            box.add(row)
+            commands[row] = command
+        box.connect("row-activated", lambda _box, row: run(*commands[row]))
+        return box
+
+    def foot(self) -> Gtk.Box:
+        foot = Gtk.Box()
+        foot.get_style_context().add_class("ll-foot")
+        again = Gtk.CheckButton(label="Show this at every login", active=not os.path.exists(DONE))
+        again.connect("toggled", self.on_again)
+        foot.pack_start(again, False, False, 0)
+        go = Gtk.Button(label="Start using it")
+        go.get_style_context().add_class("suggested-action")
+        go.connect("clicked", lambda _b: self.close())
+        foot.pack_end(go, False, False, 0)
+        go.set_can_default(True)
+        self.go = go
+        return foot
+
+    def on_again(self, button: Gtk.CheckButton) -> None:
+        if button.get_active():
+            if os.path.exists(DONE):
+                os.remove(DONE)
+        else:
+            os.makedirs(os.path.dirname(DONE), exist_ok=True)
+            open(DONE, "w").close()
+
+
+def main() -> None:
+    # /etc/xdg/autostart starts it with --login; the menu without.
+    if "--login" in sys.argv[1:] and not wanted_at_login():
+        return
+    provider = Gtk.CssProvider()
+    provider.load_from_path(f"{LOOK}/welcome.css")
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    window = Welcome(branding())
+    window.connect("destroy", Gtk.main_quit)
+    window.show_all()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

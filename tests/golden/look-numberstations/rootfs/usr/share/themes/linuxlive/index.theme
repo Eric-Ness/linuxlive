@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=linuxlive
+Comment=The linuxlive look for Number Stations, in its own colours
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=linuxlive
+IconTheme=linuxlive
+CursorTheme=Adwaita

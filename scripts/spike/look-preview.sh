@@ -15,11 +15,8 @@ case $style in
 sheet) spec=look-ubuntu ;;
 chart) spec=look-tikihead ;;
 playful) spec=look-lawndarts ;;
-*)
-	# No example of its own yet: another's wallpaper and logo, this start.
-	spec=look-$style
-	sed -e "s/start: .*/start: $style/" -e '/colors:/,/bar:/d' -e '/accent_color/d' -e 's/^name: .*/name: Number Stations Linux/' examples/look-tikihead.yaml >examples/$spec.yaml
-	;;
+printout) spec=look-numberstations ;;
+console) spec=look-opensourceintel ;;
 esac
 python3 -m linuxlive compile examples/$spec.yaml -o /tmp/context
 cp -r /tmp/context/rootfs/. /
@@ -48,6 +45,8 @@ GLib.timeout_add(900, Gtk.main_quit); Gtk.main()
 PY
 settings=$(find /usr/lib /usr/libexec -name csd-xsettings | head -1)
 [ -z "$settings" ] || "$settings" >/out/xsettings.log 2>&1 &
+background=$(find /usr/lib /usr/libexec -name csd-background | head -1)
+[ -z "$background" ] || "$background" >/out/background.log 2>&1 &
 cinnamon --replace >/out/cinnamon.log 2>&1 &
 shot() { import -window root "/out/$1.png" || true; }
 js() { gdbus call --session --dest org.Cinnamon --object-path /org/Cinnamon --method org.Cinnamon.Eval "$1" || true; }

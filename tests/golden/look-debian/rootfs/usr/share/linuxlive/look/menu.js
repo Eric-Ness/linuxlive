@@ -148,6 +148,7 @@ class LinuxliveHome {
         this.back.set_child(backBox);
 
         applet.right_box.insert_child_above(this.actor, applet.searchBox);
+        applet.right_box.child_set(this.actor, { expand: true, x_fill: true, y_fill: true });
         applet.right_box.insert_child_above(this.back, applet.searchBox);
         if (this.kind === "rail")
             applet.right_box.insert_child_at_index(_linuxliveLabel(_linuxliveBranding().LL_NAME || "", 'menu-ll-name'), 0);
@@ -398,6 +399,7 @@ function _linuxliveFooter(applet) {
     let section = new PopupMenu.PopupMenuSection();
     applet.menu.addMenuItem(section);
     section.addActor(footer, { expand: true, span: -1 });
+    applet._linuxliveFooter = footer;
 }
 
 // The banner menu's head: the distro's mark and name over its own wallpaper.
@@ -432,16 +434,14 @@ function _linuxliveFullHeight(applet) {
         for (let panel of Main.panelManager.getPanelsInMonitor(monitor.index))
             if (panel.panelPosition <= 1) // top, bottom
                 height -= panel.actor.height;
-        // What the popup has besides the page, measured with the page at a known height.
-        // Twice: the first guess may be a page too short for what is on it.
-        let page = 600;
-        for (let i = 0; i < 2; i++) {
-            applet._setMenuSize(applet.popup_width, page);
-            let rest = this.actor.get_preferred_height(-1)[1] - page * global.ui_scale;
-            if (rest >= 0 && rest < height / 2)
-                page = (height - rest) / global.ui_scale;
+        // What the popup has besides the page: the footer, and its own edges.
+        height -= applet._linuxliveFooter.get_preferred_height(-1)[1];
+        for (let actor of new Set([this.actor, this.box])) {
+            let node = actor.get_theme_node();
+            for (let side of [St.Side.TOP, St.Side.BOTTOM])
+                height -= node.get_padding(side) + node.get_border_width(side) + node.get_margin(side);
         }
-        applet._setMenuSize(applet.popup_width, page);
+        applet._setMenuSize(applet.popup_width, height / global.ui_scale);
         open.call(this, animate);
     };
 }

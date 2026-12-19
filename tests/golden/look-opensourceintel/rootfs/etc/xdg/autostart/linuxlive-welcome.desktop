@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome to OpenSourceIntel Linux
+Exec=/usr/libexec/linuxlive/welcome --login
+Icon=linuxlive-welcome
+OnlyShowIn=X-Cinnamon;
