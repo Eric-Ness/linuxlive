@@ -7,6 +7,7 @@ import os
 import shlex
 import shutil
 import subprocess
+import sys
 
 import gi
 
@@ -47,10 +48,20 @@ def branding() -> dict:
     return values
 
 
+def boot_words() -> list:
+    with open("/proc/cmdline", encoding="utf-8") as f:
+        return f.read().split()
+
+
+def wanted_at_login() -> bool:
+    """Until its box is unticked, and not over the installer, which the boot
+    menu's Install entry opens by itself (install-on-boot)."""
+    return not os.path.exists(DONE) and "linuxlive.install" not in boot_words()
+
+
 def live_session() -> bool:
     """Booted from the ISO (casper, live-boot or dmsquash-live), not an installed disk."""
-    with open("/proc/cmdline", encoding="utf-8") as f:
-        words = f.read().split()
+    words = boot_words()
     return "boot=casper" in words or "boot=live" in words or "rd.live.image" in words
 
 
@@ -201,6 +212,9 @@ class Welcome(Gtk.Window):
 
 
 def main() -> None:
+    # /etc/xdg/autostart starts it with --login; the menu without.
+    if "--login" in sys.argv[1:] and not wanted_at_login():
+        return
     provider = Gtk.CssProvider()
     provider.load_from_data(CSS)
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)

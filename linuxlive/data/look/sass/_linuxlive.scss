@@ -46,7 +46,8 @@ stage {
   padding: 0 16px 0 10px;
   margin: 0;
   spacing: 4px;
-  .applet-label { color: $fg_color; font-weight: 600; }
+  // About 26 letters; a longer name ends in dots (its tooltip has it whole).
+  .applet-label { color: $fg_color; font-weight: 600; max-width: 200px; }
 }
 
 // Running apps: the one in use has the accent rule under it.

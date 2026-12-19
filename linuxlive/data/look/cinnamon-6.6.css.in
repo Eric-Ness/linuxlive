@@ -2280,6 +2280,7 @@ stage {
 .applet-box.menu-ll-button .applet-label {
   color: #1c2430;
   font-weight: 600;
+  max-width: 200px;
 }
 
 .grouped-window-list-item-box {

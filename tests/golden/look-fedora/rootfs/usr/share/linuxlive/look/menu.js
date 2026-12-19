@@ -324,6 +324,11 @@ function main(metadata, orientation, panel_height, instance_id) {
     let applet = _upstreamMain(metadata, orientation, panel_height, instance_id);
     // The panel button: the distro's mark and name (theme rules).
     applet.actor.add_style_class_name('menu-ll-button');
+    // A distro's name may be 40 characters long. The theme gives the button a
+    // widest width; Cinnamon's labels don't shorten their text unless told to.
+    if (applet._applet_label)
+        applet._applet_label.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+    applet.set_applet_tooltip(_linuxliveBranding().LL_NAME || _("Menu"));
     // The strip kept for the selected app's description: blank most of the time.
     if (applet.selectedAppBox)
         applet.selectedAppBox.hide();

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -79,6 +80,26 @@ def test_the_look_on_each_base(workspace, base, font):
     for size in ("scalable", "small"):
         assert "#c2185b" in out[f"{theme}/{size}/places/folder-documents.svg"]
     assert "Name=Welcome to TestOS" in out["rootfs/usr/share/applications/linuxlive-welcome.desktop"]
+
+
+def test_welcome_opens_at_login_until_unticked(workspace):
+    ctx, _ = build_context(look_spec(workspace))
+    out = files(ctx)
+    entry = out["rootfs/etc/xdg/autostart/linuxlive-welcome.desktop"]
+    assert "Exec=/usr/libexec/linuxlive/welcome --login\n" in entry
+    assert "--login" not in out["rootfs/usr/share/applications/linuxlive-welcome.desktop"]
+    # The app's own answer, without GTK: just the two functions.
+    source = out["rootfs/usr/libexec/linuxlive/welcome"]
+    body = source[source.index("def wanted_at_login"):source.index("def live_session")]
+    done = workspace / "welcome-done"
+    for unticked, words, opens in ((False, ["quiet"], True), (True, ["quiet"], False), (False, ["linuxlive.install"], False)):
+        if unticked:
+            done.write_text("")
+        else:
+            done.unlink(missing_ok=True)
+        scope = {"os": os, "DONE": str(done), "boot_words": lambda words=words: words}
+        exec(body, scope)
+        assert scope["wanted_at_login"]() is opens
 
 
 def test_cinnamon_finds_flatpaks_by_its_own_name_for_them(workspace):

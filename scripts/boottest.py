@@ -403,7 +403,7 @@ def boot_shot(qmp: Qmp, workdir: Path, out: Path, result: dict) -> None:
 # A walk round the desktop for screenshots (--tour): keys QEMU types into the
 # live session, each step's picture named after it. Written for Cinnamon (Super
 # opens its menu, Super+C its calendar, Ctrl+Alt+L locks); used by the look spike.
-# The session's own terminal prepares the last two pictures, in the test
+# The session's own terminal prepares the last pictures, in the test
 # machine only: some recent files, and a screensaver that locks a live session
 # (Cinnamon's never does), with a password, or it unlocks itself at once.
 RECENT_FILES = (
@@ -413,17 +413,27 @@ RECENT_FILES = (
     "GLib.timeout_add(900, Gtk.main_quit); Gtk.main()\""
 )
 LOCK_LIVE = "echo live:tour | sudo chpasswd; sudo sed -i 's/return False/return True/' /usr/share/cinnamon-screensaver/util/utils.py; pkill -f cinnamon-screensaver"
+# As a distro with the longest name a spec allows would look.
+LONG_NAME = (
+    ". /usr/lib/linuxlive/branding.env; s=\"s/$LL_NAME/Pennsylvania Community College Linux Lab/\"; "
+    "sudo sed -i \"$s\" /usr/lib/linuxlive/branding.env; "
+    "for f in ~/.config/cinnamon/spices/menu@linuxlive/*.json; do sed \"$s\" $f > /tmp/menu; cat /tmp/menu > $f; done; /usr/libexec/linuxlive/welcome &"
+)
+# Unticked earlier in the tour, so this says "stays closed" at once.
+UNTICKED = "/usr/libexec/linuxlive/welcome --login && echo stays closed"
 TOUR = [
-    ("desktop", [], 0),
+    ("welcome-at-login", [], 0),
+    ("welcome-unticked", [["shift", "tab"], 1, ["spc"]], 2),
+    ("desktop", [["alt", "f4"]], 3),
     ("menu", [["meta_l"]], 4),
     ("menu-all", [["up"], ["ret"]], 3),
     ("menu-search", ["themes"], 3),
     ("settings-themes", [["ret"]], 10),
-    ("welcome", [["alt", "f4"], 2, ["meta_l"], 2, "welcome", 2, ["ret"]], 8),
     ("files", [["alt", "f4"], 2, ["meta_l"], 2, "files", 2, ["ret"]], 8),
     ("calendar", [["meta_l", "c"]], 4),
-    ("terminal", [["esc"], 1, ["ctrl", "alt", "t"], 5, RECENT_FILES, ["ret"], 4, LOCK_LIVE, ["ret"]], 3),
-    ("menu-recent", [["alt", "f4"], 2, ["meta_l"]], 4),
+    ("terminal", [["esc"], 1, ["ctrl", "alt", "t"], 5, RECENT_FILES, ["ret"], 4, LOCK_LIVE, ["ret"], 2, UNTICKED, ["ret"]], 3),
+    ("long-name", [LONG_NAME, ["ret"]], 8),
+    ("menu-recent", [["alt", "f4"], 2, ["alt", "f4"], 2, ["meta_l"]], 4),
     ("lock-clock", [["esc"], 1, ["ctrl", "alt", "l"]], 6),
     ("lock", [["shift"]], 4),
 ]

@@ -278,6 +278,18 @@ def welcome_launcher(plan: Plan) -> str:
     ]) + "\n"
 
 
+def welcome_autostart(plan: Plan) -> str:
+    """Opens it at every login; the app itself stays away once its box is unticked."""
+    return "\n".join([
+        "[Desktop Entry]",
+        "Type=Application",
+        f"Name=Welcome to {plan.spec.name}",
+        "Exec=/usr/libexec/linuxlive/welcome --login",
+        "Icon=linuxlive-welcome",
+        "OnlyShowIn=X-Cinnamon;",
+    ]) + "\n"
+
+
 def add_look(ctx: BuildContext, plan: Plan) -> None:
     if not uses_look(plan):
         return
@@ -297,4 +309,5 @@ def add_look(ctx: BuildContext, plan: Plan) -> None:
     for path, svg in look_icons.icons(accent(plan)).items():
         ctx.add_text(f"rootfs{look_icons.ICONS_DIR}/{path}", svg)
     ctx.add_text("rootfs/usr/share/applications/linuxlive-welcome.desktop", welcome_launcher(plan))
+    ctx.add_text("rootfs/etc/xdg/autostart/linuxlive-welcome.desktop", welcome_autostart(plan))
     add_static_tree(ctx, "look-linuxlive")
