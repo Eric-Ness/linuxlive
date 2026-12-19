@@ -24,8 +24,8 @@ font-name='Inter 10'
 
 [org.cinnamon.desktop.screensaver]
 use-custom-format=true
-time-format='<span foreground="#1c2430" weight="300">%H:%M</span>'
-date-format='<span foreground="#55616d" weight="400">%A %-e %B</span>'
+time-format='<span foreground="#fdfefe" weight="300">%H:%M</span>'
+date-format='<span foreground="#c9d2d7" weight="400">%A %-e %B</span>'
 font-time='Inter 80'
 font-date='Inter 18'
 font-message='Inter 13'
@@ -80,8 +80,8 @@ font-name='Inter 10'
 
 [org.cinnamon.desktop.screensaver:X-Cinnamon]
 use-custom-format=true
-time-format='<span foreground="#1c2430" weight="300">%H:%M</span>'
-date-format='<span foreground="#55616d" weight="400">%A %-e %B</span>'
+time-format='<span foreground="#fdfefe" weight="300">%H:%M</span>'
+date-format='<span foreground="#c9d2d7" weight="400">%A %-e %B</span>'
 font-time='Inter 80'
 font-date='Inter 18'
 font-message='Inter 13'

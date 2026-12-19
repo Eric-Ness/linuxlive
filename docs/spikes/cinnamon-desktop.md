@@ -142,9 +142,11 @@ side tabs of the passes above.
   and search, which stay upstream's code. If our page fails to start, the stock menu is
   what's left.
 - **The welcome window** has the distro's name on a sheet at the left and four
-  steps at the right. **The lock screen** is light: a theme may replace
-  all its rules, and its clock, written in white, takes markup from a setting.
-  Its layout is in its own code, so the password box stays in the middle.
+  steps at the right. **The lock screen** is the paper, dimmed, with a thin
+  pale clock and a white password box. The mockup's was light, but
+  cinnamon-screensaver paints 70% black over the wallpaper and places the
+  password box itself. Changing that means patching its code, which an update
+  would undo.
 - **Files** hides its menu bar until Alt and its status bar altogether, which also
   hides the free space and the zoom slider.
 - **The wallpaper** (`scripts/make_look_wallpaper.py`) and the examples' mark
@@ -299,7 +301,7 @@ on the oldest stylesheet, and any Wayland-only fix never reaches them.
 | --- | --- | --- |
 | Shell theme, finished | 1.5 to 2 weeks | Every corner of 6.4 and 6.6: alt-tab, expo, OSDs, notifications, polkit and run dialogs, desklets, vertical panels; contrast checks; a dark variant only if wanted. |
 | GTK 3, title bars and login screen | 1 week | Muffin's frames, Nemo's sidebar and path bar, slick-greeter's own CSS, the lock screen. |
-| Layout and defaults | One thin bottom panel: the menu, pinned and running apps on the left; status and clock on the right. The menu has a front page of favourites and recent files. The top-left hot corner shows all windows. Calendar format, button layout, prefer-light colour scheme, the lock screen's clock, the login screen's theme and font. |
+| Layout and defaults | 2 to 3 days | Panel, applets, hot corners, sounds, cursor, terminal colours; per-version key table. |
 | The menu applet copy | 2 to 3 days | Footer keyboard navigation, 6.6's own menu (which has a sidebar with these buttons already), translations of the footer. |
 | Welcome app | 1 week | First login on installed systems, translations, the distro's links from the spec, a11y. |
 | Workshop choice | 3 to 5 days | Catalog entry, the site's form and previews, "Build it for me". Lives in linuxlive.com. |
@@ -362,6 +364,10 @@ looks.
   `name.desktop`. Fixed on this branch (`Plan.panel_pins`), seen on Ubuntu; main
   needs it separately, and Fedora hasn't been tried. CI's dock check
   reads the settings, not the panel, so it passed all along.
+- **Debian's logo is every new user's picture.** Cinnamon pulls in Debian's
+  `desktop-base`, whose `/etc/skel/.face` it is, and the lock screen shows it
+  large, on Ubuntu too. The look removes it; Cinnamon distros on main still
+  have it.
 - **CI's checks don't see a broken panel.** A build with no menu applet at all
   passed all 97 checks. A bootcheck fact listing the applets Cinnamon actually
   loaded (from its own log or `lookingGlass`), checked against the spec's

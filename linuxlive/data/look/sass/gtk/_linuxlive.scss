@@ -191,17 +191,19 @@ decoration {
 }
 
 // ---- The lock screen. cinnamon-screensaver leaves its own rules out when a
-// theme has any for .csstage, so this is all of them.
+// theme has any for .csstage, so this is all of them. It paints 70% black over
+// the wallpaper in its own code, hence pale words here.
+$pale: $hairline_2;
 .csstage {
-  .unlockbox { color: $ink; font-size: 15pt; font-weight: 600; }
-  .clock { color: $ink; }
-  .toppanel { color: $ink_2; border: none; background-color: transparent; background-image: none; }
+  .unlockbox { color: $paper; font-size: 15pt; font-weight: 600; }
+  .clock { color: $paper; }
+  .toppanel { color: $pale; border: none; background-color: transparent; background-image: none; }
   .notificationwidget, .powerwidget {
-    font-size: 9pt; color: $ink_2; padding: 6px;
+    font-size: 9pt; color: $pale; padding: 6px;
     background-color: transparent; background-image: none;
   }
-  .auth-message { font-size: 10pt; font-weight: 400; color: $error_color; }
-  .caps-message { font-size: 10pt; font-weight: 400; color: $ink_2; }
+  .auth-message { font-size: 10pt; font-weight: 400; color: #f2b0a8; }
+  .caps-message { font-size: 10pt; font-weight: 400; color: $pale; }
   .framedimage { border: 1px solid $hairline_2; border-radius: 0; background-color: $paper; }
   .passwordentry {
     min-height: 38px;
@@ -227,13 +229,13 @@ decoration {
     padding: 8px;
     border: 1px solid transparent;
     border-radius: 0;
-    color: $ink_2;
+    color: $pale;
     background-color: transparent;
     background-image: none;
     box-shadow: none;
     image { color: inherit; }
-    &:hover, &:focus { color: $ink; background-color: $paper; border-color: $hairline_2; }
+    &:hover, &:focus { color: $paper; background-color: rgba(253, 254, 254, 0.12); border-color: transparent; }
     &:disabled, &:disabled image { color: $ink_3; }
   }
-  .volumeslider { min-height: 24px; min-width: 100px; color: $ink; background-color: transparent; }
+  .volumeslider { min-height: 24px; min-width: 100px; color: $paper; background-color: transparent; }
 }

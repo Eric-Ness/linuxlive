@@ -7058,17 +7058,17 @@ decoration:backdrop {
 }
 
 .csstage .unlockbox {
-  color: #1c2430;
+  color: #fdfefe;
   font-size: 15pt;
   font-weight: 600;
 }
 
 .csstage .clock {
-  color: #1c2430;
+  color: #fdfefe;
 }
 
 .csstage .toppanel {
-  color: #55616d;
+  color: #c9d2d7;
   border: none;
   background-color: transparent;
   background-image: none;
@@ -7076,7 +7076,7 @@ decoration:backdrop {
 
 .csstage .notificationwidget, .csstage .powerwidget {
   font-size: 9pt;
-  color: #55616d;
+  color: #c9d2d7;
   padding: 6px;
   background-color: transparent;
   background-image: none;
@@ -7085,13 +7085,13 @@ decoration:backdrop {
 .csstage .auth-message {
   font-size: 10pt;
   font-weight: 400;
-  color: #b3261e;
+  color: #f2b0a8;
 }
 
 .csstage .caps-message {
   font-size: 10pt;
   font-weight: 400;
-  color: #55616d;
+  color: #c9d2d7;
 }
 
 .csstage .framedimage {
@@ -7143,7 +7143,7 @@ decoration:backdrop {
   padding: 8px;
   border: 1px solid transparent;
   border-radius: 0;
-  color: #55616d;
+  color: #c9d2d7;
   background-color: transparent;
   background-image: none;
   box-shadow: none;
@@ -7154,9 +7154,9 @@ decoration:backdrop {
 }
 
 .csstage .transparentbutton:hover, .csstage .transparentbutton:focus {
-  color: #1c2430;
-  background-color: #fdfefe;
-  border-color: #c9d2d7;
+  color: #fdfefe;
+  background-color: rgba(253, 254, 254, 0.12);
+  border-color: transparent;
 }
 
 .csstage .transparentbutton:disabled, .csstage .transparentbutton:disabled image {
@@ -7166,7 +7166,7 @@ decoration:backdrop {
 .csstage .volumeslider {
   min-height: 24px;
   min-width: 100px;
-  color: #1c2430;
+  color: #fdfefe;
   background-color: transparent;
 }
 

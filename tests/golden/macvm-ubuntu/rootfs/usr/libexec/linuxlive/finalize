@@ -323,6 +323,10 @@ for applet, keys in changes.items():
     print(f"linuxlive-finalize: look: {applet}: {', '.join(done) or 'nothing to set'}")
 PY
 
+	# Cinnamon brings in Debian's desktop-base on Ubuntu too, and with it the
+	# Debian logo as each new user's picture, large on the lock screen.
+	rm -f /etc/skel/.face /etc/skel/.face.icon
+
 	greeter=/etc/lightdm/slick-greeter.conf
 	"$INI" "$greeter" Greeter theme-name linuxlive
 	"$INI" "$greeter" Greeter icon-theme-name linuxlive

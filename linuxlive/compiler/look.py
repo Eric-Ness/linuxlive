@@ -218,11 +218,12 @@ def cinnamon_sections(plan: Plan) -> dict[str, dict[str, str]]:
         "org.cinnamon.settings-daemon.plugins.xsettings": {"antialiasing": _gv("grayscale"), "hinting": _gv("slight")},
         # Files: one header, no menu bar until Alt is pressed, no bar at the bottom.
         "org.nemo.window-state": {"start-with-menu-bar": "false", "start-with-status-bar": "false", "sidebar-width": "190"},
-        # The lock screen writes its clock in white; markup in the format is the way round that.
+        # The lock screen's clock: thin, and pale on the wallpaper it dims. Its own
+        # markup is bold; markup in the format is the way round that.
         "org.cinnamon.desktop.screensaver": {
             "use-custom-format": "true",
-            "time-format": _gv('<span foreground="#1c2430" weight="300">%H:%M</span>'),
-            "date-format": _gv('<span foreground="#55616d" weight="400">%A %-e %B</span>'),
+            "time-format": _gv('<span foreground="#fdfefe" weight="300">%H:%M</span>'),
+            "date-format": _gv('<span foreground="#c9d2d7" weight="400">%A %-e %B</span>'),
             "font-time": _gv(f"{FONT} 80"),
             "font-date": _gv(f"{FONT} 18"),
             "font-message": _gv(f"{FONT} 13"),
