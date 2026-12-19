@@ -62,6 +62,9 @@ def run(*command: str) -> None:
         subprocess.Popen(command)
 
 
+NAME_CHARS = 12  # of the name, in its full size, across the pane
+
+
 def label(text: str, *classes: str, **properties) -> Gtk.Label:
     widget = Gtk.Label(label=text, xalign=0, **properties)
     for name in classes:
@@ -144,7 +147,12 @@ class Welcome(Gtk.Window):
             words.pack_start(image, False, False, 0)
         words.pack_end(label(f"Built on {b.get('LL_BASE_LABEL', 'Linux')}", "ll-quiet"), False, False, 0)
         words.pack_end(label(f"Version {b.get('LL_VERSION', '')}", "ll-quiet"), False, False, 0)
-        title = label(name, "ll-name", wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, max_width_chars=12, margin_bottom=10)
+        # A word too long for the pane is set smaller, not broken in two.
+        longest = max(map(len, name.split()), default=0)
+        attributes = Pango.AttrList()
+        attributes.insert(Pango.attr_scale_new(min(1, NAME_CHARS / max(longest, 1))))
+        attributes.insert(Pango.attr_insert_hyphens_new(False))
+        title = label(name, "ll-name", attributes=attributes, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, max_width_chars=NAME_CHARS, margin_bottom=10)
         words.pack_end(title, False, False, 0)
         overlay.add_overlay(words)
         return overlay

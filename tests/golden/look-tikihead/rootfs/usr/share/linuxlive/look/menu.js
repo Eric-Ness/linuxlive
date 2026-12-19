@@ -399,7 +399,6 @@ function _linuxliveFooter(applet) {
     let section = new PopupMenu.PopupMenuSection();
     applet.menu.addMenuItem(section);
     section.addActor(footer, { expand: true, span: -1 });
-    applet._linuxliveFooter = footer;
 }
 
 // The banner menu's head: the distro's mark and name over its own wallpaper.
@@ -434,15 +433,12 @@ function _linuxliveFullHeight(applet) {
         for (let panel of Main.panelManager.getPanelsInMonitor(monitor.index))
             if (panel.panelPosition <= 1) // top, bottom
                 height -= panel.actor.height;
-        // What the popup has besides the page: the footer, and its own edges.
-        height -= applet._linuxliveFooter.get_preferred_height(-1)[1];
-        for (let actor of new Set([this.actor, this.box])) {
-            let node = actor.get_theme_node();
-            for (let side of [St.Side.TOP, St.Side.BOTTOM])
-                height -= node.get_padding(side) + node.get_border_width(side) + node.get_margin(side);
-        }
-        applet._setMenuSize(applet.popup_width, height / global.ui_scale);
+        let node = this.actor.get_theme_node();
+        height -= node.get_margin(St.Side.TOP) + node.get_margin(St.Side.BOTTOM);
         open.call(this, animate);
+        // Open, it has its styles: give the page what the popup is short of.
+        let page = applet.main_container;
+        page.natural_height = page.get_preferred_height(-1)[1] + height - this.actor.get_preferred_height(-1)[1];
     };
 }
 

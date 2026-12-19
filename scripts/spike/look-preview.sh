@@ -7,7 +7,7 @@ style=$1
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends cinnamon nemo gnome-terminal gnome-calculator file-roller gnome-disk-utility gnome-software \
-	slick-greeter lightdm xvfb xdotool imagemagick x11-utils dbus-x11 fontconfig libgl1-mesa-dri python3-jsonschema python3-yaml adwaita-icon-theme gnome-icon-theme \
+	slick-greeter lightdm tigervnc-standalone-server xdotool imagemagick x11-utils dbus-x11 fontconfig libgl1-mesa-dri python3-jsonschema python3-yaml adwaita-icon-theme gnome-icon-theme \
 	papirus-icon-theme fonts-inter fonts-lato fonts-ibm-plex fonts-comfortaa fonts-jetbrains-mono libglib2.0-bin sudo >/dev/null 2>/tmp/apt.log || { tail -20 /tmp/apt.log; exit 1; }
 
 cp -r /src /work && cd /work
@@ -47,6 +47,7 @@ settings=$(find /usr/lib /usr/libexec -name csd-xsettings | head -1)
 [ -z "$settings" ] || "$settings" >/out/xsettings.log 2>&1 &
 background=$(find /usr/lib /usr/libexec -name csd-background | head -1)
 [ -z "$background" ] || "$background" >/out/background.log 2>&1 &
+gsettings list-recursively org.cinnamon.desktop.background >>/out/background-settings.txt
 cinnamon --replace >/out/cinnamon.log 2>&1 &
 shot() { import -window root "/out/$1.png" || true; }
 js() { gdbus call --session --dest org.Cinnamon --object-path /org/Cinnamon --method org.Cinnamon.Eval "$1" || true; }
@@ -56,6 +57,7 @@ sleep 3; shot 1-desktop
 menu='const menu = imports.ui.appletManager.getRunningInstancesForUuid("menu@linuxlive")[0];'
 js "$menu menu.menu.open(false);"
 sleep 3; shot 2-menu
+js "$menu let m = menu.menu.actor, c = menu.main_container, n = m.get_theme_node(), M = imports.ui.main.layoutManager.findMonitorForActor(menu.actor); 'sizes ' + JSON.stringify([M.height, c.natural_height, c.get_preferred_height(-1), c.height, m.get_preferred_height(-1), m.height, n.get_margin(0), n.get_margin(2), n.get_padding(2), menu.popup_height, menu._size_dirty, m.style])"
 echo "menu:"; js "$menu let a = menu.menu.actor; JSON.stringify([a.x, a.y, a.width, a.height, a.opacity, a.visible, a.style_class, menu._applet_icon && menu._applet_icon.get_icon_size()])"
 js "$menu menu._linuxliveHome.showList()"; sleep 2; shot 3-menu-all
 js "$menu menu.menu.close(false)"
@@ -68,6 +70,6 @@ pkill -f gnome-calculator; pkill -f gnome-terminal-server; python3 /usr/libexec/
 cp ~/.cinnamon/glass.log ~/.local/state/cinnamon/glass.log /out/ 2>/dev/null || true
 SESSION
 chmod 777 /out
-timeout 240 sudo -u live -H sh -c 'mkdir -p ~/.config; cp -r /etc/skel/. ~/; xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX +extension RANDR" dbus-run-session bash /tmp/session.sh' || true
+timeout 240 sudo -u live -H sh -c 'mkdir -p ~/.config; cp -r /etc/skel/. ~/; Xvnc :9 -geometry 1280x800 -depth 24 -SecurityTypes None >/out/screen.log 2>&1 & sleep 2; DISPLAY=:9 dbus-run-session bash /tmp/session.sh' || true
 grep -iE "linuxlive|error|warning|critical" /out/cinnamon.log | sort | uniq -c | sort -rn | head -40
 ls -la /out

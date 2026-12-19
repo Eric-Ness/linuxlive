@@ -82,7 +82,7 @@ LAYOUTS = {
     "side": Layout("left", 60, 28, LOGO, 38, name=False, app_names=False, clock="%H:%M%n%e %b", corner=3),
 }
 # The menu's width, and the height of its page (a rail's is the screen's).
-MENU_SIZES = {"tiles": (440, 390), "banner": (600, 330), "list": (400, 440), "rail": (340, 600)}
+MENU_SIZES = {"tiles": (440, 390), "banner": (644, 330), "list": (400, 440), "rail": (340, 600)}
 
 
 # Templates -------------------------------------------------------------
