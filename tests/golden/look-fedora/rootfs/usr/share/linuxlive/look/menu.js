@@ -433,12 +433,16 @@ function _linuxliveFullHeight(applet) {
         for (let panel of Main.panelManager.getPanelsInMonitor(monitor.index))
             if (panel.panelPosition <= 1) // top, bottom
                 height -= panel.actor.height;
-        let node = this.actor.get_theme_node();
-        height -= node.get_margin(St.Side.TOP) + node.get_margin(St.Side.BOTTOM);
         open.call(this, animate);
-        // Open, it has its styles: give the page what the popup is short of.
+        // Open, it has its styles: give the page what the popup (its margins
+        // too) is short of; and again once it is drawn, when all of them apply.
         let page = applet.main_container;
-        page.natural_height = page.get_preferred_height(-1)[1] + height - this.actor.get_preferred_height(-1)[1];
+        let fit = () => {
+            page.natural_height = page.get_preferred_height(-1)[1] + height - this.actor.get_preferred_height(-1)[1];
+            return false;
+        };
+        fit();
+        Mainloop.idle_add(fit);
     };
 }
 

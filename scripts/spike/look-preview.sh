@@ -7,7 +7,7 @@ style=$1
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends cinnamon nemo gnome-terminal gnome-calculator file-roller gnome-disk-utility gnome-software \
-	slick-greeter lightdm tigervnc-standalone-server xdotool imagemagick x11-utils dbus-x11 fontconfig libgl1-mesa-dri python3-jsonschema python3-yaml adwaita-icon-theme gnome-icon-theme \
+	slick-greeter lightdm tigervnc-standalone-server xdotool imagemagick x11-utils feh dbus-x11 fontconfig libgl1-mesa-dri python3-jsonschema python3-yaml adwaita-icon-theme gnome-icon-theme \
 	papirus-icon-theme fonts-inter fonts-lato fonts-ibm-plex fonts-comfortaa fonts-jetbrains-mono libglib2.0-bin sudo >/dev/null 2>/tmp/apt.log || { tail -20 /tmp/apt.log; exit 1; }
 
 cp -r /src /work && cd /work
@@ -45,13 +45,11 @@ GLib.timeout_add(900, Gtk.main_quit); Gtk.main()
 PY
 settings=$(find /usr/lib /usr/libexec -name csd-xsettings | head -1)
 [ -z "$settings" ] || "$settings" >/out/xsettings.log 2>&1 &
-background=$(find /usr/lib /usr/libexec -name csd-background | head -1)
-[ -z "$background" ] || "$background" >/out/background.log 2>&1 &
-gsettings list-recursively org.cinnamon.desktop.background >>/out/background-settings.txt
 cinnamon --replace >/out/cinnamon.log 2>&1 &
 shot() { import -window root "/out/$1.png" || true; }
 js() { gdbus call --session --dest org.Cinnamon --object-path /org/Cinnamon --method org.Cinnamon.Eval "$1" || true; }
 sleep 14
+feh --no-fehbg --bg-fill /usr/share/backgrounds/linuxlive/wallpaper.png
 nemo-desktop >/dev/null 2>&1 &
 sleep 3; shot 1-desktop
 menu='const menu = imports.ui.appletManager.getRunningInstancesForUuid("menu@linuxlive")[0];'
