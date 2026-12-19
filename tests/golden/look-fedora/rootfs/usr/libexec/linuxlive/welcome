@@ -108,6 +108,9 @@ class Welcome(Gtk.Window):
         right.pack_start(self.steps(), True, True, 0)
         right.pack_end(self.foot(), False, False, 0)
         body.set_size_request(WIDTH, HEIGHT)
+        # Once it is in the window: set sooner, Tab starts from the wrong place.
+        self.set_default(self.go)
+        self.go.grab_focus()
 
     def sheet(self, offset: int) -> Gtk.DrawingArea:
         """The sheet, or the part of it that starts `offset` down."""
@@ -198,8 +201,7 @@ class Welcome(Gtk.Window):
         go.connect("clicked", lambda _b: self.close())
         foot.pack_end(go, False, False, 0)
         go.set_can_default(True)
-        self.set_default(go)
-        self.set_focus(go)
+        self.go = go
         return foot
 
     def on_again(self, button: Gtk.CheckButton) -> None:
