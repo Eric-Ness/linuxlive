@@ -41,6 +41,11 @@ Known, and fine under an "experimental" label:
 - The menu's footer buttons cannot be reached with the keyboard.
 - The menu, footer and welcome window are in English only.
 - No dark windows; the bar can be dark.
+- Cinnamon sometimes crashes soon after login where graphics run in software, as in most
+  virtual machines. It is older than the look (about one boot in eight on Ubuntu in October,
+  #4) and any build can fail on it. In this branch's 34 full runs it was seen once, on Debian.
+  `COGL_DEBUG=disable-atlas` might avoid it, but is unproven: 331 starts in a container without
+  it never crashed either, so the next test has to boot real virtual machines.
 - Real computers: everything so far ran in virtual machines.
 - Debian's archive has no IBM Plex: three styles use the nearest font there.
 
