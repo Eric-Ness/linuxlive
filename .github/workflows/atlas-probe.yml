@@ -1,0 +1,28 @@
+name: atlas-probe
+on:
+  push:
+    branches: [probe/cogl-atlas]
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: ${{ matrix.base }} ${{ matrix.arm }} ${{ matrix.n }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        base: [ubuntu, debian]
+        arm: [control, disable-atlas]
+        n: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start Cinnamon over and over
+        run: |
+          case ${{ matrix.base }} in
+          ubuntu) image=public.ecr.aws/docker/library/ubuntu:26.04 ;;
+          debian) image=public.ecr.aws/docker/library/debian:13 ;;
+          esac
+          sudo podman run --rm --privileged --shm-size=1g -v "$PWD:/src:ro,z" "$image" \
+            /bin/bash /src/scripts/atlas-probe.sh ${{ matrix.base }} sheet ${{ matrix.arm }}
+          sudo dmesg | grep -i segfault | tail -20 || true
