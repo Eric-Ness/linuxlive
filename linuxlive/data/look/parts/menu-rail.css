@@ -1,0 +1,37 @@
+/* Menu: as tall as the screen, in the bar's own colours, a line of what each app is for. */
+.menu-ll-popup {
+  padding: 0 0 8px 0;
+  margin: 0;
+  border-radius: 0;
+  border: none;
+  color: @panel_ink@;
+  background-color: @panel|mix:panel_wash:60@;
+}
+.menu-ll-name { font-family: "@title_font@"; font-size: 15pt; font-weight: @title_weight@; padding: 24px 24px 12px 24px; color: @panel_ink@; }
+.menu-search-box { padding: 4px 20px 12px 20px; border-bottom-width: 0; }
+.menu-ll-popup #menu-search-entry, .menu-ll-popup #menu-search-entry:hover, .menu-ll-popup #menu-search-entry:focus {
+  padding: 9px 14px;
+  border-radius: @rs@px;
+  color: @panel_ink@;
+  caret-color: @panel_ink@;
+  background-color: @panel_line@;
+}
+.menu-ll-popup #menu-search-entry .menu-search-entry-icon, .menu-ll-popup #menu-search-entry .hint-text { color: @panel_ink_2@; }
+.menu-ll-home { padding: 4px 12px 0 12px; }
+.menu-ll-tile { width: auto; padding: 9px 14px; color: @panel_ink@; }
+.menu-ll-tile:hover, .menu-ll-tile:selected, .menu-ll-file:hover, .menu-ll-file:selected,
+.menu-ll-link:hover, .menu-ll-link:selected, .menu-ll-footer-button:hover, .menu-ll-footer-button:focus { background-color: @panel_line@; color: @panel_ink@; }
+.menu-ll-tile-box { spacing: 16px; }
+.menu-ll-tile-label { font-size: 9.5pt; font-weight: bold; max-width: 240px; }
+.menu-ll-kind { color: @panel_ink_2@; font-size: 8.5pt; max-width: 240px; }
+.menu-ll-heading, .menu-ll-link, .menu-ll-file-place, .menu-ll-file-icon, .menu-ll-empty,
+.menu-ll-footer-label, .menu-ll-footer-button { color: @panel_ink_2@; }
+.menu-ll-file { padding: 7px 14px; color: @panel_ink@; }
+.menu-ll-bar { padding: 14px 2px 4px 14px; }
+.menu-ll-popup .menu-ll-footer { border-color: @panel_line@; }
+.menu-ll-popup .menu-categories-box { border-color: @panel_line@; }
+.menu-ll-popup .menu-category-button, .menu-ll-popup .menu-application-button, .menu-ll-popup .menu-category-button-greyed { color: @panel_ink@; }
+.menu-ll-popup .menu-category-button:hover { background-color: @panel_line@; }
+.menu-ll-popup .menu-category-button-selected, .menu-ll-popup .menu-application-button-selected { color: @panel_ink@; background-color: @panel_line@; }
+/* 6.6 can say what each app is for, when its setting is on. */
+.menu-ll-popup .appmenu-application-button-description { color: @panel_ink_2@; }

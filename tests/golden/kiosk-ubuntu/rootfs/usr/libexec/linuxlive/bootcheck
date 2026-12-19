@@ -753,6 +753,20 @@ while [ "$(date +%s)" -lt "$deadline" ]; do
 		wizards=$(pgrep -u "$user" -a -f 'initial-setup|desktop-provision|ubuntu-welcome|plasma-welcome|plasma-setup' 2>/dev/null |
 			awk '{print $2}' | xargs -r -n 1 basename | sort -u | tr '\n' ' ' | sed 's/ $//')
 		fact first_login_wizard "${wizards:-none}"
+		# The linuxlive look's own welcome window, which opens at login.
+		if [ -e /etc/xdg/autostart/linuxlive-welcome.desktop ]; then
+			if pgrep -u "$user" -f 'linuxlive/welcome --login' >/dev/null 2>&1; then fact welcome_window open; else fact welcome_window closed; fi
+		fi
+		# Its theme, panel applets and menu, asked of the running Cinnamon: Eval
+		# answers (true, '"whole"'), or names what is missing.
+		if [ -e /usr/share/linuxlive/look/check.js ]; then
+			uid=$(id -u "$user")
+			look=$(runuser -u "$user" -- env DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" timeout 20 \
+				gdbus call --session --dest org.Cinnamon --object-path /org/Cinnamon --method org.Cinnamon.Eval \
+				"$(cat /usr/share/linuxlive/look/check.js)" 2>&1 | tr '\n' ' ')
+			case $look in *'"whole"'*) look=whole ;; esac
+			fact look "${look:-no answer}"
+		fi
 		# The distro's first-login scripts, which the session started at login.
 		if [ -d /usr/lib/linuxlive/first-login.d ]; then
 			home=$(getent passwd "$user" | cut -d: -f6)

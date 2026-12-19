@@ -1,0 +1,23 @@
+# Example spec (spike, docs/spikes/cinnamon-desktop.md): Number Stations in the
+# linuxlive look's printout style, Ubuntu 26.04 with Cinnamon. Built by hand:
+# spike.yml with only: look-numberstations. Not the distro itself, which is its own
+# repository (Eric-Ness/number-stations-linux) and uses GNOME.
+schema_version: 1
+name: Number Stations
+id: numbers-look
+version: "0.3"
+base: ubuntu
+desktop: cinnamon
+apps:
+  - firefox
+  - vlc
+branding:
+  wallpaper: assets/numberstations/wallpaper.png
+  logo: assets/numberstations/logo.png
+  look: linuxlive
+  style:
+    start: printout
+settings:
+  dock:
+    - firefox
+    - vlc

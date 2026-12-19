@@ -1,0 +1,24 @@
+/* Layout: a thin bar along the top, the name filled in the accent and the open apps as tabs. */
+.panel-top {
+  border-color: @panel_line@;
+  border-bottom-width: 1px;
+  box-shadow: none;
+}
+.applet-box.menu-ll-button { padding: 0 14px; border-radius: 0; background-color: @accent_bg@; }
+.applet-box.menu-ll-button:hover, .applet-box.menu-ll-button:checked { background-color: @accent_bg|darken:6@; }
+.applet-box.menu-ll-button .applet-label { color: @on_accent@; }
+.grouped-window-list-item-box {
+  border-radius: 0;
+  border-color: @panel_line@;
+  border-right-width: 1px;
+  padding: 0 12px;
+}
+.grouped-window-list-item-box:focus, .grouped-window-list-item-box.top:focus {
+  border-width: 0;
+  border-color: @panel_line@;
+  border-right-width: 1px;
+  border-bottom-width: 0;
+  padding-top: 0;
+  background-color: @panel_wash@;
+}
+.panelRight .applet-box:last-child { border-left-width: 0; }

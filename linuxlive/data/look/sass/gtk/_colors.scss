@@ -1,0 +1,75 @@
+// linuxlive look, GTK 3: values for Adwaita's own colour variables. Appended to
+// Adwaita's _colors.scss by scripts/make_gtk_theme.py, with everything Adwaita
+// derives from them recomputed after. The $ll_ ones are stand-ins, as in ../_colors.scss.
+
+// Paper and ink.
+$paper: $ll_paper;
+$paper_2: $ll_paper_2;   // sidebars, footers: a second sheet
+$wash: $ll_wash;      // hover, selection
+$hairline: $ll_hairline;
+$hairline_2: $ll_hairline_2; // round a control
+$ink: $ll_ink;
+$ink_2: $ll_ink_2;
+$ink_3: $ll_ink_3;
+
+$base_color: $paper;
+$text_color: $ink;
+$caret_color: $ink;
+$bg_color: $paper;
+$fg_color: $ink;
+
+$selected_fg_color: $ll_on_accent;
+$selected_bg_color: $ll_accent_bg;
+$selected_borders_color: $ll_accent_bg;
+$borders_color: $hairline;
+$alt_borders_color: $hairline_2;
+$borders_edge: transparentize(white, 1);
+$link_color: $ll_accent;
+$link_visited_color: $ll_accent;
+$top_hilight: $borders_edge;
+$dark_fill: $wash;
+$headerbar_color: $ll_title;
+$menu_color: $paper;
+$popover_bg_color: $paper;
+$popover_hover_color: $wash;
+
+$scrollbar_bg_color: $paper;
+$scrollbar_slider_color: $hairline_2;
+$scrollbar_slider_hover_color: $ink_3;
+$scrollbar_slider_active_color: $ink_2;
+
+$warning_color: #b7791f;
+$error_color: #b3261e;
+$success_color: #2f855a;
+$destructive_color: #b3261e;
+
+$sidebar_bg_color: $paper_2;
+$base_hover_color: transparentize($ink, 0.96);
+$shadow_color: transparentize($ink, 0.9);
+
+$insensitive_fg_color: $ink_3;
+$insensitive_bg_color: $paper_2;
+$insensitive_borders_color: $hairline;
+
+// A window in the background stays readable; only its title fades.
+$backdrop_base_color: $base_color;
+$backdrop_text_color: $text_color;
+$backdrop_bg_color: $bg_color;
+$backdrop_fg_color: $ink_2;
+$backdrop_insensitive_color: $insensitive_fg_color;
+$backdrop_selected_fg_color: $selected_fg_color;
+$backdrop_borders_color: $borders_color;
+$backdrop_dark_fill: $dark_fill;
+$backdrop_sidebar_bg_color: $sidebar_bg_color;
+$backdrop_scrollbar_bg_color: $scrollbar_bg_color;
+$backdrop_scrollbar_slider_color: $scrollbar_slider_color;
+$backdrop_menu_color: $menu_color;
+
+// The one main button: not the accent, which only ever marks where you are or what is on.
+$suggested_bg_color: $ll_go;
+$suggested_border_color: $ll_go;
+$progress_bg_color: $selected_bg_color;
+$progress_border_color: $selected_bg_color;
+$checkradio_bg_color: $selected_bg_color;
+$checkradio_fg_color: $selected_fg_color;
+$checkradio_borders_color: $selected_bg_color;

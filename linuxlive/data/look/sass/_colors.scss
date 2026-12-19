@@ -1,0 +1,52 @@
+// linuxlive look: the palette, in place of Cinnamon's own _colors.scss.
+//
+// scripts/make_cinnamon_theme.py compiles Cinnamon's stylesheet with this
+// file. Every $ll_ variable is a stand-in it defines (one per token of
+// linuxlive/compiler/look_style.py): it finds each colour drawn from them and
+// turns it into a placeholder, which the compiler fills from the spec.
+
+// global colors
+$bg_color: $ll_paper_2;
+$base_color: $ll_paper;
+$fg_color: $ll_ink;
+
+$panel_bg: $ll_panel;
+
+// colored elements
+$error_color: #c0392b;
+$error_bg_color: #c01c28;
+
+$success_color: #1f8a4c;
+$success_bg_color: #26a269;
+
+$destructive_bg_color: #c01c28;
+$destructive_color: #b3261e;
+
+$warning_color: #8a5a00;
+$warning_bg_color: #f5c211;
+
+// the accent as a fill, as text on light backgrounds, and the text drawn on an accent fill
+$accent_bg_color: $ll_accent_bg;
+$accent_color: $ll_accent;
+$on_accent_color: $ll_on_accent;
+
+$large_icon_color: transparentize($fg_color, 0.45);
+$light_text_color: $ll_ink_2;
+
+// used for button, entries and highlighted items
+$light_bg_color: $ll_wash;
+$light_base_color: $ll_wash;
+$lighter_bg_color: $ll_wash;
+$lightest_bg_color: $ll_hairline_2;
+
+// link colors
+$link_color: $accent_color;
+
+// borders
+$borders_color: $ll_hairline;
+
+// shadows
+$shadow_color: transparentize($ll_ink, 0.88);
+
+// insensitive state
+$insensitive_fg_color: $ll_ink_3;

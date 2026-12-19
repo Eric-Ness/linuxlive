@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome to Tiki Head Linux
+Exec=/usr/libexec/linuxlive/welcome --login
+Icon=linuxlive-welcome
+OnlyShowIn=X-Cinnamon;

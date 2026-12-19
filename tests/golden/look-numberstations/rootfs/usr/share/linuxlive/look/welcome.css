@@ -1,0 +1,17 @@
+/* The welcome window (/usr/libexec/linuxlive/welcome). */
+.ll-welcome .titlebar, .ll-welcome headerbar, .ll-welcome headerbar:backdrop {
+  background: #f8fbfd; border: none; box-shadow: none; min-height: 44px; padding: 0;
+}
+.ll-welcome headerbar { padding: 0 8px; }
+.ll-welcome headerbar button.titlebutton { color: #546671; }
+.ll-welcome headerbar button.titlebutton:hover { color: #1d3442; background-color: #e4e9ec; }
+.ll-name { font-family: "IBM Plex Mono"; font-size: 25pt; font-weight: 600; color: #1d3442; }
+.ll-ask { font-family: "IBM Plex Mono"; font-size: 14pt; font-weight: 600; }
+.ll-quiet { color: #546671; }
+.ll-steps, .ll-steps row { background: none; }
+.ll-steps row { padding: 12px 2px; border-top: 1px solid #dee3e7; }
+.ll-steps row:hover { background-color: #eff3f6; }
+.ll-step { font-weight: 600; }
+.ll-arrow { color: #7f8e97; }
+.ll-steps row:hover .ll-arrow { color: #1d3442; }
+.ll-foot { border-top: 1px solid #dee3e7; padding: 14px 32px; }

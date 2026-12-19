@@ -1,0 +1,65 @@
+{
+  "menu": "tiles",
+  "greeting": "Where to today?",
+  "tile_icon": 40,
+  "colours": {
+    "paper": "#fffdf6",
+    "paper_2": "#f6f5ed",
+    "wash": "#ebebe3",
+    "hairline": "#e5e5dc",
+    "hairline_2": "#cfd1c7",
+    "ink": "#24331f",
+    "ink_2": "#5b6655",
+    "ink_3": "#868e80",
+    "go": "#2f7d32",
+    "on_go": "#fffdf6",
+    "sel": "#2f7d32",
+    "sel_ink": "#fffdf6",
+    "panel": "#fffdf6",
+    "panel_ink": "#24331f",
+    "panel_ink_2": "#5b6655",
+    "panel_wash": "#ebebe3",
+    "panel_line": "#e5e5dc",
+    "panel_mark": "#d9452b",
+    "title": "#2f7d32",
+    "title_ink": "#fffdf6",
+    "title_ink_2": "#fffdf6",
+    "title_ink_3": "#b6d0b1",
+    "title_wash": "#428944",
+    "title_line": "#488c4a",
+    "main": "#2f7d32",
+    "on_main": "#fffdf6",
+    "main_mark": "#ea9786",
+    "deep": "#1f5120",
+    "on_deep": "#fffdf6",
+    "accent_bg": "#d9452b",
+    "accent": "#cb442a",
+    "on_accent": "#ffffff"
+  },
+  "applets": {
+    "menu@linuxlive": {
+      "favbox-show": false,
+      "show-places": false,
+      "show-category-icons": false,
+      "application-icon-size": 20,
+      "popup-width": 440,
+      "popup-height": 420,
+      "show-sidebar": false,
+      "system-position": "sidebar",
+      "show-avatar": false,
+      "show-description": false,
+      "search-position": "top",
+      "menu-custom": true,
+      "menu-label": "Lawn Darts Linux",
+      "menu-icon": "/usr/share/pixmaps/linuxlive-logo.png",
+      "menu-icon-size": 36
+    },
+    "calendar@cinnamon.org": {
+      "use-custom-format": true,
+      "custom-format": "%H:%M"
+    },
+    "grouped-window-list@cinnamon.org": {
+      "title-display": 1
+    }
+  }
+}

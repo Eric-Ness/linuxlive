@@ -1,0 +1,35 @@
+/* Layout: three pieces over the wallpaper: the menu, the apps, the status and time. */
+.panel-bottom, .panel-top {
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+}
+.panelLeft, .panelCenter, .panelRight {
+  margin: 4px 14px 12px 14px;
+  padding: 0 6px;
+  border-radius: @r@px;
+  background-color: @panel@;
+  box-shadow: 0 4px 14px rgba(@ink|rgb@, 0.28);
+}
+.panelCenter { margin: 4px 0 12px 0; }
+.applet-box.menu-ll-button { padding: 0 14px 0 6px; border-radius: @r@px; spacing: 8px; }
+.applet-box, .grouped-window-list-item-box { border-radius: @rs@px; }
+/* Cinnamon makes each app as tall as the panel, taller than the piece it is in:
+   the padding brings its icon back to the middle (the pieces' 4px and 12px
+   margins), and the app in use is marked round its icon, not over that height. */
+.grouped-window-list-item-box { padding: 0 10px 16px 10px; margin: 0 2px; }
+.grouped-window-list-item-box:hover { background-color: transparent; }
+.grouped-window-list-item-box:focus, .grouped-window-list-item-box.bottom:focus {
+  border-width: 0;
+  border-bottom-width: 0;
+  padding-top: 0;
+  background-color: transparent;
+}
+.grouped-window-list-item-box:hover #appMenuIcon,
+.grouped-window-list-item-box:focus #appMenuIcon {
+  border-radius: @rs@px;
+  background-color: @panel_wash@;
+  box-shadow: 0 0 0 5px @panel_wash@;
+}
+.panelRight .applet-box:last-child { border-left-width: 0; font-weight: bold; padding: 0 12px; }
+.popup-menu-content { margin: 0 14px; }

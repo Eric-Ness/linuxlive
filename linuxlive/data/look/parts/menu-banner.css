@@ -1,0 +1,19 @@
+/* Menu: the distro's name over its own wallpaper; files and places beside the apps. */
+.menu-ll-popup { padding-top: 0; }
+.menu-ll-banner { height: 104px; border-radius: @r@px @r@px 0 0; border-color: @accent_bg@; border-bottom-width: 1px; background-color: @deep@; }
+.menu-ll-banner-scrim {
+  padding: 0 24px;
+  spacing: 18px;
+  border-radius: @r@px @r@px 0 0;
+  background-gradient-direction: horizontal;
+  background-gradient-start: rgba(@deep|rgb@, 0.95);
+  background-gradient-end: rgba(@deep|rgb@, 0.25);
+}
+.menu-ll-banner-name { font-family: "@title_font@"; font-size: 20pt; font-weight: @title_weight@; color: @on_deep@; }
+.menu-ll-banner-ask { color: @on_deep@; }
+.menu-ll-home { padding: 0 0 0 12px; }
+.menu-ll-grid { padding-top: 8px; }
+.menu-search-box { padding: 10px 22px 12px 24px; }
+.menu-ll-side { width: 188px; padding: 8px 8px 10px 10px; margin: 0 0 0 8px; background-color: @paper_2@; border-color: @hairline@; border-left-width: 1px; }
+.menu-ll-side .menu-ll-heading { padding: 10px 10px 4px 10px; }
+.menu-ll-popup .menu-ll-footer { padding-top: 8px; }

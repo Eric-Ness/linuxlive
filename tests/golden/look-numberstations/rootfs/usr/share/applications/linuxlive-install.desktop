@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install Number Stations
+Comment=Erase a disk and install Number Stations on this computer
+Exec=/usr/libexec/linuxlive/installer
+Icon=linuxlive-logo
+Terminal=false
+Categories=System;

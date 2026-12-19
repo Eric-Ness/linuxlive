@@ -1,0 +1,23 @@
+# Example spec (spike, docs/spikes/cinnamon-desktop.md): OpenSourceIntel Linux in the
+# linuxlive look's console style, Ubuntu 26.04 with Cinnamon. Built by hand:
+# spike.yml with only: look-opensourceintel. Not the distro itself, which is its own
+# repository (Eric-Ness/opensourceintel-linux) and uses GNOME.
+schema_version: 1
+name: OpenSourceIntel Linux
+id: osint-look
+version: "0.4"
+base: ubuntu
+desktop: cinnamon
+apps:
+  - firefox
+  - vlc
+branding:
+  wallpaper: assets/opensourceintel/wallpaper.png
+  logo: assets/opensourceintel/logo.png
+  look: linuxlive
+  style:
+    start: console
+settings:
+  dock:
+    - firefox
+    - vlc

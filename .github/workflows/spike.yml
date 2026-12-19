@@ -44,13 +44,17 @@ on:
         description: Build just this example (for debugging one; leave empty for all four)
         type: string
         default: ""
+      tour:
+        description: After the checks, boot again and screenshot the menu, settings and apps (Cinnamon)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 # A push cancels an older push's run, never a hand-run or monthly publish.
 concurrency:
-  group: spike-${{ github.ref }}-${{ github.event_name }}
+  group: spike-${{ github.ref }}-${{ github.event_name }}-${{ inputs.only }}
   cancel-in-progress: ${{ github.event_name == 'push' }}
 
 defaults:
@@ -128,6 +132,7 @@ jobs:
       # GNOME, KDE and kiosk examples install from the stick in some, the registry in others.
       publish-image: ${{ inputs.from_stick != true && !contains(fromJSON('["settings-fedora", "kiosk-fedora"]'), matrix.example) }}
       iso-retention-days: 1
+      tour: ${{ inputs.tour == true }}
       # Build with the pipeline at this commit, not the release build.yml defaults to.
       linuxlive-repository: ${{ github.repository }}
       linuxlive-ref: ${{ github.sha }}

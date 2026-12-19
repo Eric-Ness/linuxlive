@@ -1,0 +1,17 @@
+/* The welcome window (/usr/libexec/linuxlive/welcome). */
+.ll-welcome .titlebar, .ll-welcome headerbar, .ll-welcome headerbar:backdrop {
+  background: #fffdf6; border: none; box-shadow: none; min-height: 44px; padding: 0;
+}
+.ll-welcome headerbar { padding: 0 8px; }
+.ll-welcome headerbar button.titlebutton { color: #5b6655; }
+.ll-welcome headerbar button.titlebutton:hover { color: #24331f; background-color: #ebebe3; }
+.ll-name { font-family: "Comfortaa"; font-size: 25pt; font-weight: 700; color: #24331f; }
+.ll-ask { font-family: "Comfortaa"; font-size: 14pt; font-weight: 700; }
+.ll-quiet { color: #5b6655; }
+.ll-steps, .ll-steps row { background: none; }
+.ll-steps row { padding: 12px 2px; border-top: 1px solid #e5e5dc; }
+.ll-steps row:hover { background-color: #f6f5ed; }
+.ll-step { font-weight: 600; }
+.ll-arrow { color: #868e80; }
+.ll-steps row:hover .ll-arrow { color: #24331f; }
+.ll-foot { border-top: 1px solid #e5e5dc; padding: 14px 32px; }

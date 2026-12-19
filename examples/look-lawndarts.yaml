@@ -1,0 +1,27 @@
+# Example spec (spike, docs/spikes/cinnamon-desktop.md): Lawn Darts Linux in the
+# linuxlive look's playful style, its bar in three floating pieces. Ubuntu 26.04
+# with Cinnamon. Built by hand: spike.yml with only: look-lawndarts.
+schema_version: 1
+name: Lawn Darts Linux
+id: lawndarts-playful
+version: "0.1"
+base: ubuntu
+desktop: cinnamon
+apps:
+  - firefox
+  - vlc
+branding:
+  wallpaper: assets/lawndarts/wallpaper.png
+  logo: assets/lawndarts/logo.png
+  accent_color: "#d9452b" # dart red
+  look: linuxlive
+  style:
+    start: playful
+    colors:
+      paper: "#fffdf6"
+      ink: "#24331f"
+      main: "#2f7d32" # the lawn
+settings:
+  dock:
+    - firefox
+    - vlc

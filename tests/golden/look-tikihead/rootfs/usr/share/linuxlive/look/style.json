@@ -1,0 +1,69 @@
+{
+  "menu": "banner",
+  "greeting": "Where to today?",
+  "tile_icon": 40,
+  "colours": {
+    "paper": "#f7f1e3",
+    "paper_2": "#eee9dc",
+    "wash": "#e2e0d4",
+    "hairline": "#dcdacf",
+    "hairline_2": "#c5c7be",
+    "ink": "#12303d",
+    "ink_2": "#4b6066",
+    "ink_3": "#798788",
+    "go": "#12485a",
+    "on_go": "#f7f1e3",
+    "sel": "#12485a",
+    "sel_ink": "#f7f1e3",
+    "panel": "#0c2b3a",
+    "panel_ink": "#f7f1e3",
+    "panel_ink_2": "#bcc0b9",
+    "panel_wash": "#213d49",
+    "panel_line": "#28434e",
+    "panel_mark": "#b9822f",
+    "title": "#12485a",
+    "title_ink": "#f7f1e3",
+    "title_ink_2": "#bec7c1",
+    "title_ink_3": "#879ea0",
+    "title_wash": "#275766",
+    "title_line": "#2d5c6a",
+    "main": "#12485a",
+    "on_main": "#f7f1e3",
+    "main_mark": "#b9822f",
+    "deep": "#0c2f3a",
+    "on_deep": "#f7f1e3",
+    "accent_bg": "#b9822f",
+    "accent": "#816534",
+    "on_accent": "#ffffff"
+  },
+  "applets": {
+    "menu@linuxlive": {
+      "favbox-show": false,
+      "show-places": false,
+      "show-category-icons": false,
+      "application-icon-size": 20,
+      "popup-width": 644,
+      "popup-height": 360,
+      "show-sidebar": false,
+      "system-position": "sidebar",
+      "show-avatar": false,
+      "show-description": false,
+      "search-position": "top",
+      "menu-custom": true,
+      "menu-label": "",
+      "menu-icon": "/usr/share/pixmaps/linuxlive-logo.png",
+      "menu-icon-size": 46
+    },
+    "calendar@cinnamon.org": {
+      "use-custom-format": true,
+      "custom-format": "%H:%M"
+    },
+    "grouped-window-list@cinnamon.org": {
+      "title-display": 1
+    },
+    "date@linuxlive": {
+      "use-custom-format": true,
+      "custom-format": "%A %-e %B"
+    }
+  }
+}

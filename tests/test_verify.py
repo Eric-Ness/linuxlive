@@ -671,3 +671,16 @@ def test_without_a_splash_the_script_checks_do_not_apply(tmp_path):
     outcomes = verify_results(load(), make_results(tmp_path / "r"), expect_commit=COMMIT)
     assert not failures(outcomes)
     assert not any("boot splash" in o.detail and "script" in o.detail for o in outcomes)
+
+
+def test_a_look_that_did_not_load_is_caught(tmp_path):
+    """The look's theme, applets and menu, live and installed (bootcheck's "look")."""
+    spec = load_spec(EXAMPLES / "look-ubuntu.yaml")
+    results = make_results(tmp_path)
+    said = lambda: [f for f in failures(verify_results(spec, results, expect_commit=COMMIT)) if "theme, applets and menu" in f]  # noqa: E731
+    assert len(said()) == 2  # no answer at all
+    for mode in (SESSION_MODE, "installed-uefi-sb"):
+        edit_json(results / f"modes/{mode}/result.json", lambda d: d["facts"].update(look=["whole"]))
+    assert not said()
+    edit_json(results / f"modes/{SESSION_MODE}/result.json", lambda d: d["facts"].update(look=["missing: applet menu@linuxlive"]))
+    assert "menu@linuxlive" in " ".join(said())

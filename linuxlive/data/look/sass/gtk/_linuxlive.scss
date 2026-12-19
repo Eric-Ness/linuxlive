@@ -1,0 +1,246 @@
+// linuxlive look, GTK 3: what makes it ours, after all of Adwaita's rules.
+
+// ---- Selections. Text being selected takes the accent.
+selection, entry selection, textview text selection, label selection {
+  &, &:focus, &:backdrop {
+    color: $ink;
+    background-color: transparentize($selected_bg_color, 0.72);
+  }
+}
+row, list row {
+  &:selected { &, label, image { color: $ll_sel_ink; } }
+}
+
+// ---- Title bars: the paper or the main colour. What marks the window in use
+// (a tab, a rule, a line) is one of ../../parts/mark-*.css. Cinnamon's window
+// manager draws its own frames from these rules too (as
+// headerbar.titlebar.default-decoration).
+headerbar, .titlebar:not(headerbar) {
+  color: $ll_title_ink;
+  background-color: $ll_title;
+  background-image: none;
+  border-color: $ll_title_line;
+  box-shadow: none;
+  .title { font-family: "LLTitle"; font-weight: 7919; color: $ll_title_ink; }
+  .subtitle { color: $ll_title_ink_2; }
+  &:backdrop {
+    color: $ll_title_ink_2;
+    background-color: $ll_title;
+    border-color: $ll_title_line;
+    box-shadow: none;
+    .title { color: $ll_title_ink_3; }
+  }
+}
+// An app's own buttons in its header.
+headerbar button:not(.suggested-action):not(.destructive-action):not(.titlebutton) {
+  &, &:backdrop { color: $ll_title_ink; border-color: $ll_title_line; background-image: image($ll_title); }
+  &:hover, &:checked, &:active { color: $ll_title_ink; border-color: $ll_title_line; background-image: image($ll_title_wash); }
+  &:disabled { color: $ll_title_ink_3; border-color: $ll_title_line; background-image: image($ll_title); }
+  &.flat { border-color: transparent; }
+}
+headerbar { min-height: 42px; padding: 0 8px 0 12px; }
+window:not(.maximized):not(.tiled):not(.fullscreen) > headerbar.titlebar,
+window:not(.maximized):not(.tiled):not(.fullscreen) > .titlebar,
+headerbar.default-decoration, .default-decoration.titlebar:not(headerbar) { border-radius: $r $r 0 0; }
+headerbar.default-decoration, .default-decoration.titlebar:not(headerbar) {
+  min-height: 32px;
+  padding: 4px 6px 2px 6px;
+  border-width: 0;
+}
+
+// Window buttons: a glyph and nothing round it until you point at it.
+headerbar button.titlebutton, .titlebar button.titlebutton, button.titlebutton {
+  min-width: 32px; min-height: 28px;
+  margin: 0; padding: 0;
+  border: none;
+  border-radius: $rs;
+  color: $ll_title_ink_2;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  &:hover { color: $ll_title_ink; background-color: $ll_title_wash; background-image: none; }
+  &:active { background-color: $ll_title_line; background-image: none; }
+  &.close:hover { color: $ll_title; background-color: $ll_title_ink; }
+  &:backdrop { color: $ll_title_ink_3; }
+}
+
+// ---- Controls
+entry, spinbutton:not(.vertical) {
+  min-height: 30px;
+  border-color: $hairline_2;
+  &:focus { border-color: $ink_2; box-shadow: none; }
+}
+button {
+  min-height: 22px;
+  &.suggested-action, &.suggested-action:backdrop {
+    &, label, image { color: $ll_on_go; }
+    &:disabled { &, label { color: $ll_on_go; } }
+  }
+  &:focus { outline-color: $ink_3; }
+}
+button.flat {
+  &, &:backdrop { border-color: transparent; background-color: transparent; background-image: none; }
+  &:hover { background-color: $wash; border-color: transparent; }
+  &:checked { background-color: $wash; border-color: transparent; }
+}
+
+// Switches: a thin track; on is the accent.
+switch {
+  &, &:backdrop, &:disabled {
+    min-height: 0;
+    border: none;
+    background-color: $scrollbar_slider_color;
+    background-image: none;
+    text-shadow: none;
+  }
+  &:checked { &, &:backdrop { background-color: $selected_bg_color; border: none; } }
+  &:disabled { background-color: $hairline; }
+  slider, &:hover slider, &:checked slider, &:backdrop slider, &:checked > slider {
+    min-width: 18px; min-height: 14px;
+    margin: 3px;
+    border: none;
+    background-color: white;
+    background-image: none;
+    box-shadow: none;
+  }
+}
+
+// Tabs: names on a rule, the open one underlined.
+notebook > header {
+  background-color: $paper;
+  border-color: $hairline;
+  > tabs > tab {
+    padding: 6px 14px;
+    color: $ink_2;
+    &:hover { box-shadow: none; background-color: $paper_2; }
+    &:checked { color: $ink; }
+  }
+  &.top > tabs > tab:checked { box-shadow: inset 0 -2px $selected_bg_color; }
+  &.bottom > tabs > tab:checked { box-shadow: inset 0 2px $selected_bg_color; }
+}
+stackswitcher button, .linked > button.toggle {
+  &:checked { font-weight: 600; color: $ink; background-image: image($wash); }
+}
+
+// ---- Menus and popovers
+menu, .menu, .context-menu {
+  padding: 6px 0;
+  border-color: $hairline_2;
+  menuitem {
+    padding: 6px 14px;
+    &:hover { color: $ink; background-color: $wash; }
+  }
+}
+menubar {
+  background-color: $paper;
+  box-shadow: none;
+  > menuitem:hover { color: $ink; box-shadow: none; background-color: $wash; }
+}
+modelbutton.flat:hover, .menuitem.button.flat:hover { color: $ink; background-color: $wash; }
+tooltip.background { background-color: $ink; label { color: $paper; } }
+
+// ---- Bars and frames
+.primary-toolbar, toolbar, .primary-toolbar:backdrop, toolbar:backdrop {
+  background-color: $paper;
+  background-image: none;
+  border-color: $hairline;
+  box-shadow: none;
+}
+.sidebar, placessidebar, stacksidebar { background-color: $paper_2; }
+placessidebar row:selected, stacksidebar row:selected, .sidebar row:selected { background-color: $ll_sel; }
+frame > border, .frame { border-color: $hairline; }
+scrollbar { border: none; background-color: transparent; trough { background-color: transparent; } }
+treeview.view header button {
+  &, &:hover, &:backdrop { color: $ink_2; font-weight: normal; background-image: none; background-color: $paper; border-color: $hairline; }
+}
+
+// ---- Shadows of windows that draw their own (Cinnamon's are set by menu@linuxlive)
+decoration {
+  box-shadow: 0 12px 28px 2px transparentize($ink, 0.84), 0 2px 6px transparentize($ink, 0.93), 0 0 0 1px transparentize($ink, 0.84);
+  &:backdrop { box-shadow: 0 8px 18px 2px transparentize($ink, 0.91), 0 0 28px 2px transparent, 0 0 0 1px transparentize($ink, 0.88); }
+}
+.ssd decoration { &, &:backdrop { box-shadow: 0 0 0 1px transparentize($ink, 0.82); } }
+.csd.popup decoration { box-shadow: 0 8px 22px transparentize($ink, 0.86), 0 0 0 1px transparentize($ink, 0.86); }
+
+// ---- Files (Nemo)
+.nemo-window {
+  .primary-toolbar { padding: 2px 10px 8px 10px; border-width: 0 0 1px; border-style: solid; }
+  .primary-toolbar button {
+    &, &:hover, &:checked, &:backdrop {
+      min-width: 22px;
+      border-color: transparent;
+      background-image: none;
+      color: $ink_2;
+    }
+    &:hover { background-color: $wash; color: $ink; }
+    &:checked { background-color: transparent; color: $ink; }
+    &:disabled { color: $hairline_2; }
+  }
+  // The path: words, the folder you are in set in bold.
+  .path-bar button {
+    &, &:hover, &:checked, &:backdrop { padding: 0 8px; border: none; background-color: transparent; background-image: none; box-shadow: none; }
+    &, label, image { color: $ink_2; }
+    &:hover label { color: $ink; }
+    &:checked { label, image { color: $ink; } label { font-weight: 600; } }
+  }
+  .nemo-places-sidebar, .places-treeview, .places-treeview:backdrop { background-color: $paper_2; color: $ink; }
+  .places-treeview {
+    padding: 3px 0;
+    -NemoPlacesTreeView-disk-full-bg-color: $hairline_2;
+    -NemoPlacesTreeView-disk-full-fg-color: $ink_3;
+    &:hover { background-color: transparentize($wash, 0.4); }
+    &:selected { &, &:focus, &:backdrop { color: $ll_sel_ink; background-color: $ll_sel; } }
+  }
+  paned > separator { background-color: $hairline; background-image: none; }
+  .floating-bar { color: $paper; background-color: $ink; border: none; padding: 4px 10px; }
+}
+
+// ---- The lock screen. cinnamon-screensaver leaves its own rules out when a
+// theme has any for .csstage, so this is all of them. It paints 70% black over
+// the wallpaper in its own code, hence pale words here.
+$pale: $hairline_2;
+.csstage {
+  .unlockbox { color: $paper; font-size: 15pt; font-weight: 600; }
+  .clock { color: $paper; }
+  .toppanel { color: $pale; border: none; background-color: transparent; background-image: none; }
+  .notificationwidget, .powerwidget {
+    font-size: 9pt; color: $pale; padding: 6px;
+    background-color: transparent; background-image: none;
+  }
+  .auth-message { font-size: 10pt; font-weight: 400; color: #f2b0a8; }
+  .caps-message { font-size: 10pt; font-weight: 400; color: $pale; }
+  .framedimage { border: 1px solid $hairline_2; border-radius: $rs; background-color: $paper; }
+  .passwordentry {
+    min-height: 38px;
+    font-size: 11pt; font-weight: 400;
+    color: $ink;
+    border: 1px solid $hairline_2;
+    border-radius: $rs;
+    background-color: $paper;
+    background-image: none;
+    box-shadow: 0 6px 18px transparentize($ink, 0.9);
+    &:hover { border-color: $ink_3; }
+    &:focus { border-color: $ink_2; }
+    &:backdrop { color: $ink_2; }
+    image.left { padding-right: 12px; color: $ink_2; }
+    progress {
+      margin: 0; padding: 0;
+      border-width: 0 0 2px; border-radius: $rs; border-color: $selected_bg_color;
+      background-color: transparent;
+    }
+  }
+  .transparentbutton {
+    -gtk-icon-style: symbolic;
+    padding: 8px;
+    border: 1px solid transparent;
+    border-radius: $rs;
+    color: $pale;
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    image { color: inherit; }
+    &:hover, &:focus { color: $paper; background-color: transparentize($paper, 0.88); border-color: transparent; }
+    &:disabled, &:disabled image { color: $ink_3; }
+  }
+  .volumeslider { min-height: 24px; min-width: 100px; color: $paper; background-color: transparent; }
+}

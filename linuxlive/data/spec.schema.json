@@ -70,6 +70,42 @@
           "type": "string",
           "pattern": "^#[0-9a-fA-F]{6}$"
         },
+        "look": {
+          "description": "The desktop's look: upstream (the desktop's own, the default) or linuxlive (linuxlive's own light look in the accent colour: theme, icons, font, panel layout and a welcome app; Cinnamon only). Experimental.",
+          "enum": ["upstream", "linuxlive"]
+        },
+        "style": {
+          "description": "How the linuxlive look looks: a ready-made start, and any of its choices changed. accent_color colours its marks. Experimental.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "start": {
+              "description": "The style to start from: sheet (square white sheets, the default), chart (an atlas: coloured title bars, medallions, a banner menu), playful (round and bright, a floating bar), printout (typewritten, numbered lists) or console (a dark bar down the side).",
+              "enum": ["sheet", "chart", "playful", "printout", "console"]
+            },
+            "colors": {
+              "description": "Colours as #rrggbb. Every other shade is worked out from them. Paper must be light, and ink dark enough to read on it.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "paper": {"description": "Windows and menus.", "type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+                "ink": {"description": "Words and lines.", "type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+                "main": {"description": "Filled things: coloured title bars, selections, folders.", "type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+                "bar": {"description": "The panel, light or dark.", "type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}
+              }
+            },
+            "corners": {"description": "How round windows, menus and buttons are.", "enum": ["square", "soft", "round", "very-round"]},
+            "layout": {"description": "The panel: along the bottom, the same with its apps centred, three floating pieces, thin along the top, or down the side.", "enum": ["bottom", "centred", "floating", "top", "side"]},
+            "menu": {"description": "The main menu: apps in a grid, a grid under the distro's name on its wallpaper, a numbered list, or as tall as the screen.", "enum": ["tiles", "banner", "list", "rail"]},
+            "title_bar": {"description": "Title bars and selections in the paper colour or the main one.", "enum": ["paper", "main"]},
+            "mark": {"description": "What marks the window in use: a tab at its corner, a double rule under its title, a line across its top, or nothing.", "enum": ["tab", "rule", "line", "none"]},
+            "font": {"description": "The typeface.", "enum": ["inter", "lato", "comfortaa", "plex-sans", "plex-serif", "plex-mono", "jetbrains-mono"]},
+            "title_font": {"description": "The typeface of titles and the distro's name. Without it, the same as font.", "enum": ["inter", "lato", "comfortaa", "plex-sans", "plex-serif", "plex-mono", "jetbrains-mono"]},
+            "icons": {"description": "The desktop's own app icons: lines, medallions in the main colour, or coloured tiles.", "enum": ["line", "round", "tile"]},
+            "folders": {"description": "Folders: sheets with a coloured tab, framed like a chart, solid, outlined and numbered, or solid with an accent edge.", "enum": ["sheet", "chart", "solid", "numbered", "tint"]},
+            "greeting": {"description": "The line under the distro's name in the banner menu.", "type": "string", "maxLength": 40, "pattern": "^[^\\x00-\\x1f\\x7f]*$"}
+          }
+        },
         "splash": {
           "description": "Optional boot splash of the distro's own: a Plymouth script and the PNG images it draws, relative to the spec file. Without it, the boot splash is the logo over a spinner.",
           "type": "object",

@@ -1,0 +1,48 @@
+# Photographs the linuxlive look in each style on each base without building
+# an ISO: Cinnamon from the base's archive runs on a virtual screen in a
+# container, themed by the compiler and finalize. A full build is still the test.
+name: look-preview
+
+on:
+  pull_request:
+    paths: [.github/workflows/look-preview.yml, scripts/look-preview.sh, "linuxlive/compiler/look*.py", "linuxlive/data/look/**",
+            "linuxlive/data/rootfs/look-linuxlive/**", "examples/look-*.yaml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: look-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: preview (${{ matrix.base }}, ${{ matrix.style }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        base: [ubuntu, debian, fedora]
+        style: [sheet, chart, playful, printout, console]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Photograph
+        env:
+          BASE: ${{ matrix.base }}
+          STYLE: ${{ matrix.style }}
+        run: |
+          mkdir -p out
+          case $BASE in
+          ubuntu) image=public.ecr.aws/docker/library/ubuntu:26.04 ;;
+          debian) image=public.ecr.aws/docker/library/debian:13 ;;
+          fedora) image=registry.fedoraproject.org/fedora:44 ;;
+          esac
+          sudo podman run --rm --privileged --shm-size=1g -v "$PWD:/src:ro,z" -v "$PWD/out:/out:z" "$image" \
+            /bin/bash /src/scripts/look-preview.sh "$BASE" "$STYLE"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: preview-${{ matrix.base }}-${{ matrix.style }}
+          path: out

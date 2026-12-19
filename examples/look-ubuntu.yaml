@@ -1,0 +1,22 @@
+# Example spec (spike, docs/spikes/cinnamon-desktop.md): Lawn Darts Linux in the
+# linuxlive look, Ubuntu 26.04 with Cinnamon. Built by hand: spike.yml with only: look-ubuntu.
+schema_version: 1
+name: Lawn Darts Linux
+id: lawndarts-look
+version: "0.1"
+base: ubuntu
+desktop: cinnamon
+apps:
+  - firefox
+  - vlc
+branding:
+  wallpaper: assets/look/wallpaper.png
+  logo: assets/look/logo.png
+  accent_color: "#c4552b"
+  # linuxlive's own look on Cinnamon: light theme and folders in the accent,
+  # Inter, a centred task list and a welcome app.
+  look: linuxlive
+settings:
+  dock:
+    - vlc
+    - firefox

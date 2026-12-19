@@ -400,6 +400,85 @@ def boot_shot(qmp: Qmp, workdir: Path, out: Path, result: dict) -> None:
     result["boot_screenshots"].append(name)
 
 
+# A walk round the desktop for screenshots (--tour): keys QEMU types into the
+# live session, each step's picture named after it. Written for Cinnamon (Super
+# opens its menu, Super+C its calendar, Ctrl+Alt+L locks); used by the look spike.
+# The session's own terminal prepares the last pictures, in the test
+# machine only: some recent files, and a screensaver that locks a live session
+# (Cinnamon's never does), with a password, or it unlocks itself at once.
+RECENT_FILES = (
+    "touch Documents/budget.ods Pictures/kitchen.png notes.txt; python3 -c \"import gi, os; gi.require_version('Gtk', '3.0'); "
+    "from gi.repository import Gtk, GLib; m = Gtk.RecentManager.get_default(); "
+    "[m.add_item('file://' + os.getcwd() + '/' + f) for f in ('notes.txt', 'Pictures/kitchen.png', 'Documents/budget.ods')]; "
+    "GLib.timeout_add(900, Gtk.main_quit); Gtk.main()\""
+)
+LOCK_LIVE = "echo live:tour | sudo chpasswd; sudo sed -i 's/return False/return True/' /usr/share/cinnamon-screensaver/util/utils.py; pkill -f cinnamon-screensaver"
+# As a distro with the longest name a spec allows would look.
+LONG_NAME = (
+    ". /usr/lib/linuxlive/branding.env; s=\"s/$LL_NAME/Pennsylvania Community College Linux Lab/\"; "
+    "sudo sed -i \"$s\" /usr/lib/linuxlive/branding.env; "
+    "for f in ~/.config/cinnamon/spices/menu@linuxlive/*.json; do sed \"$s\" $f > /tmp/menu; cat /tmp/menu > $f; done; /usr/libexec/linuxlive/welcome &"
+)
+# Unticked earlier in the tour, so this says "stays closed" at once.
+UNTICKED = "/usr/libexec/linuxlive/welcome --login && echo stays closed"
+TOUR = [
+    ("welcome-at-login", [], 0),
+    ("welcome-unticked", [["shift", "tab"], 1, ["spc"]], 2),
+    ("desktop", [["alt", "f4"]], 3),
+    ("menu", [["meta_l"]], 4),
+    ("menu-all", [["up"], ["ret"]], 3),
+    ("menu-search", ["themes"], 3),
+    ("settings-themes", [["ret"]], 10),
+    ("files", [["alt", "f4"], 2, ["meta_l"], 2, "files", 2, ["ret"]], 8),
+    ("calendar", [["meta_l", "c"]], 4),
+    ("terminal", [["esc"], 1, ["ctrl", "alt", "t"], 5, RECENT_FILES, ["ret"], 4, LOCK_LIVE, ["ret"], 2, UNTICKED, ["ret"]], 3),
+    ("long-name", [LONG_NAME, ["ret"]], 8),
+    ("menu-recent", [["alt", "f4"], 2, ["alt", "f4"], 2, ["meta_l"]], 4),
+    ("lock-clock", [["esc"], 1, ["ctrl", "alt", "l"]], 6),
+    ("lock", [["shift"]], 4),
+]
+# US keyboard: QEMU's names for the keys that aren't a letter or digit, and what Shift makes.
+QCODES = {
+    " ": "spc", "-": "minus", "=": "equal", ".": "dot", ",": "comma", "/": "slash", ";": "semicolon", "'": "apostrophe",
+    "[": "bracket_left", "]": "bracket_right", "\\": "backslash", "`": "grave_accent",
+}  # fmt: skip
+SHIFTED = dict(zip('~!@#$%^&*()_+{}|:"<>?', "`1234567890-=[]\\;',./"))
+
+
+def typed(ch: str) -> list[str]:
+    """The keys that type a character."""
+    if ch.isupper() or ch in SHIFTED:
+        return ["shift", *typed(SHIFTED.get(ch, ch.lower()))]
+    return [QCODES.get(ch, ch)]
+
+
+def send_keys(qmp: "Qmp", keys: list[str], hold: int = 120) -> None:
+    qmp.command("send-key", keys=[{"type": "qcode", "data": k} for k in keys], **{"hold-time": hold})
+
+
+def tour(qmp: "Qmp", workdir: Path, out: Path, presence: "Presence", result: dict) -> None:
+    result["tour"] = []
+    for i, (name, steps, wait) in enumerate(TOUR, 1):
+        try:
+            for step in steps:
+                if isinstance(step, int):
+                    presence.sleep(step)
+                elif isinstance(step, str):
+                    for ch in step:
+                        # QEMU queues keys and drops what a full queue can't take.
+                        send_keys(qmp, typed(ch), hold=30)
+                        time.sleep(0.1)
+                else:
+                    send_keys(qmp, step)
+            presence.sleep(wait)
+        except Exception as exc:  # a tour step must not hide the boot result
+            print(f"[boottest] tour {name}: {exc}", flush=True)
+        shot = f"tour-{i}-{name}.png"
+        if screenshot(qmp, workdir, out / shot):
+            result["tour"].append(shot)
+            print(f"[boottest] tour: {shot}", flush=True)
+
+
 def run(args) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -496,6 +575,8 @@ def run(args) -> int:
                     result["screenshots"].append(name)
                 if i + 1 < args.screenshots:
                     presence.sleep(args.screenshot_interval)
+            if args.tour:
+                tour(qmp, workdir, out, presence, result)
             # The boot check's last look after login may still be running
             # (emulated, it is much slower): give it time to finish.
             checked_by = time.monotonic() + args.check_timeout * scale
@@ -552,6 +633,7 @@ def main() -> int:
     parser.add_argument("--settle", type=int, default=45, help="seconds to wait before the first screenshot (KVM)")
     parser.add_argument("--screenshots", type=int, default=3)
     parser.add_argument("--screenshot-interval", type=int, default=30)
+    parser.add_argument("--tour", action="store_true", help="after the screenshots, open the menu, settings and apps for more (Cinnamon)")
     parser.add_argument("--check-timeout", type=int, default=120, help="seconds after the screenshots to wait for the boot check to finish (KVM)")
     parser.add_argument("--tcg-factor", type=int, default=5, help="multiply timeouts by this without KVM")
     parser.add_argument("--disk", help="qcow2 disk for the install and installed-* modes; a raw stick image for persist-*")
