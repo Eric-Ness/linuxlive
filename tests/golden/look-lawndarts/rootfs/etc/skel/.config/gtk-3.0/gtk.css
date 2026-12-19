@@ -1,0 +1,14 @@
+/* linuxlive look: names of icons on the desktop, in ink with a light halo.
+   Files sets these itself, above any theme, so only a user's file can change
+   them. Delete this file for Files' own white names with a black shadow. */
+.nemo-desktop.nemo-canvas-item {
+  color: #24331f;
+  text-shadow: 0 0 4px rgba(255, 253, 246, 0.95);
+}
+.nemo-desktop.nemo-canvas-item:hover,
+.nemo-desktop.nemo-canvas-item:selected {
+  color: #24331f;
+  background-color: rgba(255, 253, 246, 0.8);
+  text-shadow: none;
+}
+.nemo-canvas-item { border-radius: 10px; }

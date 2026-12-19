@@ -11,7 +11,7 @@ other names for these) at this set, by following Papirus's own links.
 from __future__ import annotations
 
 from linuxlive.compiler.look_glyphs import APPS, SYMBOLIC, app_svg, symbolic_svg
-from linuxlive.compiler.look_style import BLACK, WHITE, Style, contrast, dark_bar, hex_rgb, mix, on, palette, rgb_hex
+from linuxlive.compiler.look_style import BLACK, WHITE, Style, contrast, dark_bar, hex_rgb, mix, palette, rgb_hex
 
 ICONS_DIR = "/usr/share/icons/linuxlive"
 
