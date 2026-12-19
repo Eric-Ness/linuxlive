@@ -33,7 +33,7 @@ branding (so "Build it for me" still builds it):
 | Icons | Folders and the bin are our own ([`look_icons.py`](../../linuxlive/compiler/look_icons.py)): a square sheet of paper with the windows' tab in the exact accent, drawn once for 32 px and up and once for smaller sizes. Line icons for the desktop's apps, settings and symbols come from [`look_glyphs.py`](../../linuxlive/compiler/look_glyphs.py). Papirus has the rest. Finalize follows Papirus's links between folder names and points each (about 105) at ours, so none of its own folders shows; a kind we have no drawing for, such as `folder-git`, gets the plain folder. |
 | Font | Inter, for the shell, apps and title bars. |
 | Layout and defaults | One thin bottom panel: the menu, pinned and running apps on the left; status and clock on the right. The menu has a front page of favourites and recent files. The top-left hot corner shows all windows. Calendar format, button layout, prefer-light colour scheme, the lock screen's clock, the login screen's theme and font. |
-| Welcome app | [`/usr/libexec/linuxlive/welcome`](../../linuxlive/data/rootfs/look-linuxlive/usr/libexec/linuxlive/welcome): Python and GTK 3, which every Cinnamon already has. The distro's logo and name, Install (live session only), Get apps, Make it yours, Settings. In the menu as "Welcome to <name>"; not started automatically yet, so its "Show this at every login" box does nothing so far. |
+| Welcome app | [`/usr/libexec/linuxlive/welcome`](../../linuxlive/data/rootfs/look-linuxlive/usr/libexec/linuxlive/welcome): Python and GTK 3, which every Cinnamon already has. The distro's logo and name, Install (live session only), Get apps, Make it yours, Settings. In the menu as "Welcome to <name>"; opens at every login until its box is unticked (`/etc/xdg/autostart`, and a marker in the user's own config), except when the boot menu's Install entry opens the installer. |
 | Packages | From each base's archive only: `papirus-icon-theme` and `fonts-inter` (`rsms-inter-fonts` on Fedora). |
 
 Specs without the option compile exactly as before, apart from the shared
@@ -161,6 +161,7 @@ Screenshots from CI's live session (QEMU, 1280×800, Ubuntu 26.04, accent
 | The menu: favourites and recent files ![menu](cinnamon-desktop/ubuntu-menu.jpg) | All apps, Cinnamon's own list ![all apps](cinnamon-desktop/ubuntu-menu-all.jpg) |
 | Files ![files](cinnamon-desktop/ubuntu-files.jpg) | The welcome window ![welcome](cinnamon-desktop/ubuntu-welcome.jpg) |
 | A settings window ![settings](cinnamon-desktop/ubuntu-settings-themes.jpg) | The terminal ![terminal](cinnamon-desktop/ubuntu-terminal.jpg) |
+| The longest name a spec allows, 40 characters: the menu button stops at 200 px ![long name](cinnamon-desktop/ubuntu-long-name.jpg) | |
 | The calendar ![calendar](cinnamon-desktop/ubuntu-calendar.jpg) | The lock screen ![lock](cinnamon-desktop/ubuntu-lock.jpg) |
 
 The fourth pass: [menu](cinnamon-desktop/v4-ubuntu-menu.jpg),
@@ -181,6 +182,8 @@ panel, centred icons): [welcome](cinnamon-desktop/v1-ubuntu-welcome.jpg), [menu]
 
 | Build (CI, hand-run of `spike.yml` with `only` and `tour`) | Result |
 | --- | --- |
+| `look-ubuntu`, fifth pass: Welcome at login and unticked, a 40-character name ([run 50503434367](https://github.com/Eric-Ness/linuxlive/actions/runs/50503434367)) | **Passed** (99 checks), seen in the tour |
+| `look-ubuntu`, fifth pass: Welcome at login, first try ([run 50500938962](https://github.com/Eric-Ness/linuxlive/actions/runs/50500938962)) | **Passed** (99 checks), but in the tour Shift+Tab missed Welcome's tick box (fixed) |
 | `look-ubuntu`, fifth pass: lock screen made readable, Debian's logo gone ([run 50496351001](https://github.com/Eric-Ness/linuxlive/actions/runs/50496351001)) | **Passed** (97 checks), seen in the tour |
 | `look-ubuntu`, fifth pass: lock screen, first seen ([run 50494023014](https://github.com/Eric-Ness/linuxlive/actions/runs/50494023014)) | **Passed** (97 checks), but dark words on a dimmed wallpaper and Debian's logo as the user's picture |
 | `look-ubuntu`, fifth pass: menu, recent files, pinned Flatpaks ([run 50491058913](https://github.com/Eric-Ness/linuxlive/actions/runs/50491058913)) | **Passed** (97 checks), all seen in the tour |
