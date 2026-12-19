@@ -95,12 +95,13 @@ js "$menu menu.menu.close(false)"; js 'const c = imports.ui.appletManager.getRun
 js 'const c = imports.ui.appletManager.getRunningInstancesForUuid("calendar@cinnamon.org")[0]; c.menu.close(false);'
 pkill -x nemo; sleep 1; gnome-calculator >/dev/null 2>&1 & gnome-terminal >/dev/null 2>&1; sleep 6; shot 7-apps
 pkill -f gnome-calculator; pkill -f gnome-terminal-server; python3 /usr/libexec/linuxlive/welcome >/out/welcome.log 2>&1 & sleep 4; shot 8-welcome
-# Still up at the end, with the look's own menu on the panel.
-js "$menu 'menu ' + (menu ? 'loaded' : 'missing')" | grep -q 'menu loaded' && touch /out/desktop-ok
+# Still up at the end, with all of the look loaded.
+js "$(cat /usr/share/linuxlive/look/check.js)" | tee /out/look.txt
+grep -q '"whole"' /out/look.txt && touch /out/desktop-ok
 cp ~/.cinnamon/glass.log ~/.local/state/cinnamon/glass.log /out/ 2>/dev/null || true
 SESSION
 chmod 777 /out
 timeout 240 sudo -u live -H sh -c 'mkdir -p ~/.config; cp -r /etc/skel/. ~/; Xvnc :9 -geometry 1280x800 -depth 24 -SecurityTypes None >/out/screen.log 2>&1 & sleep 2; DISPLAY=:9 dbus-run-session bash /tmp/session.sh' || true
 grep -iE "linuxlive|error|warning|critical" /out/cinnamon.log | sort | uniq -c | sort -rn | head -40
 ls -la /out
-[ -e /out/desktop-ok ] || { echo "Cinnamon is not running with the look's menu: see cinnamon.log and glass.log"; head -20 /out/cinnamon.log; exit 1; }
+[ -e /out/desktop-ok ] || { echo "Cinnamon is not running with the whole look: $(cat /out/look.txt)"; head -20 /out/cinnamon.log; exit 1; }
