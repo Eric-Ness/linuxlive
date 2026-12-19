@@ -155,7 +155,7 @@ class LinuxliveHome {
 
         applet.searchEntry.hint_text = this.kind === "list" ? _("type to search") : _("Search apps and files");
         applet.searchEntry.set_primary_icon(this.kind === "list" ? _linuxliveLabel(">", 'menu-ll-prompt')
-            : _linuxliveIcon('edit-find', 16, 'menu-search-entry-icon'));
+            : _linuxliveIcon('edit-find', 16, 'menu-search-entry-icon appmenu-search-entry-icon'));
         // The entry's own magnifier on the right would be a second one.
         applet._searchInactiveIcon.opacity = 0;
 
@@ -198,7 +198,8 @@ class LinuxliveHome {
         this.actor.hide();
         this.back.visible = !searching;
         // Results come from every category: the column of them has no use then.
-        this.applet.categoriesScrollBox.visible = !searching;
+        // (6.4 calls it categoriesScrollBox, 6.6 categoriesScrollView.)
+        (this.applet.categoriesScrollView || this.applet.categoriesScrollBox).visible = !searching;
         this.applet.categoriesApplicationsBox.actor.show();
     }
 
@@ -477,6 +478,9 @@ function main(metadata, orientation, panel_height, instance_id) {
     // The strip kept for the selected app's description: blank most of the time.
     if (applet.selectedAppBox)
         applet.selectedAppBox.hide();
+    // 6.6's line under its search box: the look's rules draw one.
+    if (applet.searchSeparator)
+        applet.searchSeparator.hide();
     let parts = {
         "window shadows": () => _linuxliveShadows(),
         "front page": () => { applet._linuxliveHome = new LinuxliveHome(applet); },

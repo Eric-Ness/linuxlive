@@ -44,6 +44,8 @@
       "application-icon-size": 20,
       "popup-width": 644,
       "popup-height": 360,
+      "show-sidebar": false,
+      "system-position": "sidebar",
       "show-avatar": false,
       "search-position": "top",
       "menu-custom": true,

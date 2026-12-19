@@ -5,7 +5,7 @@ stage {
   color: #1d3442;
 }
 
-#menu-search-entry, #appmenu-search-entry, .expo-workspaces-name-entry, .prompt-dialog-password-entry, .run-dialog-entry {
+#appmenu-search-entry, #appmenu-search-entry, .expo-workspaces-name-entry, .prompt-dialog-password-entry, .run-dialog-entry {
   min-height: 22px;
   border-radius: 0px;
   padding: 6px 9px;
@@ -79,31 +79,31 @@ stage {
   background-color: #c8cfd4;
 }
 
-#menu-search-entry, #appmenu-search-entry, .expo-workspaces-name-entry, .prompt-dialog-password-entry, .run-dialog-entry {
+#appmenu-search-entry, #appmenu-search-entry, .expo-workspaces-name-entry, .prompt-dialog-password-entry, .run-dialog-entry {
   background-color: #e4e9ec;
   color: #1d3442;
 }
 
-#menu-search-entry:focus, #appmenu-search-entry:focus, .expo-workspaces-name-entry:focus, .prompt-dialog-password-entry:focus, .run-dialog-entry:focus {
+#appmenu-search-entry:focus, #appmenu-search-entry:focus, .expo-workspaces-name-entry:focus, .prompt-dialog-password-entry:focus, .run-dialog-entry:focus {
   background-color: #e4e9ec;
   color: #1d3442;
   border-color: #c0432c;
 }
 
-#menu-search-entry:insensitive, #appmenu-search-entry:insensitive, .expo-workspaces-name-entry:insensitive, .prompt-dialog-password-entry:insensitive, .run-dialog-entry:insensitive {
+#appmenu-search-entry:insensitive, #appmenu-search-entry:insensitive, .expo-workspaces-name-entry:insensitive, .prompt-dialog-password-entry:insensitive, .run-dialog-entry:insensitive {
   background-color: #dbe2e6;
   color: rgba(29, 52, 66, 0.5);
 }
 
-#menu-search-entry StLabel.hint-text, #appmenu-search-entry StLabel.hint-text, .expo-workspaces-name-entry StLabel.hint-text, .prompt-dialog-password-entry StLabel.hint-text, .run-dialog-entry StLabel.hint-text {
+#appmenu-search-entry StLabel.hint-text, #appmenu-search-entry StLabel.hint-text, .expo-workspaces-name-entry StLabel.hint-text, .prompt-dialog-password-entry StLabel.hint-text, .run-dialog-entry StLabel.hint-text {
   color: rgba(29, 52, 66, 0.3);
 }
 
-#menu-search-entry .capslock-warning, #appmenu-search-entry .capslock-warning, .expo-workspaces-name-entry .capslock-warning, .prompt-dialog-password-entry .capslock-warning, .run-dialog-entry .capslock-warning {
+#appmenu-search-entry .capslock-warning, #appmenu-search-entry .capslock-warning, .expo-workspaces-name-entry .capslock-warning, .prompt-dialog-password-entry .capslock-warning, .run-dialog-entry .capslock-warning {
   icon-size: 1.091em;
 }
 
-#menu-search-entry StIcon.peek-password, #appmenu-search-entry StIcon.peek-password, .expo-workspaces-name-entry StIcon.peek-password, .prompt-dialog-password-entry StIcon.peek-password, .run-dialog-entry StIcon.peek-password {
+#appmenu-search-entry StIcon.peek-password, #appmenu-search-entry StIcon.peek-password, .expo-workspaces-name-entry StIcon.peek-password, .prompt-dialog-password-entry StIcon.peek-password, .run-dialog-entry StIcon.peek-password {
   icon-size: 16px;
   color: #1d3442;
 }
@@ -2141,7 +2141,7 @@ StScrollBar StButton#hhandle:hover {
   box-shadow: 0 0 6px 0 rgba(29, 52, 66, 0.12);
 }
 
-.menu-category-button-greyed, .menu-category-button-selected, .menu-category-button, .menu-application-button-selected, .menu-application-button {
+.appmenu-category-button-greyed, .appmenu-category-button-selected, .appmenu-category-button, .appmenu-application-button-selected, .appmenu-application-button {
   padding: 6px;
   spacing: 4px;
   border-radius: 0px;
@@ -2163,56 +2163,56 @@ StScrollBar StButton#hhandle:hover {
   background-color: #c8cfd4;
 }
 
-.menu-categories-box {
+.appmenu-categories-box {
   padding: 9px 24px;
 }
 
-.menu-applications-box {
+.appmenu-applications-box {
   padding: 9px;
 }
 
-.menu-applications-inner-box:ltr {
+.appmenu-applications-inner-box:ltr {
   padding-left: 24px;
 }
 
-.menu-applications-inner-box:rtl {
+.appmenu-applications-inner-box:rtl {
   padding-right: 24px;
 }
 
-.menu-application-button-label {
+.appmenu-application-button-label {
   padding: 0;
 }
 
-.menu-application-button:highlighted {
+.appmenu-application-button:highlighted {
   font-weight: bold;
 }
 
-.menu-application-button-selected {
+.appmenu-application-button-selected {
   background-color: #e4e9ec;
 }
 
-.menu-application-button-selected:highlighted {
+.appmenu-application-button-selected:highlighted {
   font-weight: bold;
 }
 
-.menu-category-button-label {
+.appmenu-category-button-label {
   padding: 0;
 }
 
-.menu-category-button:hover {
+.appmenu-category-button:hover {
   background-color: #e4e9ec;
 }
 
-.menu-category-button-selected {
+.appmenu-category-button-selected {
   background-color: #e4e9ec;
 }
 
-.menu-category-button-greyed {
+.appmenu-category-button-greyed {
   color: #7f8e97;
   font-style: italic;
 }
 
-.menu-category-button-greyed StIcon {
+.appmenu-category-button-greyed StIcon {
   opacity: 0.5;
 }
 
@@ -2226,11 +2226,11 @@ StScrollBar StButton#hhandle:hover {
   color: #7f8e97;
 }
 
-.menu-search-box {
+.appmenu-search-box {
   padding: 0 0 6px 9px;
 }
 
-.menu-search-entry-icon {
+.appmenu-search-entry-icon {
   icon-size: 1.091em;
 }
 
@@ -2348,34 +2348,34 @@ stage {
   -gradient-end: #dee3e7;
 }
 
-.menu-category-button,
-.menu-category-button-greyed,
-.menu-application-button {
+.appmenu-category-button,
+.appmenu-category-button-greyed,
+.appmenu-application-button {
   border-radius: 0px;
   padding: 4px 8px 4px 12px;
 }
 
-.menu-category-button {
+.appmenu-category-button {
   color: #546671;
 }
 
-.menu-category-button:hover {
+.appmenu-category-button:hover {
   background-color: #eff3f6;
 }
 
-.menu-category-button-selected,
-.menu-application-button-selected {
+.appmenu-category-button-selected,
+.appmenu-application-button-selected {
   border-radius: 0px;
   padding: 4px 8px 4px 12px;
   color: #1d3442;
   background-color: #e4e9ec;
 }
 
-.menu-category-button-selected {
+.appmenu-category-button-selected {
   font-weight: 600;
 }
 
-#menu-search-entry {
+#appmenu-search-entry {
   border-radius: 0px;
   padding: 2px 0;
   spacing: 12px;
@@ -2389,37 +2389,37 @@ stage {
   font-size: 11pt;
 }
 
-#menu-search-entry:focus, #menu-search-entry:hover {
+#appmenu-search-entry:focus, #appmenu-search-entry:hover {
   background-color: transparent;
   border: none;
   box-shadow: none;
 }
 
-#menu-search-entry .menu-search-entry-icon {
+#appmenu-search-entry .appmenu-search-entry-icon {
   color: #546671;
 }
 
-#menu-search-entry StLabel.hint-text, #menu-search-entry .hint-text {
+#appmenu-search-entry StLabel.hint-text, #appmenu-search-entry .hint-text {
   color: #7f8e97;
 }
 
-.menu-search-box {
+.appmenu-search-box {
   padding: 8px 22px 14px 22px;
   border-color: #dee3e7;
   border-bottom-width: 1px;
 }
 
-.menu-applications-box {
+.appmenu-applications-box {
   padding: 0;
 }
 
-.menu-categories-box {
+.appmenu-categories-box {
   padding: 10px 0 0 8px;
   border-color: #dee3e7;
   border-right-width: 1px;
 }
 
-.menu-applications-inner-box {
+.appmenu-applications-inner-box {
   padding: 10px 8px 0 8px;
 }
 
@@ -2652,7 +2652,7 @@ stage {
 
 /* Menu: one numbered line for each app, as a log has them. */
 .menu-ll-popup { padding: 0 0 4px 0; }
-.menu-search-box { padding: 6px 14px 8px 14px; }
+.appmenu-search-box { padding: 6px 14px 8px 14px; }
 .menu-ll-prompt { color: #c0432c; font-weight: bold; padding-right: 10px; }
 .menu-ll-home { padding: 6px 0 0 0; }
 .menu-ll-tile { width: auto; padding: 6px 14px; border-radius: 0; }

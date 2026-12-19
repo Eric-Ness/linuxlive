@@ -307,3 +307,13 @@ def test_shell_css_has_no_negative_margins():
     for path in sorted((LOOK_DIR / "parts").glob("*.css")) + sorted(LOOK_DIR.glob("cinnamon*.css.in")):
         for line in path.read_text(encoding="utf-8").splitlines():
             assert not re.search(r"margin[a-z-]*:[^;]*-\d", line), f"{path.name}: {line}"
+
+
+def test_the_menus_rules_reach_both_cinnamons():
+    """6.6 renamed the parts of Cinnamon's menu; the look's rules follow."""
+    for style in STARTS.values():
+        old, new = shell_css(style, "6.4"), shell_css(style, "6.6")
+        assert "#menu-search-entry" in old and "\n.menu-search-box" in old
+        assert not re.search(r"[.#]menu-(search|categor|application)", new)
+        assert new.count(".appmenu-search-box {") >= 2  # Cinnamon's own, then the look's after it
+        assert ".menu-ll-home" in new

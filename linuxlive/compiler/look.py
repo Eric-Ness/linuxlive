@@ -40,6 +40,7 @@ THEME_DIR = f"/usr/share/themes/{THEME}"
 # The Cinnamon versions the bases ship (Ubuntu 26.04 and Debian 13: 6.4,
 # Fedora 44: 6.6), each with a shell stylesheet compiled from its own Sass.
 CINNAMON_VERSIONS = ("6.4", "6.6")
+MENU_PARTS = re.compile(r"([.#])menu-((?:search|categories|category|applications?)-)")
 LOGO = "/usr/share/pixmaps/linuxlive-logo.png"
 PAPIRUS = "papirus-icon-theme"  # every base's name for it: what the look's icons build on
 
@@ -180,8 +181,8 @@ def style_json(plan: Plan) -> str:
             # 6.4: no favourites column or places, quieter categories.
             "favbox-show": False, "show-places": False, "show-category-icons": False, "application-icon-size": 20,
             "popup-width": width, "popup-height": height,
-            # 6.6: no avatar; the search box on top.
-            "show-avatar": False, "search-position": "top",
+            # 6.6: no sidebar (its apps and buttons are on our page) or avatar; the search box on top.
+            "show-sidebar": False, "system-position": "sidebar", "show-avatar": False, "search-position": "top",
             "menu-custom": True, "menu-label": plan.spec.name if layout.name else "", "menu-icon": layout.menu_icon, "menu-icon-size": layout.menu_icon_size,
         },
         "calendar@cinnamon.org": {"use-custom-format": True, "custom-format": layout.clock},
@@ -279,7 +280,9 @@ def shell_css(style: Style, version: str) -> str:
     """Cinnamon's stylesheet for one of its versions, then the style's bar and menu."""
     values = tokens(style)
     template = (LOOK_DIR / f"cinnamon-{version}.css.in").read_text(encoding="utf-8")
-    return "\n".join((render_template(template, values), part(f"layout-{style.layout}", values), part(f"menu-{style.menu}", values)))
+    css = "\n".join((render_template(template, values), part(f"layout-{style.layout}", values), part(f"menu-{style.menu}", values)))
+    # The look's rules name the menu's parts as 6.4 does; 6.6 put "app" in front.
+    return css if version == "6.4" else MENU_PARTS.sub(r"\1appmenu-\2", css)
 
 
 def gtk_css(style: Style) -> str:
