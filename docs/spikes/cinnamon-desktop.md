@@ -99,7 +99,7 @@ accent tab through both:
 The footer needs code, not just a theme. Rather than fork Cinnamon's menu,
 `finalize` copies the image's own `menu@cinnamon.org` to `menu@linuxlive`,
 renames its `main()` and appends
-[`menu-footer.js`](../../linuxlive/data/rootfs/look-linuxlive/usr/share/linuxlive/look/menu-footer.js),
+[`menu.js`](../../linuxlive/data/rootfs/look-linuxlive/usr/share/linuxlive/look/menu.js),
 whose `main()` calls upstream's and then adds the footer and the button's
 style class. The menu stays whatever Cinnamon the base ships; the build stops
 if upstream ever has more or fewer than one `main()`, or still names itself

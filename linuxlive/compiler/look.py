@@ -146,6 +146,12 @@ def uses_look(plan: Plan) -> bool:
     return plan.spec.branding.look == "linuxlive"
 
 
+FAVOURITES = (
+    "org.gnome.Software.desktop", "org.gnome.Terminal.desktop", "cinnamon-settings.desktop",
+    "cinnamon-settings-backgrounds.desktop", "org.gnome.DiskUtility.desktop", "org.gnome.FileRoller.desktop",
+)  # fmt: skip
+
+
 def accent(plan: Plan) -> str:
     return plan.spec.branding.accent_color or DEFAULT_ACCENT
 
@@ -190,6 +196,9 @@ def cinnamon_sections(plan: Plan) -> dict[str, dict[str, str]]:
     if not uses_look(plan):
         return {}
     font = f"{FONT} 10"
+    # The menu's front page shows Cinnamon's favourites: the dock's, the rest
+    # of the spec's apps, then the desktop's own (those it doesn't have are skipped).
+    favourites = dict.fromkeys((*plan.dock, "nemo.desktop", *(f"{a.flatpak}.desktop" for a in plan.apps), *FAVOURITES))
     interface = {
         "gtk-theme": _gv(THEME),
         "icon-theme": _gv(THEME),
@@ -209,6 +218,16 @@ def cinnamon_sections(plan: Plan) -> dict[str, dict[str, str]]:
         "org.cinnamon.settings-daemon.plugins.xsettings": {"antialiasing": _gv("grayscale"), "hinting": _gv("slight")},
         # Files: one header, no menu bar until Alt is pressed, no bar at the bottom.
         "org.nemo.window-state": {"start-with-menu-bar": "false", "start-with-status-bar": "false", "sidebar-width": "190"},
+        # The lock screen writes its clock in white; markup in the format is the way round that.
+        "org.cinnamon.desktop.screensaver": {
+            "use-custom-format": "true",
+            "time-format": _gv('<span foreground="#1c2430" weight="300">%H:%M</span>'),
+            "date-format": _gv('<span foreground="#55616d" weight="400">%A %-e %B</span>'),
+            "font-time": _gv(f"{FONT} 80"),
+            "font-date": _gv(f"{FONT} 18"),
+            "font-message": _gv(f"{FONT} 13"),
+            "floating-widgets": "false",
+        },
         # Nemo's desktop font is a localized key, which GSettings won't take per desktop: left alone.
         # Panel layout and the top-left hot corner (all windows side by side).
         "org.cinnamon": {
@@ -217,6 +236,7 @@ def cinnamon_sections(plan: Plan) -> dict[str, dict[str, str]]:
             "panel-zone-icon-sizes": _gv('[{"panelId": 1, "left": 20, "center": 20, "right": 16}]'),
             "panel-zone-symbolic-icon-sizes": _gv('[{"panelId": 1, "left": 16, "center": 16, "right": 16}]'),
             "enabled-applets": _gv_list(PANEL_APPLETS),
+            "favorite-apps": _gv_list(plan.launchers(tuple(favourites))),
             "hotcorner-layout": _gv_list(["scale:true:0", "scale:false:0", "scale:false:0", "desktop:false:0"]),
         },
     }

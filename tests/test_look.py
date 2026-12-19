@@ -16,6 +16,7 @@ from linuxlive.compiler.look import (
     LOOK_DIR,
     PLACEHOLDER,
     WHITE,
+    cinnamon_sections,
     contrast,
     gtk_css,
     hex_rgb,
@@ -65,17 +66,29 @@ def test_the_look_on_each_base(workspace, base, font):
     override = out[OVERRIDE]
     assert "[org.cinnamon.theme:X-Cinnamon]\nname='linuxlive'" in override
     assert "'panel1:left:1:grouped-window-list@cinnamon.org'" in override
-    # The panel's menu is the look's copy of Cinnamon's, with the footer.
+    # The panel's menu is the look's copy of Cinnamon's, with a front page.
     assert "'panel1:left:0:menu@linuxlive'" in override
     assert "menu@cinnamon.org" not in override
-    footer = out["rootfs/usr/share/linuxlive/look/menu-footer.js"]
-    assert "function main(" in footer and "_upstreamMain(" in footer
+    menu = out["rootfs/usr/share/linuxlive/look/menu.js"]
+    assert "function main(" in menu and "_upstreamMain(" in menu
+    # Its front page starts with the favourites: the file manager, then the desktop's own.
+    assert "favorite-apps=['nemo.desktop', " in override
     assert "font-name='Inter 10'" in override
     theme = "rootfs/usr/share/icons/linuxlive"
     assert "Inherits=Papirus," in out[f"{theme}/index.theme"]
     for size in ("scalable", "small"):
         assert "#c2185b" in out[f"{theme}/{size}/places/folder-documents.svg"]
     assert "Name=Welcome to TestOS" in out["rootfs/usr/share/applications/linuxlive-welcome.desktop"]
+
+
+def test_cinnamon_finds_flatpaks_by_its_own_name_for_them(workspace):
+    """Cinnamon's menu library adds :flatpak to a Flatpak's desktop file name;
+    pinned without it, the app is missing from the panel and the menu."""
+    data = spec_data(desktop="cinnamon", apps=["firefox", "vlc"], settings={"dock": ["vlc"]}, branding={"look": "linuxlive"})
+    _, plan = build_context(load_spec(write_spec(workspace, data)))
+    assert plan.panel_pins == ("nemo.desktop", "org.videolan.VLC.desktop:flatpak")
+    favourites = cinnamon_sections(plan)["org.cinnamon"]["favorite-apps"]
+    assert favourites.startswith("['nemo.desktop', 'org.videolan.VLC.desktop:flatpak', 'org.mozilla.firefox.desktop:flatpak', ")
 
 
 def test_templates_only_hold_known_placeholders():

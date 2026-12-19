@@ -319,7 +319,7 @@ def example_results(root: Path, name: str, persistence: bool = True) -> tuple[ob
                 f["keyboard_session"] = [s.keyboard]
             f["hidden_app"] = [f"{name}=hidden" for name in s.hidden_apps]
             if plan.dock:
-                f["dock_apps"] = [" ".join(plan.dock)]
+                f["dock_apps"] = [" ".join(plan.panel_pins)]
             policies = firefox_policies_text(plan)
             if policies:
                 f["firefox_policies"] = [hashlib.sha256(policies.encode()).hexdigest()]
@@ -394,7 +394,7 @@ def _fact(results: Path, mode: str, key: str, value) -> None:
          "the dock pins 'org.gnome.Nautilus.desktop org.mozilla.firefox.desktop'"),
         ("settings-fedora", SESSION_MODE, "dock_apps", ["org.kde.dolphin.desktop org.mozilla.firefox.desktop org.kde.kcalc.desktop"],
          "the dock pins 'org.kde.dolphin.desktop org.kde.kcalc.desktop org.mozilla.firefox.desktop'"),
-        ("settings-cinnamon", SESSION_MODE, "dock_apps", [], "the dock pins 'nemo.desktop org.gnome.Chess.desktop org.videolan.VLC.desktop' (found None)"),
+        ("settings-cinnamon", SESSION_MODE, "dock_apps", [], "the dock pins 'nemo.desktop org.gnome.Chess.desktop:flatpak org.videolan.VLC.desktop:flatpak' (found None)"),
         ("settings-ubuntu", "installed-uefi-sb", "dock_apps", ["none"], "installed-uefi-sb: the dock pins"),
         (
             "settings-cinnamon", SESSION_MODE, "printer_commands_missing", ["lpstat system-config-printer"],

@@ -402,15 +402,18 @@ def boot_shot(qmp: Qmp, workdir: Path, out: Path, result: dict) -> None:
 
 # A walk round the desktop for screenshots (--tour): keys QEMU types into the
 # live session, each step's picture named after it. Written for Cinnamon (Super
-# opens its menu, Super+C its calendar); used by the look spike.
+# opens its menu, Super+C its calendar, Ctrl+Alt+L locks); used by the look spike.
 TOUR = [
     ("desktop", [], 0),
     ("menu", [["meta_l"]], 4),
+    ("menu-all", [["up"], ["ret"]], 3),
     ("menu-search", ["themes"], 3),
     ("settings-themes", [["ret"]], 10),
     ("welcome", [["alt", "f4"], 2, ["meta_l"], 2, "welcome", 2, ["ret"]], 8),
     ("files", [["alt", "f4"], 2, ["meta_l"], 2, "files", 2, ["ret"]], 8),
     ("calendar", [["meta_l", "c"]], 4),
+    ("menu-recent", [["esc"], 1, ["meta_l"]], 4),
+    ("lock", [["esc"], 1, ["ctrl", "alt", "l"], 6, ["shift"]], 4),
 ]
 QCODES = {" ": "spc", "-": "minus", ".": "dot"}
 

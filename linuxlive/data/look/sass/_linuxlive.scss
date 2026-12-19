@@ -113,34 +113,70 @@ stage {
 
 #menu-search-entry {
   border-radius: 0;
-  padding: 5px 10px;
+  padding: 2px 0;
+  spacing: 12px;
   color: $fg_color;
   caret-color: $fg_color;
   selection-background-color: $wash;
   selected-color: $fg_color;
-  background-color: $paper_2;
-  border: 1px solid transparent;
-  &:focus { background-color: $paper_2; border: 1px solid transparent; }
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  font-size: 11pt;
+  &:focus, &:hover { background-color: transparent; border: none; box-shadow: none; }
   .menu-search-entry-icon { color: $ink_2; }
+  StLabel.hint-text, .hint-text { color: $ink_3; }
 }
-.menu-search-box { padding: 4px 14px 10px 14px; }
-.menu-applications-box { padding: 0 8px; }
-.menu-categories-box { padding: 0 8px 0 0; border-color: $hairline; border-right-width: 1px; }
-.menu-applications-inner-box {
-  &:ltr { padding-left: 8px; }
-  &:rtl { padding-right: 8px; }
+.menu-search-box {
+  padding: 8px 22px 14px 22px;
+  border-color: $hairline;
+  border-bottom-width: 1px;
 }
+.menu-applications-box { padding: 0; }
+.menu-categories-box { padding: 10px 0 0 8px; border-color: $hairline; border-right-width: 1px; }
+.menu-applications-inner-box { padding: 10px 8px 0 8px; }
+
+// The front page menu@linuxlive adds: apps to hand, then the latest files.
+.menu-ll-home { padding: 12px 12px 0 12px; }
+.menu-ll-tile {
+  width: 104px;
+  padding: 13px 4px 10px 4px;
+  border-radius: 0;
+  color: $fg_color;
+  &:hover, &:selected { background-color: $wash; }
+}
+.menu-ll-tile-box { spacing: 9px; }
+.menu-ll-tile-label { font-size: 9pt; max-width: 94px; }
+.menu-ll-bar { padding: 10px 2px 4px 10px; }
+.menu-ll-heading { color: $ink_3; font-size: 8.5pt; font-weight: 600; }
+.menu-ll-link {
+  padding: 4px 8px;
+  border-radius: 0;
+  color: $ink_2;
+  font-size: 9pt;
+  &:hover, &:selected { background-color: $wash; color: $fg_color; }
+}
+.menu-ll-link-box { spacing: 8px; }
+.menu-ll-back { margin: 8px 8px 0 12px; }
+.menu-ll-file {
+  padding: 6px 10px;
+  border-radius: 0;
+  &:hover, &:selected { background-color: $wash; }
+}
+.menu-ll-file-box { spacing: 12px; }
+.menu-ll-file-icon { color: $ink_2; }
+.menu-ll-file-place { color: $ink_3; }
+.menu-ll-empty { padding: 6px 10px; color: $ink_3; }
 
 // The footer menu@linuxlive adds.
 .menu-ll-footer {
-  margin-top: 8px;
-  padding: 8px 12px 2px 20px;
-  spacing: 2px;
+  padding: 8px 14px 2px 22px;
+  spacing: 4px;
   border-top: 1px solid $hairline;
 }
 .menu-ll-footer-label { color: $ink_3; font-size: 8.5pt; }
 .menu-ll-footer-button {
-  padding: 5px 9px;
+  padding: 7px 9px;
   border-radius: 0;
   color: $ink_2;
   &:hover, &:focus { background-color: $wash; color: $fg_color; }

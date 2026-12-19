@@ -189,3 +189,51 @@ decoration {
   paned > separator { background-color: $hairline; background-image: none; }
   .floating-bar { color: white; background-color: $ink; border: none; padding: 4px 10px; }
 }
+
+// ---- The lock screen. cinnamon-screensaver leaves its own rules out when a
+// theme has any for .csstage, so this is all of them.
+.csstage {
+  .unlockbox { color: $ink; font-size: 15pt; font-weight: 600; }
+  .clock { color: $ink; }
+  .toppanel { color: $ink_2; border: none; background-color: transparent; background-image: none; }
+  .notificationwidget, .powerwidget {
+    font-size: 9pt; color: $ink_2; padding: 6px;
+    background-color: transparent; background-image: none;
+  }
+  .auth-message { font-size: 10pt; font-weight: 400; color: $error_color; }
+  .caps-message { font-size: 10pt; font-weight: 400; color: $ink_2; }
+  .framedimage { border: 1px solid $hairline_2; border-radius: 0; background-color: $paper; }
+  .passwordentry {
+    min-height: 38px;
+    font-size: 11pt; font-weight: 400;
+    color: $ink;
+    border: 1px solid $hairline_2;
+    border-radius: 0;
+    background-color: $paper;
+    background-image: none;
+    box-shadow: 0 6px 18px rgba(28, 36, 48, 0.10);
+    &:hover { border-color: $ink_3; }
+    &:focus { border-color: $ink_2; }
+    &:backdrop { color: $ink_2; }
+    image.left { padding-right: 12px; color: $ink_2; }
+    progress {
+      margin: 0; padding: 0;
+      border-width: 0 0 2px; border-radius: 0; border-color: $selected_bg_color;
+      background-color: transparent;
+    }
+  }
+  .transparentbutton {
+    -gtk-icon-style: symbolic;
+    padding: 8px;
+    border: 1px solid transparent;
+    border-radius: 0;
+    color: $ink_2;
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    image { color: inherit; }
+    &:hover, &:focus { color: $ink; background-color: $paper; border-color: $hairline_2; }
+    &:disabled, &:disabled image { color: $ink_3; }
+  }
+  .volumeslider { min-height: 24px; min-width: 100px; color: $ink; background-color: transparent; }
+}

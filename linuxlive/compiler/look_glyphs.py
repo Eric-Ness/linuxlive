@@ -137,7 +137,9 @@ SYMBOLIC: list[tuple[list[str], str]] = [
     (["M3.5 7.5H12.5V14.5H3.5Z", "M5.5 7V2.5H10.5V7"], "network-vpn system-lock-screen changes-prevent"),
     (["M9.5 2.5H2.5V13.5H9.5M6 8H14M11 5L14 8L11 11"], "system-log-out"),
     (["a 8 8.5 5.5 -50 230", "M8 1.5V7.5"], "system-shutdown"),
-    (["M1.5 8H14M10 4L14 8L10 12"], "linuxlive-arrow"),
+    (["M1.5 8H14M10 4L14 8L10 12"], "linuxlive-arrow screensaver-unlock"),
+    (["M4 4L12 12M12 4L4 12"], "edit-clear"),
+    (["o 6 5 2.5", "a 6 14.5 5 185 355", "M10.5 2.5L13 5L10.5 7.5"], "screensaver-switch-users"),
 ]
 
 

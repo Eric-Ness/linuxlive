@@ -7056,3 +7056,116 @@ decoration:backdrop {
   border: none;
   padding: 4px 10px;
 }
+
+.csstage .unlockbox {
+  color: #1c2430;
+  font-size: 15pt;
+  font-weight: 600;
+}
+
+.csstage .clock {
+  color: #1c2430;
+}
+
+.csstage .toppanel {
+  color: #55616d;
+  border: none;
+  background-color: transparent;
+  background-image: none;
+}
+
+.csstage .notificationwidget, .csstage .powerwidget {
+  font-size: 9pt;
+  color: #55616d;
+  padding: 6px;
+  background-color: transparent;
+  background-image: none;
+}
+
+.csstage .auth-message {
+  font-size: 10pt;
+  font-weight: 400;
+  color: #b3261e;
+}
+
+.csstage .caps-message {
+  font-size: 10pt;
+  font-weight: 400;
+  color: #55616d;
+}
+
+.csstage .framedimage {
+  border: 1px solid #c9d2d7;
+  border-radius: 0;
+  background-color: #fdfefe;
+}
+
+.csstage .passwordentry {
+  min-height: 38px;
+  font-size: 11pt;
+  font-weight: 400;
+  color: #1c2430;
+  border: 1px solid #c9d2d7;
+  border-radius: 0;
+  background-color: #fdfefe;
+  background-image: none;
+  box-shadow: 0 6px 18px rgba(28, 36, 48, 0.1);
+}
+
+.csstage .passwordentry:hover {
+  border-color: #8a959f;
+}
+
+.csstage .passwordentry:focus {
+  border-color: #55616d;
+}
+
+.csstage .passwordentry:backdrop {
+  color: #55616d;
+}
+
+.csstage .passwordentry image.left {
+  padding-right: 12px;
+  color: #55616d;
+}
+
+.csstage .passwordentry progress {
+  margin: 0;
+  padding: 0;
+  border-width: 0 0 2px;
+  border-radius: 0;
+  border-color: @accent_bg@;
+  background-color: transparent;
+}
+
+.csstage .transparentbutton {
+  -gtk-icon-style: symbolic;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: 0;
+  color: #55616d;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+
+.csstage .transparentbutton image {
+  color: inherit;
+}
+
+.csstage .transparentbutton:hover, .csstage .transparentbutton:focus {
+  color: #1c2430;
+  background-color: #fdfefe;
+  border-color: #c9d2d7;
+}
+
+.csstage .transparentbutton:disabled, .csstage .transparentbutton:disabled image {
+  color: #8a959f;
+}
+
+.csstage .volumeslider {
+  min-height: 24px;
+  min-width: 100px;
+  color: #1c2430;
+  background-color: transparent;
+}

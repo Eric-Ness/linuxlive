@@ -89,6 +89,17 @@ class Plan:
         return f"{WALLPAPER_DIR}/{self.wallpaper_file}"
 
     @property
+    def panel_pins(self) -> tuple[str, ...]:
+        """The dock's apps as the desktop names them: Cinnamon's menu library adds
+        ":flatpak" to a Flatpak's, and finds nothing without it."""
+        return self.launchers(self.dock)
+
+    def launchers(self, names: tuple[str, ...]) -> tuple[str, ...]:
+        """Desktop file names, as this desktop looks them up."""
+        flatpaks = {f"{app.flatpak}.desktop" for app in self.apps} if self.desktop.id == "cinnamon" else set()
+        return tuple(f"{n}:flatpak" if n in flatpaks else n for n in names)
+
+    @property
     def dock(self) -> tuple[str, ...]:
         """The dock's (or panel's) pinned apps as desktop file names: the file
         manager, then the spec's settings.dock in order. Empty: the desktop's own."""

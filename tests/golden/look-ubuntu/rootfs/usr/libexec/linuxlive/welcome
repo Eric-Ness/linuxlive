@@ -20,7 +20,7 @@ WIDTH, HEIGHT, PANE, TITLEBAR = 780, 480, 300, 44
 
 CSS = b"""
 .ll-welcome .titlebar, .ll-welcome headerbar, .ll-welcome headerbar:backdrop {
-  background: none; border: none; box-shadow: none; min-height: 44px; padding: 0;
+  background: #fdfefe; border: none; box-shadow: none; min-height: 44px; padding: 0;
 }
 .ll-welcome headerbar { padding: 0 8px; }
 .ll-name { font-size: 25pt; font-weight: 600; color: #1c2430; }
