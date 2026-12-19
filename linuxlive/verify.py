@@ -300,7 +300,7 @@ def _check_settings(c: _Collector, plan: Plan, result: dict, where: str, *, live
     for name in s.hidden_apps:
         c.expect(states.get(name) in ("hidden", "absent"), f"{where}menu entry {name} is not shown ({states.get(name)!r})")
     if plan.dock and not kiosk:
-        want = " ".join(plan.dock)
+        want = " ".join(plan.panel_pins)
         c.expect(_fact(result, "dock_apps") == want, f"{where}the dock pins {want!r} (found {_fact(result, 'dock_apps')!r})")
     policies = firefox_policies_text(plan)
     if policies is not None:

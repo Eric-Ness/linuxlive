@@ -317,8 +317,8 @@ def test_gnome_dock_is_the_favourites_on_both_scopes():
 
 @pytest.mark.parametrize(("name", "dock"), [
     ("settings-fedora", "org.kde.dolphin.desktop org.kde.kcalc.desktop org.mozilla.firefox.desktop"),
-    ("settings-cinnamon", "nemo.desktop org.gnome.Chess.desktop org.videolan.VLC.desktop"),
-    ("lawndarts-ubuntu", "nemo.desktop org.videolan.VLC.desktop org.mozilla.firefox.desktop"),
+    ("settings-cinnamon", "nemo.desktop org.gnome.Chess.desktop:flatpak org.videolan.VLC.desktop:flatpak"),
+    ("lawndarts-ubuntu", "nemo.desktop org.videolan.VLC.desktop:flatpak org.mozilla.firefox.desktop:flatpak"),
 ])
 def test_kde_and_cinnamon_get_the_dock_for_their_setup(name, dock):
     ctx, _ = build_context(load_spec(EXAMPLES / f"{name}.yaml"))
@@ -331,6 +331,18 @@ def test_without_a_dock_nothing_is_pinned(workspace):
     ctx, _ = build_context(load_spec(write_spec(workspace, spec_data())))
     assert "LL_DOCK" not in text(ctx, "rootfs/usr/lib/linuxlive/branding.env")
     assert "favorite-apps" not in text(ctx, "rootfs/usr/share/glib-2.0/schemas/zz_linuxlive.gschema.override")
+
+
+@pytest.mark.parametrize(("name", "renamed"), [
+    ("settings-ubuntu", False),  # GNOME
+    ("settings-fedora", False),  # KDE
+    ("settings-cinnamon", True),
+])
+def test_only_cinnamon_pins_flatpaks_by_its_own_name(name, renamed):
+    plan = build_context(load_spec(EXAMPLES / f"{name}.yaml"))[1]
+    files, *apps = plan.dock
+    assert apps
+    assert plan.panel_pins == (files, *(f"{app}:flatpak" if renamed else app for app in apps))
 
 
 @pytest.mark.skipif(shutil.which("sh") is None, reason="needs a POSIX sh")
@@ -347,15 +359,15 @@ def test_finalize_pins_the_dock_in_cinnamons_panel_schema(tmp_path):
     shutil.copy(ROOT / "tests/data/grouped-window-list-settings-schema.json", schema)
     python = shutil.which("python3") or sys.executable
     script = (
-        'die() { echo "DIE: $*"; exit 1; }\nlog() { echo "LOG: $*"; }\n'
+        'set -eu\ndie() { echo "DIE: $*"; exit 1; }\nlog() { echo "LOG: $*"; }\n'
         f'python3() {{ "{Path(python).as_posix()}" "$@"; }}\n'
         + body.replace("/usr/share/cinnamon/applets/grouped-window-list@cinnamon.org/settings-schema.json", schema.as_posix())
-        + "LL_DOCK='nemo.desktop org.videolan.VLC.desktop org.mozilla.firefox.desktop'\npin_cinnamon_panel\n"
+        + "LL_DOCK='nemo.desktop org.videolan.VLC.desktop:flatpak org.mozilla.firefox.desktop:flatpak'\npin_cinnamon_panel\n"
     )
     out = subprocess.run(["sh", "-c", script], capture_output=True, text=True)
     assert out.returncode == 0, out.stdout + out.stderr
     data = json.loads(schema.read_text(encoding="utf-8"))
-    assert data["pinned-apps"]["default"] == ["nemo.desktop", "org.videolan.VLC.desktop", "org.mozilla.firefox.desktop"]
+    assert data["pinned-apps"]["default"] == ["nemo.desktop", "org.videolan.VLC.desktop:flatpak", "org.mozilla.firefox.desktop:flatpak"]
     assert data["group-apps"]["default"] is True  # the rest is left alone
 
 
