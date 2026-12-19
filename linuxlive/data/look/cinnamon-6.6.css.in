@@ -2426,7 +2426,7 @@ stage {
 }
 
 .menu-ll-tile {
-  width: 104px;
+  width: 96px;
   padding: 13px 4px 10px 4px;
   border-radius: 0;
   color: #1c2430;

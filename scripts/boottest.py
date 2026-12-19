@@ -403,6 +403,16 @@ def boot_shot(qmp: Qmp, workdir: Path, out: Path, result: dict) -> None:
 # A walk round the desktop for screenshots (--tour): keys QEMU types into the
 # live session, each step's picture named after it. Written for Cinnamon (Super
 # opens its menu, Super+C its calendar, Ctrl+Alt+L locks); used by the look spike.
+# The session's own terminal prepares the last two pictures, in the test
+# machine only: some recent files, and a screensaver that locks a live session
+# (Cinnamon's never does), so its lock screen can be seen.
+RECENT_FILES = (
+    "touch Documents/budget.ods Pictures/kitchen.png notes.txt; python3 -c \"import gi, os; gi.require_version('Gtk', '3.0'); "
+    "from gi.repository import Gtk, GLib; m = Gtk.RecentManager.get_default(); "
+    "[m.add_item('file://' + os.getcwd() + '/' + f) for f in ('notes.txt', 'Pictures/kitchen.png', 'Documents/budget.ods')]; "
+    "GLib.timeout_add(900, Gtk.main_quit); Gtk.main()\""
+)
+LOCK_LIVE = "sudo sed -i 's/return False/return True/' /usr/share/cinnamon-screensaver/util/utils.py; pkill -f cinnamon-screensaver"
 TOUR = [
     ("desktop", [], 0),
     ("menu", [["meta_l"]], 4),
@@ -412,14 +422,27 @@ TOUR = [
     ("welcome", [["alt", "f4"], 2, ["meta_l"], 2, "welcome", 2, ["ret"]], 8),
     ("files", [["alt", "f4"], 2, ["meta_l"], 2, "files", 2, ["ret"]], 8),
     ("calendar", [["meta_l", "c"]], 4),
-    ("menu-recent", [["esc"], 1, ["meta_l"]], 4),
+    ("terminal", [["esc"], 1, ["ctrl", "alt", "t"], 5, RECENT_FILES, ["ret"], 4, LOCK_LIVE, ["ret"]], 3),
+    ("menu-recent", [["alt", "f4"], 2, ["meta_l"]], 4),
     ("lock", [["esc"], 1, ["ctrl", "alt", "l"], 6, ["shift"]], 4),
 ]
-QCODES = {" ": "spc", "-": "minus", ".": "dot"}
+# US keyboard: QEMU's names for the keys that aren't a letter or digit, and what Shift makes.
+QCODES = {
+    " ": "spc", "-": "minus", "=": "equal", ".": "dot", ",": "comma", "/": "slash", ";": "semicolon", "'": "apostrophe",
+    "[": "bracket_left", "]": "bracket_right", "\\": "backslash", "`": "grave_accent",
+}  # fmt: skip
+SHIFTED = dict(zip('~!@#$%^&*()_+{}|:"<>?', "`1234567890-=[]\\;',./"))
 
 
-def send_keys(qmp: "Qmp", keys: list[str]) -> None:
-    qmp.command("send-key", keys=[{"type": "qcode", "data": k} for k in keys], **{"hold-time": 120})
+def typed(ch: str) -> list[str]:
+    """The keys that type a character."""
+    if ch.isupper() or ch in SHIFTED:
+        return ["shift", *typed(SHIFTED.get(ch, ch.lower()))]
+    return [QCODES.get(ch, ch)]
+
+
+def send_keys(qmp: "Qmp", keys: list[str], hold: int = 120) -> None:
+    qmp.command("send-key", keys=[{"type": "qcode", "data": k} for k in keys], **{"hold-time": hold})
 
 
 def tour(qmp: "Qmp", workdir: Path, out: Path, presence: "Presence", result: dict) -> None:
@@ -431,8 +454,9 @@ def tour(qmp: "Qmp", workdir: Path, out: Path, presence: "Presence", result: dic
                     presence.sleep(step)
                 elif isinstance(step, str):
                     for ch in step:
-                        send_keys(qmp, [QCODES.get(ch, ch)])
-                        time.sleep(0.08)
+                        # QEMU queues keys and drops what a full queue can't take.
+                        send_keys(qmp, typed(ch), hold=30)
+                        time.sleep(0.1)
                 else:
                     send_keys(qmp, step)
             presence.sleep(wait)

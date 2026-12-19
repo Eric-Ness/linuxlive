@@ -139,7 +139,7 @@ stage {
 // The front page menu@linuxlive adds: apps to hand, then the latest files.
 .menu-ll-home { padding: 12px 12px 0 12px; }
 .menu-ll-tile {
-  width: 104px;
+  width: 96px; // four of them, and the page's own edges, in the menu's 440
   padding: 13px 4px 10px 4px;
   border-radius: 0;
   color: $fg_color;
