@@ -3,6 +3,7 @@
 of paper, and a few first steps beside it. Python and GTK 3 come with Cinnamon
 (its settings are written in them), so the look adds no packages for it."""
 
+import json
 import os
 import shlex
 import shutil
@@ -19,22 +20,13 @@ BRANDING = "/usr/lib/linuxlive/branding.env"
 DONE = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "linuxlive", "welcome-done")
 WIDTH, HEIGHT, PANE, TITLEBAR = 780, 480, 300, 44
 
-CSS = b"""
-.ll-welcome .titlebar, .ll-welcome headerbar, .ll-welcome headerbar:backdrop {
-  background: #fdfefe; border: none; box-shadow: none; min-height: 44px; padding: 0;
-}
-.ll-welcome headerbar { padding: 0 8px; }
-.ll-name { font-size: 25pt; font-weight: 600; color: #1c2430; }
-.ll-ask { font-size: 14pt; font-weight: 600; }
-.ll-quiet { color: #55616d; }
-.ll-steps, .ll-steps row { background: none; }
-.ll-steps row { padding: 12px 2px; border-top: 1px solid #e1e7ea; }
-.ll-steps row:hover { background-color: #f4f7f8; }
-.ll-step { font-weight: 600; }
-.ll-arrow { color: #8a959f; }
-.ll-steps row:hover .ll-arrow { color: #1c2430; }
-.ll-foot { border-top: 1px solid #e1e7ea; padding: 14px 32px; }
-"""
+# The style's rules for this window, and its colours.
+LOOK = "/usr/share/linuxlive/look"
+
+
+def colours() -> dict:
+    with open(f"{LOOK}/style.json", encoding="utf-8") as f:
+        return {name: tuple(int(value[i : i + 2], 16) / 255 for i in (1, 3, 5)) for name, value in json.load(f)["colours"].items()}
 
 
 def branding() -> dict:
@@ -84,9 +76,7 @@ class Welcome(Gtk.Window):
         self.set_position(Gtk.WindowPosition.CENTER)
         self.set_icon_name("linuxlive-welcome")
         self.get_style_context().add_class("ll-welcome")
-        self.accent = Gdk.RGBA()
-        if not self.accent.parse(b.get("LL_LOOK_ACCENT", "")):
-            self.accent.parse("#c4552b")
+        self.colours = colours()
 
         # The sheet runs the window's full height, so the title bar is in two
         # parts as well: the top of the sheet, and the window's buttons.
@@ -124,7 +114,7 @@ class Welcome(Gtk.Window):
         # The gradient, a band for each row of pixels.
         for y in range(offset, offset + area.get_allocated_height()):
             t = y / tall
-            cr.set_source_rgb(*((a + (b - a) * t) / 255 for a, b in ((239, 219), (243, 226), (245, 230))))
+            cr.set_source_rgb(*(a + (b - a) * t for a, b in zip(self.colours["paper_2"], self.colours["hairline"])))
             cr.rectangle(0, y, PANE, 1)
             cr.fill()
         # A second sheet over its corner, edged in the accent.
@@ -132,12 +122,12 @@ class Welcome(Gtk.Window):
         cr.line_to(PANE, 0)
         cr.line_to(PANE, tall * 0.62)
         cr.close_path()
-        cr.set_source_rgb(0.99, 0.995, 0.995)
+        cr.set_source_rgb(*self.colours["paper"])
         cr.fill()
         cr.move_to(PANE * 0.75, 0)
         cr.line_to(PANE, tall * 0.62)
         cr.set_line_width(2)
-        cr.set_source_rgb(self.accent.red, self.accent.green, self.accent.blue)
+        cr.set_source_rgb(*self.colours["accent_bg"])
         cr.stroke()
         return False
 
@@ -218,7 +208,7 @@ def main() -> None:
     if "--login" in sys.argv[1:] and not wanted_at_login():
         return
     provider = Gtk.CssProvider()
-    provider.load_from_data(CSS)
+    provider.load_from_path(f"{LOOK}/welcome.css")
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
     window = Welcome(branding())
     window.connect("destroy", Gtk.main_quit)

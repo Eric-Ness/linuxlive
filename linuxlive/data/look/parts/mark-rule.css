@@ -1,0 +1,10 @@
+/* Title bars are ruled off, as a chart's margin is: a thick line and a thin one. */
+headerbar.titlebar, .titlebar:not(headerbar) {
+  background-image: linear-gradient(to top, @accent_bg@ 0, @accent_bg@ 2px, @title@ 2px, @title@ 4px, @accent_bg@ 4px, @accent_bg@ 5px, transparent 5px);
+  border-color: @accent_bg@;
+}
+headerbar.titlebar:backdrop, .titlebar:not(headerbar):backdrop {
+  background-image: linear-gradient(to top, @title_ink_3@ 0, @title_ink_3@ 1px, transparent 1px);
+  border-color: @title_line@;
+}
+headerbar.default-decoration, .default-decoration.titlebar:not(headerbar) { padding-bottom: 7px; }

@@ -1,0 +1,52 @@
+{
+  "apps": [
+    {
+      "flatpak": "org.mozilla.firefox",
+      "id": "firefox",
+      "name": "Firefox"
+    },
+    {
+      "flatpak": "org.videolan.VLC",
+      "id": "vlc",
+      "name": "VLC"
+    }
+  ],
+  "base": {
+    "id": "ubuntu",
+    "label": "Ubuntu 26.04 LTS",
+    "release": "26.04"
+  },
+  "base_image": "public.ecr.aws/docker/library/ubuntu:26.04",
+  "branding": {
+    "accent_color": "#b9822f",
+    "gnome_accent": null,
+    "logo": "/usr/share/pixmaps/linuxlive-logo.png",
+    "look": "linuxlive",
+    "style": {
+      "colors": {
+        "bar": "#0c2b3a",
+        "ink": "#12303d",
+        "main": "#12485a",
+        "paper": "#f7f1e3"
+      },
+      "start": "chart"
+    },
+    "wallpaper": "/usr/share/backgrounds/linuxlive/wallpaper.jpg"
+  },
+  "desktop": {
+    "id": "cinnamon",
+    "label": "Cinnamon",
+    "shell_process": "cinnamon"
+  },
+  "id": "tikihead-look",
+  "iso": {
+    "arch": "amd64",
+    "file_name": "tikihead-look-0.4-ubuntu-amd64.iso",
+    "kernel_args": "boot=casper quiet splash ---",
+    "layout": "casper",
+    "persistence": false,
+    "volume_id": "TIKIHEAD_LOOK_0_4"
+  },
+  "name": "Tiki Head Linux",
+  "version": "0.4"
+}

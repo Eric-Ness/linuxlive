@@ -1,0 +1,10 @@
+/* The window in use: a line across its top. */
+headerbar.titlebar, .titlebar:not(headerbar) {
+  background-image: linear-gradient(to right, @accent_bg@, @accent_bg@);
+  background-size: 100% 2px;
+  background-position: 0 0;
+  background-repeat: no-repeat;
+}
+headerbar.titlebar:backdrop, .titlebar:not(headerbar):backdrop {
+  background-image: linear-gradient(to right, @title_line@, @title_line@);
+}

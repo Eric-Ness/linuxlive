@@ -1,0 +1,29 @@
+# Example spec (spike, docs/spikes/cinnamon-desktop.md): Tiki Head Linux in the
+# linuxlive look's chart style, Ubuntu 26.04 with Cinnamon. Built by hand:
+# spike.yml with only: look-tikihead. Not Tiki Head itself, which is its own
+# repository (Eric-Ness/tiki-head-linux) and uses GNOME.
+schema_version: 1
+name: Tiki Head Linux
+id: tikihead-look
+version: "0.4"
+base: ubuntu
+desktop: cinnamon
+apps:
+  - firefox
+  - vlc
+branding:
+  wallpaper: assets/tikihead/wallpaper.jpg
+  logo: assets/tikihead/logo.png
+  accent_color: "#b9822f" # brass
+  look: linuxlive
+  style:
+    start: chart
+    colors:
+      paper: "#f7f1e3" # chart paper
+      ink: "#12303d"
+      main: "#12485a" # shallow water
+      bar: "#0c2b3a" # deep water
+settings:
+  dock:
+    - firefox
+    - vlc

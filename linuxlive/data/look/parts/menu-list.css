@@ -1,0 +1,14 @@
+/* Menu: one numbered line for each app, as a log has them. */
+.menu-ll-popup { padding: 0 0 4px 0; }
+.menu-search-box { padding: 6px 14px 8px 14px; }
+.menu-ll-prompt { color: @accent@; font-weight: bold; padding-right: 10px; }
+.menu-ll-home { padding: 6px 0 0 0; }
+.menu-ll-tile { width: auto; padding: 6px 14px; border-radius: 0; }
+.menu-ll-tile:hover, .menu-ll-tile:selected { background-color: @sel@; color: @sel_ink@; }
+.menu-ll-tile-box { spacing: 14px; }
+.menu-ll-tile-label { font-size: 9.5pt; max-width: 220px; }
+.menu-ll-number { color: @accent@; font-weight: bold; }
+.menu-ll-kind { color: @ink_3@; font-size: 8.5pt; }
+.menu-ll-bar { margin-top: 6px; padding: 8px 8px 2px 14px; border-color: @hairline@; border-top-width: 1px; }
+.menu-ll-file { padding: 5px 14px; border-radius: 0; }
+.menu-ll-popup .menu-ll-footer { padding: 4px 8px 0 14px; }

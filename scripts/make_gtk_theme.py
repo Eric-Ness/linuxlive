@@ -4,14 +4,14 @@
 Fetches Adwaita's Sass at a GTK 3.24 release, sets its colours to the look's
 (linuxlive/data/look/sass/gtk/_colors.scss), replaces its drawing mixins with
 flat ones (_drawing.scss), adds the look's own rules (_linuxlive.scss) and
-compiles it. Like make_cinnamon_theme.py, it compiles twice with stand-in
-accents and leaves a placeholder for every colour drawn from them.
+compiles it. Like make_cinnamon_theme.py, it compiles with sets of stand-ins
+and leaves a placeholder for everything drawn from them.
 
     pip install libsass   # only for this script, not for building distros
     python scripts/make_gtk_theme.py
 
-Writes linuxlive/data/look/gtk-3.24.css.in. Square corners come after it, from
-gtk-square.css (scripts/make_gtk_square.py).
+Writes linuxlive/data/look/gtk-3.24.css.in. For a style with square corners,
+gtk-square.css (scripts/make_gtk_square.py) comes after it.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from make_cinnamon_theme import LOOK, STAND_INS, templatize  # noqa: E402
+from make_cinnamon_theme import LOOK, SETS, templatize, variables  # noqa: E402
 
 RELEASE = "3.24.52"
 CACHE = ROOT / "build" / "gtk-sass" / RELEASE
@@ -57,16 +57,20 @@ def compile_with(upstream: Path, stand_in: dict[str, str]) -> str:
         return path.read_text(encoding="utf-8")
 
     ours = LOOK / "sass" / "gtk"
-    colours = read(ours / "_colors.scss")
-    for name, value in STAND_INS[0].items():
-        colours = colours.replace(value, stand_in[name])
+    colours = variables(stand_in) + read(ours / "_colors.scss")
     drawing = once(read(upstream / "_drawing.scss"), "@mixin button(", "@mixin adwaita_button(")
-    # Selected items in ink on a wash, not white on the accent.
+    # Selected items in the style's own way, not white on the accent.
     common = read(upstream / "_common.scss")
-    common = once(common, "%selected_items {\n  background-color: $selected_bg_color;", "%selected_items {\n  background-color: $wash;")
-    common = re.sub(r"mix\(\$(?:backdrop_)?selected_fg_color, [^()]*\)", "$ink_2", common)
+    common = once(common, "%selected_items {\n  background-color: $selected_bg_color;", "%selected_items {\n  background-color: $ll_sel;")
+    common = re.sub(r"mix\(\$(?:backdrop_)?selected_fg_color, [^()]*\)", "$ll_sel_ink", common)
     common = re.sub(r"mix\(\$fg_color, \$selected_bg_color, 10%\)", "$hairline_2", common)
-    common = re.sub(r"\$(?:backdrop_)?selected_fg_color", "$ink", common)
+    common = re.sub(r"\$(?:backdrop_)?selected_fg_color", "$ll_sel_ink", common)
+    # The style's corners. Radii worked out from others would come out wrong for square ones.
+    for old, new in (("$button_radius: 5px;", "$button_radius: $rs;"), ("$menu_radius: 5px;", "$menu_radius: $rs;"),
+                     ("$window_radius: $button_radius + 3;", "$window_radius: $r;"), ("$popover_radius: $button_radius + 4;", "$popover_radius: $r;"),
+                     ("-gtk-outline-radius: $button-radius - 2;", "-gtk-outline-radius: $rs;")):  # fmt: skip
+        common = once(common, old, new)
+    common = common.replace("border-top-left-radius: 7px", "border-top-left-radius: $r").replace("border-top-right-radius: 7px", "border-top-right-radius: $r")
     # Tints Adwaita works out from its blue, which mean nothing for another accent.
     common = re.sub(r"desaturate\(\$(?:link|checkradio_bg)_color, 100%\)", "$ink_3", common)
     common = re.sub(r"darken\(\$(?:selected_bg|selected_borders|accent|progress_bg)_color, *\d+%\)", "$selected_bg_color", common)
@@ -88,10 +92,7 @@ def compile_with(upstream: Path, stand_in: dict[str, str]) -> str:
 
 def main() -> int:
     upstream = fetch()
-    css = templatize(*(compile_with(upstream, s) for s in STAND_INS))
-    for value in (v for s in STAND_INS for v in s.values()):
-        if value.lower() in css.lower():
-            raise SystemExit(f"a stand-in colour is left in the GTK theme: {value}")
+    css = templatize(*(compile_with(upstream, s) for s in SETS))
     if "url(" in css.replace(f'url("{ASSETS}', "").replace(f"url('{ASSETS}", ""):
         print("note: some url() is not one of Adwaita's assets")
     out = LOOK / "gtk-3.24.css.in"

@@ -264,7 +264,9 @@ apply_look() {
 	if command -v gtk-update-icon-cache >/dev/null; then gtk-update-icon-cache -q -f "$icons"; fi
 	log "look: icons, $(find "$icons" -type f -name '*.svg' | wc -l) of the look's own and $(find "$icons" -type l | wc -l) links"
 
-	fc-list : family | tr ',' '\n' | grep -qx 'Inter' || die "the linuxlive look's font, Inter, is not installed"
+	for font in "$LL_LOOK_FONT" "$LL_LOOK_TITLE_FONT"; do
+		fc-list : family | tr ',' '\n' | grep -qx "$font" || die "the linuxlive look's font, $font, is not installed"
+	done
 
 	# The menu: a copy of this Cinnamon's own menu applet, as menu@linuxlive,
 	# with main() wrapped to add a front page (favourites, recent files), a
@@ -281,7 +283,7 @@ apply_look() {
 	sed -i 's/^function main(/function _upstreamMain(/' "$menu/applet.js"
 	cat /usr/share/linuxlive/look/menu.js >>"$menu/applet.js"
 	# Its smallest size when dragged, below the look's compact default.
-	sed -i 's/^const POPUP_MIN_WIDTH = [0-9]*;/const POPUP_MIN_WIDTH = 400;/; s/^const POPUP_MIN_HEIGHT = [0-9]*;/const POPUP_MIN_HEIGHT = 320;/' "$menu/applet.js"
+	sed -i 's/^const POPUP_MIN_WIDTH = [0-9]*;/const POPUP_MIN_WIDTH = 320;/; s/^const POPUP_MIN_HEIGHT = [0-9]*;/const POPUP_MIN_HEIGHT = 320;/' "$menu/applet.js"
 	# The applet names itself in its code too (its settings are looked up as
 	# menu@cinnamon.org's), so every mention is renamed, not only metadata.json.
 	find "$menu" -name '*.js' -exec sed -i 's/menu@cinnamon\.org/menu@linuxlive/g' {} +
@@ -291,26 +293,23 @@ apply_look() {
 		die "the look's menu applet still names menu@cinnamon.org"
 	log "look: menu applet menu@linuxlive, from Cinnamon's menu@cinnamon.org"
 
+	# A second calendar applet, for the layouts with the date at one end of the
+	# panel and the time at the other: an applet's defaults are for all its copies.
+	if grep -q '"date@linuxlive"' /usr/share/linuxlive/look/style.json; then
+		date=/usr/share/cinnamon/applets/date@linuxlive
+		rm -rf "$date"
+		cp -a /usr/share/cinnamon/applets/calendar@cinnamon.org "$date"
+		find "$date" \( -name '*.js' -o -name '*.json' \) -exec sed -i 's/calendar@cinnamon\.org/date@linuxlive/g' {} +
+		sed -i 's/"name": *"Calendar"/"name": "Date (linuxlive)"/' "$date/metadata.json"
+		grep -q '"uuid": "date@linuxlive"' "$date/metadata.json" || die "could not rename the look's date applet"
+	fi
+
 	# Applet defaults live in each applet's settings schema; keys differ
 	# between Cinnamon versions, so only the ones this Cinnamon has are set.
-	LL_NAME="$LL_NAME" python3 - <<'PY' || die "could not set the look's applet defaults"
-import json, os
-changes = {
-    "menu@linuxlive": {
-        # 6.4: no favourites column or places, quieter categories.
-        "favbox-show": False, "show-places": False, "show-category-icons": False,
-        "application-icon-size": 20,
-        # Compact: Cinnamon's own is 590 by 515.
-        "popup-width": 440, "popup-height": 390,
-        # 6.6: no avatar; the search box on top.
-        "show-avatar": False, "search-position": "top",
-        # The panel button: the distro's name, no icon.
-        "menu-custom": True, "menu-label": os.environ["LL_NAME"], "menu-icon": "linuxlive-mark", "menu-icon-size": 20,
-    },
-    "calendar@cinnamon.org": {"use-custom-format": True, "custom-format": "%a %e %b  %H:%M"},
-    # The panel lists apps by name (2: the app's name), not as bare icons.
-    "grouped-window-list@cinnamon.org": {"title-display": 2},
-}
+	python3 - <<'PY' || die "could not set the look's applet defaults"
+import json
+with open("/usr/share/linuxlive/look/style.json", encoding="utf-8") as f:
+    changes = json.load(f)["applets"]
 for applet, keys in changes.items():
     path = f"/usr/share/cinnamon/applets/{applet}/settings-schema.json"
     with open(path, encoding="utf-8") as f:
@@ -330,7 +329,7 @@ PY
 	greeter=/etc/lightdm/slick-greeter.conf
 	"$INI" "$greeter" Greeter theme-name linuxlive
 	"$INI" "$greeter" Greeter icon-theme-name linuxlive
-	"$INI" "$greeter" Greeter font-name "Inter 11"
+	"$INI" "$greeter" Greeter font-name "$LL_LOOK_FONT 11"
 	log "look: linuxlive, accent $LL_LOOK_ACCENT"
 }
 

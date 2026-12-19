@@ -1,0 +1,21 @@
+/* Layout: a bar down the left, icons only, the time at its foot. */
+.panel-left, .panel-right { box-shadow: none; border-color: @panel_line@; }
+.panel-left { border-right-width: 1px; }
+.panelLeft.vertical, .panelRight.vertical { padding: 0; }
+.vertical .applet-box { padding: 7px 0; margin: 0; }
+.applet-box.menu-ll-button, .vertical .applet-box.menu-ll-button { padding: 12px 0; border-radius: 0; }
+.grouped-window-list-item-box, .grouped-window-list-item-box.left {
+  border-radius: 0;
+  margin: 0;
+  padding: 10px 0;
+  border-left-width: 0;
+}
+.grouped-window-list-item-box:focus, .grouped-window-list-item-box.left:focus {
+  border-width: 0;
+  border-color: @panel_mark@;
+  border-left-width: 3px;
+  border-bottom-width: 0;
+  padding-top: 10px;
+  background-color: @panel_wash@;
+}
+.panelRight.vertical .applet-box:last-child { padding: 10px 0 14px 0; border-left-width: 0; font-size: 9pt; font-weight: bold; text-align: center; }

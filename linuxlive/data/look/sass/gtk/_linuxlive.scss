@@ -1,6 +1,6 @@
 // linuxlive look, GTK 3: what makes it ours, after all of Adwaita's rules.
 
-// ---- Selections: a wash of grey, in ink. Text being selected takes the accent.
+// ---- Selections. Text being selected takes the accent.
 selection, entry selection, textview text selection, label selection {
   &, &:focus, &:backdrop {
     color: $ink;
@@ -8,35 +8,40 @@ selection, entry selection, textview text selection, label selection {
   }
 }
 row, list row {
-  &:selected { &, label, image { color: $ink; } }
+  &:selected { &, label, image { color: $ll_sel_ink; } }
 }
 
-// ---- Title bars: one sheet with the toolbar below, and the folders' tab at
-// the top left of the window in use. Cinnamon's window manager draws its own
-// frames from these rules too (as headerbar.titlebar.default-decoration).
-$tab: 40px 3px;
+// ---- Title bars: the paper or the main colour. What marks the window in use
+// (a tab, a rule, a line) is one of ../../parts/mark-*.css. Cinnamon's window
+// manager draws its own frames from these rules too (as
+// headerbar.titlebar.default-decoration).
 headerbar, .titlebar:not(headerbar) {
-  background-color: $paper;
+  color: $ll_title_ink;
+  background-color: $ll_title;
   background-image: none;
-  border-color: $hairline;
+  border-color: $ll_title_line;
   box-shadow: none;
-  .title { font-weight: 600; color: $ink; }
-  .subtitle { color: $ink_2; }
+  .title { font-family: "LLTitle"; font-weight: 7919; color: $ll_title_ink; }
+  .subtitle { color: $ll_title_ink_2; }
   &:backdrop {
-    background-color: $paper;
-    border-color: $hairline;
+    color: $ll_title_ink_2;
+    background-color: $ll_title;
+    border-color: $ll_title_line;
     box-shadow: none;
-    .title { color: $ink_3; }
+    .title { color: $ll_title_ink_3; }
   }
 }
-headerbar { min-height: 42px; padding: 0 8px 0 12px; }
-headerbar.titlebar, .titlebar:not(headerbar) {
-  background-image: linear-gradient(to right, $selected_bg_color, $selected_bg_color);
-  background-size: $tab;
-  background-position: 0 0;
-  background-repeat: no-repeat;
-  &:backdrop { background-image: linear-gradient(to right, $hairline_2, $hairline_2); }
+// An app's own buttons in its header.
+headerbar button:not(.suggested-action):not(.destructive-action):not(.titlebutton) {
+  &, &:backdrop { color: $ll_title_ink; border-color: $ll_title_line; background-image: image($ll_title); }
+  &:hover, &:checked, &:active { color: $ll_title_ink; border-color: $ll_title_line; background-image: image($ll_title_wash); }
+  &:disabled { color: $ll_title_ink_3; border-color: $ll_title_line; background-image: image($ll_title); }
+  &.flat { border-color: transparent; }
 }
+headerbar { min-height: 42px; padding: 0 8px 0 12px; }
+window:not(.maximized):not(.tiled):not(.fullscreen) > headerbar.titlebar,
+window:not(.maximized):not(.tiled):not(.fullscreen) > .titlebar,
+headerbar.default-decoration, .default-decoration.titlebar:not(headerbar) { border-radius: $r $r 0 0; }
 headerbar.default-decoration, .default-decoration.titlebar:not(headerbar) {
   min-height: 32px;
   padding: 4px 6px 2px 6px;
@@ -48,15 +53,15 @@ headerbar button.titlebutton, .titlebar button.titlebutton, button.titlebutton {
   min-width: 32px; min-height: 28px;
   margin: 0; padding: 0;
   border: none;
-  border-radius: 0;
-  color: $ink_2;
+  border-radius: $rs;
+  color: $ll_title_ink_2;
   background-color: transparent;
   background-image: none;
   box-shadow: none;
-  &:hover { color: $ink; background-color: $wash; background-image: none; }
-  &:active { background-color: $hairline_2; background-image: none; }
-  &.close:hover { color: white; background-color: $ink; }
-  &:backdrop { color: $ink_3; }
+  &:hover { color: $ll_title_ink; background-color: $ll_title_wash; background-image: none; }
+  &:active { background-color: $ll_title_line; background-image: none; }
+  &.close:hover { color: $ll_title; background-color: $ll_title_ink; }
+  &:backdrop { color: $ll_title_ink_3; }
 }
 
 // ---- Controls
@@ -68,8 +73,8 @@ entry, spinbutton:not(.vertical) {
 button {
   min-height: 22px;
   &.suggested-action, &.suggested-action:backdrop {
-    &, label, image { color: white; }
-    &:disabled { &, label { color: white; } }
+    &, label, image { color: $ll_on_go; }
+    &:disabled { &, label { color: $ll_on_go; } }
   }
   &:focus { outline-color: $ink_3; }
 }
@@ -132,7 +137,7 @@ menubar {
   > menuitem:hover { color: $ink; box-shadow: none; background-color: $wash; }
 }
 modelbutton.flat:hover, .menuitem.button.flat:hover { color: $ink; background-color: $wash; }
-tooltip.background { background-color: $ink; label { color: white; } }
+tooltip.background { background-color: $ink; label { color: $paper; } }
 
 // ---- Bars and frames
 .primary-toolbar, toolbar, .primary-toolbar:backdrop, toolbar:backdrop {
@@ -142,7 +147,7 @@ tooltip.background { background-color: $ink; label { color: white; } }
   box-shadow: none;
 }
 .sidebar, placessidebar, stacksidebar { background-color: $paper_2; }
-placessidebar row:selected, stacksidebar row:selected, .sidebar row:selected { background-color: $wash; }
+placessidebar row:selected, stacksidebar row:selected, .sidebar row:selected { background-color: $ll_sel; }
 frame > border, .frame { border-color: $hairline; }
 scrollbar { border: none; background-color: transparent; trough { background-color: transparent; } }
 treeview.view header button {
@@ -184,10 +189,10 @@ decoration {
     -NemoPlacesTreeView-disk-full-bg-color: $hairline_2;
     -NemoPlacesTreeView-disk-full-fg-color: $ink_3;
     &:hover { background-color: transparentize($wash, 0.4); }
-    &:selected { &, &:focus, &:backdrop { color: $ink; background-color: $wash; } }
+    &:selected { &, &:focus, &:backdrop { color: $ll_sel_ink; background-color: $ll_sel; } }
   }
   paned > separator { background-color: $hairline; background-image: none; }
-  .floating-bar { color: white; background-color: $ink; border: none; padding: 4px 10px; }
+  .floating-bar { color: $paper; background-color: $ink; border: none; padding: 4px 10px; }
 }
 
 // ---- The lock screen. cinnamon-screensaver leaves its own rules out when a
@@ -204,23 +209,23 @@ $pale: $hairline_2;
   }
   .auth-message { font-size: 10pt; font-weight: 400; color: #f2b0a8; }
   .caps-message { font-size: 10pt; font-weight: 400; color: $pale; }
-  .framedimage { border: 1px solid $hairline_2; border-radius: 0; background-color: $paper; }
+  .framedimage { border: 1px solid $hairline_2; border-radius: $rs; background-color: $paper; }
   .passwordentry {
     min-height: 38px;
     font-size: 11pt; font-weight: 400;
     color: $ink;
     border: 1px solid $hairline_2;
-    border-radius: 0;
+    border-radius: $rs;
     background-color: $paper;
     background-image: none;
-    box-shadow: 0 6px 18px rgba(28, 36, 48, 0.10);
+    box-shadow: 0 6px 18px transparentize($ink, 0.9);
     &:hover { border-color: $ink_3; }
     &:focus { border-color: $ink_2; }
     &:backdrop { color: $ink_2; }
     image.left { padding-right: 12px; color: $ink_2; }
     progress {
       margin: 0; padding: 0;
-      border-width: 0 0 2px; border-radius: 0; border-color: $selected_bg_color;
+      border-width: 0 0 2px; border-radius: $rs; border-color: $selected_bg_color;
       background-color: transparent;
     }
   }
@@ -228,13 +233,13 @@ $pale: $hairline_2;
     -gtk-icon-style: symbolic;
     padding: 8px;
     border: 1px solid transparent;
-    border-radius: 0;
+    border-radius: $rs;
     color: $pale;
     background-color: transparent;
     background-image: none;
     box-shadow: none;
     image { color: inherit; }
-    &:hover, &:focus { color: $paper; background-color: rgba(253, 254, 254, 0.12); border-color: transparent; }
+    &:hover, &:focus { color: $paper; background-color: transparentize($paper, 0.88); border-color: transparent; }
     &:disabled, &:disabled image { color: $ink_3; }
   }
   .volumeslider { min-height: 24px; min-width: 100px; color: $paper; background-color: transparent; }

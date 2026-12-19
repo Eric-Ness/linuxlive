@@ -68,7 +68,7 @@ RUN set -eux; \
     apt-get clean; \
     rm -rf /var/lib/apt/lists/*
 
-# The linuxlive look: its icon theme's base and its font.
+# The linuxlive look: its icon theme's base and its fonts.
 RUN set -eux; \
     apt-get update; \
     apt-get install -y papirus-icon-theme fonts-inter; \

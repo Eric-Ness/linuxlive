@@ -6,12 +6,15 @@
 //
 // linuxlive's finalize copies Cinnamon's own menu applet to menu@linuxlive,
 // renames its main() to _upstreamMain() and appends this file, so everything
-// but this page stays the image's Cinnamon menu. It uses the applet's own
+// but this page stays the image's Cinnamon menu. The spec's style picks one of
+// four: tiles (apps in a grid), banner (a grid under the distro's name on its
+// wallpaper, files beside it), list (a numbered line for each app) or rail (as
+// tall as the screen, a line on what each app is for). It uses the applet's own
 // imports (St, Clutter, Cinnamon, Gio, GLib, Pango, PopupMenu, Util, DocInfo)
 // and its appsys and privacy constants. If a part fails, the stock menu stays.
 
 const LINUXLIVE_BRANDING = "/usr/lib/linuxlive/branding.env";
-const LINUXLIVE_COLUMNS = 4;
+const LINUXLIVE_STYLE = "/usr/share/linuxlive/look/style.json";
 const LINUXLIVE_PINNED = 8;
 const LINUXLIVE_RECENT = 3;
 const LinuxliveTooltips = imports.ui.tooltips;
@@ -36,6 +39,34 @@ function _linuxliveBranding() {
         global.logError("linuxlive menu: could not read " + LINUXLIVE_BRANDING + ": " + e);
     }
     return values;
+}
+
+// The style, as the compiler worked it out (linuxlive/compiler/look.py).
+const LinuxliveStyle = (() => {
+    let style = { menu: "tiles", tile_icon: 24, menu_icon: 0, greeting: "" };
+    try {
+        let [ok, bytes] = GLib.file_get_contents(LINUXLIVE_STYLE);
+        if (ok)
+            Object.assign(style, JSON.parse(imports.byteArray.toString(bytes)));
+    } catch (e) {
+        global.logError("linuxlive menu: could not read " + LINUXLIVE_STYLE + ": " + e);
+    }
+    return style;
+})();
+
+// What kind of app: the first of its categories that says something.
+const LINUXLIVE_KINDS = {
+    Game: "games", Graphics: "pictures", AudioVideo: "media", Audio: "media", Video: "media", Network: "internet",
+    Office: "office", Development: "code", Education: "learning", Science: "science", Settings: "settings",
+    FileManager: "files", System: "system", Utility: "tools",
+};
+function _linuxliveKind(app) {
+    let info = app.get_app_info();
+    let categories = ((info && info.get_categories()) || "").split(";");
+    for (let kind in LINUXLIVE_KINDS)
+        if (categories.includes(kind))
+            return _(LINUXLIVE_KINDS[kind]);
+    return "";
 }
 
 function _linuxliveIcon(name, size, style_class) {
@@ -68,9 +99,21 @@ class LinuxliveHome {
         this.applet = applet;
         this.items = [];
         this.selected = -1;
-        this.actor = new St.BoxLayout({ style_class: 'menu-ll-home', vertical: true });
+        this.kind = LinuxliveStyle.menu;
+        this.lines = this.kind === "list" || this.kind === "rail";
+        this.columns = this.lines ? 1 : 4;
+        // The banner menu's files go in a second column, the others' below the apps.
+        let beside = this.kind === "banner";
+        this.actor = new St.BoxLayout({ style_class: 'menu-ll-home', vertical: !beside });
         this.grid = new St.BoxLayout({ vertical: true });
-        this.actor.add(this.grid);
+        let side = this.actor;
+        if (beside) {
+            this.actor.add(this.grid, { expand: true, x_fill: true, y_fill: false, y_align: St.Align.START });
+            side = new St.BoxLayout({ style_class: 'menu-ll-side', vertical: true });
+            this.actor.add(side, { y_fill: true });
+        } else {
+            this.actor.add(this.grid);
+        }
 
         let bar = new St.BoxLayout({ style_class: 'menu-ll-bar', vertical: false });
         bar.add(_linuxliveLabel(_("Recent"), 'menu-ll-heading'), { expand: true, x_fill: true, y_fill: false });
@@ -79,11 +122,20 @@ class LinuxliveHome {
         link.add(_linuxliveLabel(_("All apps"), ''), { y_fill: false });
         link.add(_linuxliveIcon('linuxlive-arrow', 14), { y_fill: false });
         this.allApps.set_child(link);
-        bar.add(this.allApps, { y_fill: false });
-        this.actor.add(bar);
-
         this.recent = new St.BoxLayout({ vertical: true });
-        this.actor.add(this.recent);
+        if (beside) {
+            side.add(_linuxliveLabel(_("Recent"), 'menu-ll-heading'));
+            side.add(this.recent);
+            side.add(_linuxliveLabel(_("Places"), 'menu-ll-heading'));
+            this.places = new St.BoxLayout({ vertical: true });
+            side.add(this.places);
+            side.add(new St.Widget(), { expand: true });
+            side.add(this.allApps, { x_fill: false, x_align: St.Align.START });
+        } else {
+            bar.add(this.allApps, { y_fill: false });
+            side.add(bar);
+            side.add(this.recent);
+        }
 
         // Back from the list of all apps.
         this.back = this._button('menu-ll-link menu-ll-back', () => {
@@ -97,9 +149,12 @@ class LinuxliveHome {
 
         applet.right_box.insert_child_above(this.actor, applet.searchBox);
         applet.right_box.insert_child_above(this.back, applet.searchBox);
+        if (this.kind === "rail")
+            applet.right_box.insert_child_at_index(_linuxliveLabel(_linuxliveBranding().LL_NAME || "", 'menu-ll-name'), 0);
 
-        applet.searchEntry.hint_text = _("Search apps and files");
-        applet.searchEntry.set_primary_icon(_linuxliveIcon('edit-find', 16, 'menu-search-entry-icon'));
+        applet.searchEntry.hint_text = this.kind === "list" ? _("type to search") : _("Search apps and files");
+        applet.searchEntry.set_primary_icon(this.kind === "list" ? _linuxliveLabel(">", 'menu-ll-prompt')
+            : _linuxliveIcon('edit-find', 16, 'menu-search-entry-icon'));
         // The entry's own magnifier on the right would be a second one.
         applet._searchInactiveIcon.opacity = 0;
 
@@ -151,8 +206,19 @@ class LinuxliveHome {
         this.grid.destroy_all_children();
         this.recent.destroy_all_children();
         this._pinned();
-        this.items.push(this.allApps);
+        if (!this.places)
+            this.items.push(this.allApps);
         this._recents();
+        if (this.places) {
+            this.places.destroy_all_children();
+            for (let [directory, icon] of [[GLib.UserDirectory.DIRECTORY_DOCUMENTS, 'folder-documents'],
+                                           [GLib.UserDirectory.DIRECTORY_DOWNLOAD, 'folder-download']]) {
+                let path = GLib.get_user_special_dir(directory);
+                if (path)
+                    this._file(this.places, GLib.filename_to_uri(path, null), icon, GLib.path_get_basename(path));
+            }
+            this.items.push(this.allApps);
+        }
         this.select(-1);
     }
 
@@ -160,7 +226,7 @@ class LinuxliveHome {
         let apps = global.settings.get_strv('favorite-apps').map(id => appsys.lookup_app(id)).filter(app => app);
         let row = null;
         apps.slice(0, LINUXLIVE_PINNED).forEach((app, i) => {
-            if (i % LINUXLIVE_COLUMNS === 0) {
+            if (i % this.columns === 0) {
                 row = new St.BoxLayout({ style_class: 'menu-ll-row', vertical: false });
                 this.grid.add(row);
             }
@@ -168,15 +234,38 @@ class LinuxliveHome {
                 app.open_new_window(-1);
                 this.applet.menu.close();
             });
-            let box = new St.BoxLayout({ vertical: true, style_class: 'menu-ll-tile-box' });
-            box.add(app.create_icon_texture(24), { x_fill: false, x_align: St.Align.MIDDLE });
-            box.add(_linuxliveLabel(app.get_name(), 'menu-ll-tile-label'), { x_fill: false, x_align: St.Align.MIDDLE });
-            tile.set_child(box);
+            tile.set_child(this.lines ? this._line(app, i) : this._tile(app));
             tile.set_accessible_name(app.get_name());
-            row.add(tile);
+            row.add(tile, { expand: this.lines, x_fill: true });
             this.items.push(tile);
         });
         this.tiles = this.items.length;
+    }
+
+    _tile(app) {
+        let box = new St.BoxLayout({ vertical: true, style_class: 'menu-ll-tile-box' });
+        box.add(app.create_icon_texture(LinuxliveStyle.tile_icon), { x_fill: false, x_align: St.Align.MIDDLE });
+        box.add(_linuxliveLabel(app.get_name(), 'menu-ll-tile-label'), { x_fill: false, x_align: St.Align.MIDDLE });
+        return box;
+    }
+
+    // An app on a line of its own: numbered with its kind (list), or with what it is for (rail).
+    _line(app, i) {
+        let box = new St.BoxLayout({ style_class: 'menu-ll-tile-box' });
+        let name = _linuxliveLabel(app.get_name(), 'menu-ll-tile-label');
+        if (this.kind === "list") {
+            box.add(_linuxliveLabel(String(i + 1).padStart(2, "0"), 'menu-ll-number'), { y_fill: false });
+            box.add(app.create_icon_texture(18), { y_fill: false });
+            box.add(name, { expand: true, x_fill: true, y_fill: false });
+            box.add(_linuxliveLabel(_linuxliveKind(app), 'menu-ll-kind'), { y_fill: false });
+        } else {
+            box.add(app.create_icon_texture(LinuxliveStyle.tile_icon), { y_fill: false });
+            let words = new St.BoxLayout({ vertical: true });
+            words.add(name);
+            words.add(_linuxliveLabel((app.get_description() || _linuxliveKind(app)).split("\n")[0], 'menu-ll-kind'));
+            box.add(words, { expand: true, x_fill: true, y_fill: false });
+        }
+        return box;
     }
 
     _recents() {
@@ -188,24 +277,30 @@ class LinuxliveHome {
             return;
         }
         for (let info of infos.slice(0, LINUXLIVE_RECENT)) {
-            let row = this._button('menu-ll-file', () => {
-                this.applet.menu.close();
-                try {
-                    Gio.app_info_launch_default_for_uri(info.uri, global.create_app_launch_context());
-                } catch (e) {
-                    Main.notify(_("This file is no longer available"), e.message);
-                }
-            });
-            let box = new St.BoxLayout({ style_class: 'menu-ll-file-box' });
-            box.add(_linuxliveIcon(_linuxliveFileIcon(info.mimeType), 16, 'menu-ll-file-icon'), { y_fill: false });
-            box.add(_linuxliveLabel(info.name, 'menu-ll-file-name'), { y_fill: false });
-            let parent = Gio.File.new_for_uri(info.uri).get_parent();
-            if (parent)
-                box.add(_linuxliveLabel(parent.get_basename(), 'menu-ll-file-place'), { y_fill: false });
-            row.set_child(box);
-            this.recent.add(row);
-            this.items.push(row);
+            // Beside the apps there is room for the name alone.
+            let parent = this.places ? null : Gio.File.new_for_uri(info.uri).get_parent();
+            this._file(this.recent, info.uri, _linuxliveFileIcon(info.mimeType), info.name, parent && parent.get_basename());
         }
+    }
+
+    _file(list, uri, icon, name, place) {
+        let row = this._button('menu-ll-file', () => {
+            this.applet.menu.close();
+            try {
+                Gio.app_info_launch_default_for_uri(uri, global.create_app_launch_context());
+            } catch (e) {
+                Main.notify(_("This file is no longer available"), e.message);
+            }
+        });
+        let box = new St.BoxLayout({ style_class: 'menu-ll-file-box' });
+        if (this.kind !== "list")
+            box.add(_linuxliveIcon(icon, 16, 'menu-ll-file-icon'), { y_fill: false });
+        box.add(_linuxliveLabel(name, 'menu-ll-file-name'), { expand: this.kind === "list", x_fill: true, y_fill: false });
+        if (place)
+            box.add(_linuxliveLabel(place, 'menu-ll-file-place'), { y_fill: false });
+        row.set_child(box);
+        list.add(row);
+        this.items.push(row);
     }
 
     select(index) {
@@ -227,7 +322,7 @@ class LinuxliveHome {
                 if (at < 0)
                     this.select(0);
                 else if (at < all)
-                    this.select(Math.min(at + LINUXLIVE_COLUMNS, all));
+                    this.select(Math.min(at + this.columns, all));
                 else
                     this.select(Math.min(at + 1, last));
                 return true;
@@ -236,7 +331,7 @@ class LinuxliveHome {
                 if (at < 0)
                     this.select(all);
                 else if (at < all)
-                    this.select(at - LINUXLIVE_COLUMNS >= 0 ? at - LINUXLIVE_COLUMNS : -1);
+                    this.select(at - this.columns >= 0 ? at - this.columns : -1);
                 else
                     this.select(at - 1);
                 return true;
@@ -305,6 +400,48 @@ function _linuxliveFooter(applet) {
     section.addActor(footer, { expand: true, span: -1 });
 }
 
+// The banner menu's head: the distro's mark and name over its own wallpaper.
+function _linuxliveBanner(applet) {
+    let branding = _linuxliveBranding();
+    let banner = new St.Bin({ style_class: 'menu-ll-banner', x_fill: true, y_fill: true });
+    if (branding.LL_WALLPAPER)
+        banner.set_style('background-image: url("' + branding.LL_WALLPAPER + '"); background-size: cover;');
+    let scrim = new St.BoxLayout({ style_class: 'menu-ll-banner-scrim' });
+    let logo = new St.Icon({ gicon: new Gio.FileIcon({ file: Gio.File.new_for_path(branding.LL_LOGO || "") }),
+                             icon_type: St.IconType.FULLCOLOR, icon_size: 72 });
+    scrim.add(logo, { y_fill: false, y_align: St.Align.MIDDLE });
+    let words = new St.BoxLayout({ vertical: true });
+    words.add(_linuxliveLabel(branding.LL_NAME || "", 'menu-ll-banner-name'));
+    if (LinuxliveStyle.greeting)
+        words.add(_linuxliveLabel(LinuxliveStyle.greeting, 'menu-ll-banner-ask'));
+    scrim.add(words, { expand: true, x_fill: true, y_fill: false, y_align: St.Align.MIDDLE });
+    banner.set_child(scrim);
+
+    let section = new PopupMenu.PopupMenuSection();
+    applet.menu.addMenuItem(section, 0);
+    section.addActor(banner, { expand: true, span: -1 });
+}
+
+// The rail is as tall as the screen: whatever the name, search box and footer
+// leave is the page's.
+function _linuxliveFullHeight(applet) {
+    let open = applet.menu.open;
+    applet.menu.open = function (animate) {
+        let monitor = Main.layoutManager.findMonitorForActor(applet.actor);
+        let height = monitor.height;
+        for (let panel of Main.panelManager.getPanelsInMonitor(monitor.index))
+            if (panel.panelPosition <= 1) // top, bottom
+                height -= panel.actor.height;
+        // What the popup has besides the page, measured with the page at a known height.
+        let page = 600;
+        applet._setMenuSize(applet.popup_width, page);
+        let rest = this.actor.get_preferred_height(-1)[1] - page * global.ui_scale;
+        if (rest >= 0 && rest < height / 2)
+            applet._setMenuSize(applet.popup_width, (height - rest) / global.ui_scale);
+        open.call(this, animate);
+    };
+}
+
 // Window shadows: wider and fainter than Muffin's. Muffin draws them itself, so
 // no theme can set them; this runs inside Cinnamon, which can.
 function _linuxliveShadows() {
@@ -324,6 +461,15 @@ function main(metadata, orientation, panel_height, instance_id) {
     let applet = _upstreamMain(metadata, orientation, panel_height, instance_id);
     // The panel button: the distro's mark and name (theme rules).
     applet.actor.add_style_class_name('menu-ll-button');
+    // Rules for this menu and no other popup.
+    for (let actor of [applet.menu.actor, applet.menu.box])
+        if (actor && actor.has_style_class_name && actor.has_style_class_name('popup-menu-content'))
+            actor.add_style_class_name('menu-ll-popup');
+    // A logo in the bar may be larger than the apps beside it.
+    if (LinuxliveStyle.menu_icon) {
+        applet.getPanelIconSize = () => LinuxliveStyle.menu_icon;
+        applet._updateIconAndLabel();
+    }
     // A distro's name may be 40 characters long. The theme gives the button a
     // widest width; Cinnamon's labels don't shorten their text unless told to.
     if (applet._applet_label)
@@ -337,6 +483,10 @@ function main(metadata, orientation, panel_height, instance_id) {
         "front page": () => { applet._linuxliveHome = new LinuxliveHome(applet); },
         "footer": () => _linuxliveFooter(applet),
     };
+    if (LinuxliveStyle.menu === "banner")
+        parts["banner"] = () => _linuxliveBanner(applet);
+    if (LinuxliveStyle.menu === "rail")
+        parts["full height"] = () => _linuxliveFullHeight(applet);
     for (let part in parts) {
         try {
             parts[part]();

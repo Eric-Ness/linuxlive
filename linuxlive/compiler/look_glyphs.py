@@ -213,9 +213,11 @@ def _outline(points: list[tuple[float, float]], closed: bool, width: float) -> s
     return _d(left) + _d(right) if closed else _d(left + right[::-1])
 
 
-def app_svg(strokes: list[str], ink: str, accent: str) -> str:
-    """An app's icon: strokes 1.5 wide on the 24-unit grid."""
+def app_svg(strokes: list[str], ink: str, accent: str, ground: str = "", scale: float = 1.0) -> str:
+    """An app's icon on the 24-unit grid: strokes 1.5 wide, or a little over
+    half the size and bolder on a ground (an SVG shape) drawn first."""
     body = ""
+    width = _n(1.5 if scale == 1 else 1.4 / scale)
     for stroke in strokes:
         kind, shape = _split(stroke)
         colour = accent if kind in ("*", "#") else ink
@@ -223,8 +225,10 @@ def app_svg(strokes: list[str], ink: str, accent: str) -> str:
         if kind in ("=", "#"):
             body += f'<path d="{path}" fill="{colour}"/>'
         else:
-            body += f'<path d="{path}" fill="none" stroke="{colour}" stroke-width="1.5" stroke-linecap="square"/>'
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">{body}</svg>\n'
+            body += f'<path d="{path}" fill="none" stroke="{colour}" stroke-width="{width}" stroke-linecap="square"/>'
+    if scale != 1:
+        body = f'<g transform="translate({_n(12 - 12 * scale)} {_n(12 - 12 * scale)}) scale({_n(scale)})">{body}</g>'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">{ground}{body}</svg>\n'
 
 
 def symbolic_svg(strokes: list[str]) -> str:

@@ -1,6 +1,6 @@
-"""The linuxlive look's icons: folders as square sheets of paper with the tab
-of the look's windows, and line icons (look_glyphs.py) for the desktop's own
-apps, settings and the small symbols in Files and the panel.
+"""The linuxlive look's icons: folders, and line glyphs (look_glyphs.py) for the
+desktop's own apps, settings and the small symbols in Files and the panel. The
+style says how: five kinds of folder, and app icons as lines, medallions or tiles.
 
 Each folder is drawn twice: on a 64-unit grid for 32px and up, and on a 16-unit grid
 for the sizes below, where the large one's lines would blur. Papirus supplies
@@ -11,16 +11,11 @@ other names for these) at this set, by following Papirus's own links.
 from __future__ import annotations
 
 from linuxlive.compiler.look_glyphs import APPS, SYMBOLIC, app_svg, symbolic_svg
-
-INK = "#1c2430"
-GLYPH = "#55616d"  # what is on the paper: quieter than the name below it
-PAPER = "#fcfdfd"
-EDGE = "#c3cdd3"
-FOOT = "#e6ebee"  # the lower edge, so the sheet has a little weight
+from linuxlive.compiler.look_style import BLACK, WHITE, Style, contrast, dark_bar, hex_rgb, mix, on, palette, rgb_hex
 
 ICONS_DIR = "/usr/share/icons/linuxlive"
 
-# What's on the paper: (the 64-unit glyph, the 16-unit one). Drawn in ink:
+# What's on the folder: (the 64-unit glyph, the 16-unit one).
 # "s" strokes a path, "f" fills one.
 _SHARE = (
     [("f", "M28 26h8v8h-8zM22 46v-8h20v8z")],
@@ -119,40 +114,125 @@ def _svg(grid: int, body: str) -> str:
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="{grid}" height="{grid}" viewBox="0 0 {grid} {grid}">{body}</svg>\n'
 
 
-def _folder(grid: int, glyph: list[tuple[str, str]], accent: str) -> str:
-    if grid == 64:
-        body = (
-            f'<path d="M7 18h50v34H7z" fill="{PAPER}" stroke="{EDGE}" stroke-width="2"/>'
-            f'<path d="M8 47h48v4H8z" fill="{FOOT}"/><path d="M6 11h20v6H6z" fill="{accent}"/>'
-        )
-        width = "2"
-    else:
-        body = f'<path d="M1.500 4.500h13v9h-13z" fill="{PAPER}" stroke="{EDGE}"/><path d="M1 2h6v2H1z" fill="{accent}"/>'
-        width = "1"
+# The numbered folders' numbers, in the order Files lists them, and their digits
+# (M H V L on a 6 by 10 box).
+NUMBERS = {"user-desktop": "01", "folder-documents": "02", "folder-download": "03", "folder-music": "04", "folder-pictures": "05",
+           "folder-publicshare": "06", "folder-public": "06", "folder-templates": "07", "folder-videos": "08", "folder-video": "08"}  # fmt: skip
+DIGITS = {"0": "M0 0H6V10H0ZM2 7L4 3", "1": "M1 2L3 0V10M0 10H6", "2": "M0 0H6V5H0V10H6", "3": "M0 0H6V10H0M1 5H6", "4": "M0 0V6H6M4.500 2V10",
+          "5": "M6 0H0V5H6V10H0", "6": "M6 0H0V10H6V5H0", "7": "M0 0H6L2 10", "8": "M0 0H6V10H0ZM0 5H6"}  # fmt: skip
+
+
+def _drawn(glyph: list[tuple[str, str]], colour: str, width: str) -> str:
+    out = ""
     for kind, path in glyph:
         if kind == "f":
-            body += f'<path d="{path}" fill="{GLYPH}"/>'
+            out += f'<path d="{path}" fill="{colour}"/>'
         else:
             dashes = ' stroke-dasharray="4 3"' if kind == "d" else ""
-            body += f'<path d="{path}" fill="none" stroke="{GLYPH}" stroke-width="{width}"{dashes}/>'
-    return _svg(grid, body)
+            out += f'<path d="{path}" fill="none" stroke="{colour}" stroke-width="{width}"{dashes}/>'
+    return out
 
 
-def icons(accent: str) -> dict[str, str]:
+def _folder(grid: int, kind: str, name: str, glyph: list[tuple[str, str]], c: dict[str, str]) -> str:
+    large = grid == 64
+    colour, width, small = c["main"], "2" if large else "1", ""
+    if kind == "sheet":
+        colour = c["ink_2"]  # quieter than the name below it
+        if large:
+            body = (
+                f'<path d="M7 18h50v34H7z" fill="{c["paper"]}" stroke="{c["hairline_2"]}" stroke-width="2"/>'
+                f'<path d="M8 47h48v4H8z" fill="{c["wash"]}"/><path d="M6 11h20v6H6z" fill="{c["accent_bg"]}"/>'
+            )
+        else:
+            body = (f'<path d="M1.500 4.500h13v9h-13z" fill="{c["paper"]}" stroke="{c["hairline_2"]}"/>'
+                    f'<path d="M1 2h6v2H1z" fill="{c["accent_bg"]}"/>')  # fmt: skip
+    elif kind == "chart":
+        if large:
+            small = ' transform="translate(5.760 6.480) scale(.82)"'
+            body = (
+                f'<path d="M6 10h19l4 6h29v5H6z" fill="{c["main"]}"/>'
+                f'<path d="M7 19h50v34H7z" fill="{c["paper"]}" stroke="{c["main"]}" stroke-width="2"/>'
+                f'<path d="M11 23h42v26H11z" fill="none" stroke="{c["accent_bg"]}" stroke-width="1.500"/>'
+            )
+        else:
+            body = (f'<path d="M1.500 4.500h13v9h-13z" fill="{c["paper"]}" stroke="{c["main"]}"/>'
+                    f'<path d="M1 2h6v2H1z" fill="{c["main"]}"/>')  # fmt: skip
+    elif kind == "numbered":
+        number = NUMBERS.get(name)
+        if large:
+            body = f'<path d="M7 12h19v7h31v34H7zM7 19h19" fill="{c["paper"]}" stroke="{c["main"]}" stroke-width="2"/>'
+            if number:
+                glyph = []
+                body += "".join(
+                    f'<path transform="translate({x} 28.500) scale(1.500)" d="{DIGITS[n]}" fill="none" stroke="{c["accent"]}" stroke-width="1.600"/>'
+                    for x, n in zip(("20.500", "34.500"), number)
+                )
+        else:
+            body = f'<path d="M1.500 2.500h5v2h8v9h-13z" fill="{c["paper"]}" stroke="{c["main"]}"/>'
+    else:  # solid and tint: filled, the second with an accent edge
+        front = c["soft_main"] if kind == "solid" else c["main"]
+        colour = c["on_soft_main"] if kind == "solid" else c["on_main"]
+        radius = 7 if kind == "solid" else 4
+        if large:
+            body = (
+                f'<path d="M12 9h12l6 6h22q5 0 5 5v14H7V14q0-5 5-5z" fill="{c["deep"]}"/>'
+                f'<rect x="6" y="18" width="52" height="36" rx="{radius}" fill="{front}"/>'
+            )
+            if kind == "tint":
+                body += f'<path d="M6 50h52q0 4-4 4H10q-4 0-4-4z" fill="{c["accent_bg"]}"/>'
+        else:
+            body = f'<path d="M1 3q0-1 1-1h4l1.500 2H14q1 0 1 1v4H1z" fill="{c["deep"]}"/><rect x="1" y="5" width="14" height="9" rx="1.500" fill="{front}"/>'
+    drawn = _drawn(glyph, colour, width)
+    return _svg(grid, body + (f"<g{small}>{drawn}</g>" if small and drawn else drawn))
+
+
+# Behind each app's glyph in the tile style; the first is the main colour's.
+TILES = ("#2476b8", "#e8891c", "#7a4fb0", "#1a9385", "#b8462f", "#4a5b6b", "#c2407a")
+
+
+def _app(kind: str, which: int, name: str, strokes: list[str], c: dict[str, str], plate: bool) -> str:
+    if name == "mark":  # the menu button's, until the distro has a simple one of its own
+        return app_svg(strokes, c["ink"], c["accent_bg"])
+    if kind == "round":
+        ground = f'<circle cx="12" cy="12" r="11.500" fill="{c["main"]}" stroke="{c["accent_bg"]}" stroke-width="1"/>'
+        return app_svg(strokes, c["on_main"], c["main_mark"], ground, 0.56)
+    if kind == "tile":
+        fill = c["main"] if name in ("files", "welcome") else TILES[which % len(TILES)]
+        ink = c["on_main"] if fill == c["main"] else rgb_hex(WHITE)
+        return app_svg(strokes, ink, ink, f'<rect x=".500" y=".500" width="23" height="23" rx="6" fill="{fill}"/>', 0.6)
+    if plate:  # lines in ink would be lost on a dark bar
+        ground = f'<rect x=".500" y=".500" width="23" height="23" rx="{c["plate"]}" fill="{c["paper"]}"/>'
+        return app_svg(strokes, c["ink"], c["accent_bg"], ground, 0.7)
+    return app_svg(strokes, c["ink"], c["accent_bg"])
+
+
+def icons(style: Style) -> dict[str, str]:
     """Path under the icon theme -> SVG."""
+    colours = palette(style)
+    main = hex_rgb(style.main)
+    soft = mix(WHITE, main, 14)
+    c = {name: rgb_hex(rgb) for name, rgb in colours.items()}
+    c |= {"soft_main": rgb_hex(soft), "on_soft_main": rgb_hex(WHITE if contrast(WHITE, soft) >= 3 else colours["ink"]),
+          "deep": rgb_hex(mix(BLACK, main, 18)), "plate": {"square": "0", "soft": "3"}.get(style.corners, "5")}  # fmt: skip
+    filled = style.folders in ("solid", "tint")
+    bin_colours = {
+        "paper": c["main"] if filled else c["paper"],
+        "edge": c["on_main"] if filled else c["hairline_2"] if style.folders == "sheet" else c["main"],
+        "ink": c["on_main"] if filled else c["ink"],
+        "accent": c["deep"] if filled else c["accent_bg"],
+    }
     out: dict[str, str] = {}
     for which, (folder, grid) in enumerate((("scalable", 64), ("small", 16))):
         for name, glyphs in GLYPHS.items():
-            out[f"{folder}/places/{name}.svg"] = _folder(grid, glyphs[which], accent)
+            out[f"{folder}/places/{name}.svg"] = _folder(grid, style.folders, name, glyphs[which], c)
         for name, bodies in BINS.items():
-            body = bodies[which].format(paper=PAPER, edge=EDGE, ink=INK, accent=accent)
-            out[f"{folder}/places/{name}.svg"] = _svg(grid, body)
+            out[f"{folder}/places/{name}.svg"] = _svg(grid, bodies[which].format(**bin_colours))
     for name, path in WINDOW_BUTTONS.items():
         out[f"symbolic/actions/{name}-symbolic.svg"] = _svg(16, f'<path d="{path}" fill="#1c2430" fill-rule="evenodd"/>')
-    # The mark (linuxlive-mark) is the menu button's, until the distro has a simple one of its own.
-    for strokes, names in APPS.values():
+    for which, (glyph, (strokes, names)) in enumerate(APPS.items()):
+        svg = _app(style.icons, which, glyph, strokes, c, dark_bar(style))
         for name in names.split():
-            out[f"line/apps/{name}.svg"] = app_svg(strokes, INK, accent)
+            out[f"line/apps/{name}.svg"] = svg
     for strokes, names in SYMBOLIC:
         for name in names.split():
             out[f"symbolic/actions/{name}-symbolic.svg"] = symbolic_svg(strokes)

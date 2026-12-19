@@ -28,7 +28,7 @@ RUN set -eux; \
     dnf -y install python3-gobject gtk3; \
     dnf clean all
 
-# The linuxlive look: its icon theme's base and its font.
+# The linuxlive look: its icon theme's base and its fonts.
 RUN set -eux; \
     dnf -y install papirus-icon-theme rsms-inter-fonts; \
     dnf clean all

@@ -1,0 +1,11 @@
+/* Layout: a bar along the bottom with the menu and apps in its middle, the date
+   at one end and the time at the other, ruled off in the accent. */
+.panel-bottom {
+  border-color: @panel_mark@;
+  border-top-width: 1px;
+  box-shadow: none;
+}
+.applet-box.menu-ll-button { padding: 0 10px 0 6px; }
+.grouped-window-list-item-box { padding: 0 10px; }
+.panelLeft .applet-box:first-child { padding: 0 20px; font-weight: normal; border-width: 0; }
+.panelRight .applet-box:last-child { border-left-width: 0; font-weight: bold; padding: 0 20px 0 12px; }

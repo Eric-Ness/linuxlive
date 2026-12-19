@@ -132,6 +132,7 @@ class Plan:
                 "gnome_accent": self.gnome_accent,
                 # Only when it isn't the desktop's own, so existing contexts stay as they were.
                 **({"look": s.branding.look} if s.branding.look != "upstream" else {}),
+                **({"style": s.branding.style} if s.branding.style else {}),
             },
             "iso": {
                 "volume_id": self.volid,

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import itertools
+import json
 import os
 import re
 import subprocess
@@ -14,22 +16,42 @@ from linuxlive.catalog import DATA_DIR
 from linuxlive.compiler import build_context
 from linuxlive.compiler.look import (
     CINNAMON_VERSIONS,
+    LAYOUTS,
     LOOK_DIR,
+    MENU_SIZES,
     PLACEHOLDER,
-    WHITE,
     cinnamon_sections,
-    contrast,
     gtk_css,
-    hex_rgb,
-    palette,
+    part,
     render_template,
+    shell_css,
 )
 from linuxlive.compiler.look_glyphs import APPS, SYMBOLIC
 from linuxlive.compiler.look_icons import icons
+from linuxlive.compiler.look_style import (
+    CORNERS,
+    FOLDERS,
+    FONTS,
+    ICONS,
+    LAYOUTS as LAYOUT_NAMES,
+    MARKS,
+    MENUS,
+    STARTS,
+    TITLE_BARS,
+    Style,
+    contrast,
+    hex_rgb,
+    make_style,
+    palette,
+    tokens,
+)
 from linuxlive.spec import SpecError, load_spec
 from tests.conftest import spec_data, write_spec
 
 OVERRIDE = "rootfs/usr/share/glib-2.0/schemas/zz_linuxlive.gschema.override"
+
+
+LINE = Style(accent="#e0661f")
 
 
 def files(ctx) -> dict[str, str]:
@@ -114,42 +136,118 @@ def test_cinnamon_finds_flatpaks_by_its_own_name_for_them(workspace):
     assert favourites.startswith("['nemo.desktop', 'org.videolan.VLC.desktop:flatpak', 'org.mozilla.firefox.desktop:flatpak', ")
 
 
-def test_templates_only_hold_known_placeholders():
+def test_templates_and_parts_only_hold_known_placeholders():
+    known = tokens(Style())
+    for path in (*LOOK_DIR.glob("*.css.in"), *(LOOK_DIR / "parts").glob("*.css")):
+        text = path.read_text(encoding="utf-8")
+        names = {m.group(1) for m in PLACEHOLDER.finditer(text)}
+        assert names <= set(known), path.name
+        css = render_template(text, known)
+        assert "@" not in re.sub(r"@import|@media|@keyframes|@define-color|@[a-z_]+;|@2\.png", "", re.sub(r"/\*.*?\*/", "", css, flags=re.S)), path.name
+        assert css.count("{") == css.count("}"), path.name
     for version in CINNAMON_VERSIONS:
-        template = (LOOK_DIR / f"cinnamon-{version}.css.in").read_text(encoding="utf-8")
-        names = {m.group(1) for m in PLACEHOLDER.finditer(template)}
-        assert names <= {"accent_bg", "accent", "on_accent"}
-        assert names, "no accent in the template"
+        names = {m.group(1) for m in PLACEHOLDER.finditer((LOOK_DIR / f"cinnamon-{version}.css.in").read_text(encoding="utf-8"))}
+        assert {"paper", "ink", "panel", "accent_bg", "r", "rs", "font", "title_font"} <= names
 
 
-@pytest.mark.parametrize("accent", ["#e0661f", "#f9e04b", "#0f766e", "#7f7f7f", "#ffffff", "#000000"])
-def test_accent_text_reads_on_white_and_on_accent_reads_on_the_fill(accent):
-    colours = palette(accent)
-    assert contrast(colours["accent"], WHITE) >= 4.5
-    assert contrast(colours["on_accent"], colours["accent_bg"]) >= 3.0 or accent in ("#7f7f7f",)
+def test_every_choice_is_in_the_schema_and_has_what_it_needs():
+    schema = json.loads((DATA_DIR / "spec.schema.json").read_text(encoding="utf-8"))["properties"]["branding"]["properties"]["style"]["properties"]
+    for key, choices in {"start": STARTS, "corners": CORNERS, "layout": LAYOUT_NAMES, "menu": MENUS, "title_bar": TITLE_BARS, "mark": MARKS,
+                         "font": FONTS, "title_font": FONTS, "icons": ICONS, "folders": FOLDERS}.items():  # fmt: skip
+        assert schema[key]["enum"] == list(choices), key
+    assert set(LAYOUTS) == set(LAYOUT_NAMES) and set(MENU_SIZES) == set(MENUS)
+    values = tokens(Style())
+    for name in (*(f"layout-{x}" for x in LAYOUT_NAMES), *(f"menu-{x}" for x in MENUS), *(f"mark-{x}" for x in MARKS if x != "none")):
+        assert part(name, values)
 
 
-def test_gtk_theme_is_whole_and_in_the_accent():
-    template = (LOOK_DIR / "gtk-3.24.css.in").read_text(encoding="utf-8")
-    assert {m.group(1) for m in PLACEHOLDER.finditer(template)} <= {"accent_bg", "accent", "on_accent"}
-    css = gtk_css(palette("#c2185b"))
-    assert not PLACEHOLDER.search(css)
-    assert css.count("{") == css.count("}")
-    # Adwaita's own blue and beige are gone, and its images come from GTK.
-    for colour in ("#3584e4", "#1b6acb", "#f6f5f4", "#cdc7c2"):
-        assert colour not in css.lower()
-    assert 'url("assets/' not in css and "url('assets/" not in css
+# Colours people might pick: pale and bright accents, main colours from near white to near black, bars of every lightness.
+PAPERS = [("#ffffff", "#000000"), ("#fdfefe", "#1c2430"), ("#f7f1e3", "#12303d"), ("#e4dcc8", "#2a1a10"), ("#e9e2ff", "#2b1152")]
+HUES = ["#ffffff", "#f9e04b", "#e0661f", "#7f7f7f", "#2f7d32", "#12485a", "#000000"]
+
+
+def test_any_colours_stay_readable():
+    for (paper, ink), main, accent, bar, title_bar in itertools.product(PAPERS, HUES, HUES, (None, *HUES), TITLE_BARS):
+        c = palette(Style(paper=paper, ink=ink, main=main, accent=accent, bar=bar, title_bar=title_bar))
+        told = (paper, main, accent, bar, title_bar)
+        for words, ground, least in (
+            ("ink", "paper", 7), ("ink", "wash", 4.5), ("ink_2", "paper", 4.5), ("ink_3", "paper", 3), ("accent", "paper", 4.5),
+            ("sel_ink", "sel", 4.5), ("on_go", "go", 4.5), ("on_main", "main", 4.5), ("on_deep", "deep", 4.5), ("on_accent", "accent_bg", 3),
+            ("panel_ink", "panel", 4.5), ("panel_ink_2", "panel", 4.5), ("panel_mark", "panel", 2.2), ("panel_ink", "panel_line", 3),
+            ("title_ink", "title", 4.5), ("title_ink_2", "title", 4.4), ("title_ink_3", "title", 3), ("title_ink", "title_wash", 3.4),
+        ):  # fmt: skip
+            assert contrast(c[words], c[ground]) >= least, (words, ground, told)
+
+
+@pytest.mark.parametrize("start", STARTS)
+def test_each_start_makes_a_whole_look(workspace, start):
+    ctx, plan = build_context(look_spec(workspace, style={"start": start}))
+    out = files(ctx)
+    style = STARTS[start]
+    css = out["rootfs/usr/share/themes/linuxlive/cinnamon/cinnamon-6.4.css"]
+    assert FONTS[style.font].family in css and style.paper in css
+    for family in (style.font, style.titles):
+        assert FONTS[family].packages["ubuntu"] in out["Containerfile"]
+    told = json.loads(out["rootfs/usr/share/linuxlive/look/style.json"])
+    assert told["menu"] == style.menu
+    menu = told["applets"]["menu@linuxlive"]
+    assert menu["menu-label"] or menu["menu-icon"], "a menu button with nothing on it"
+    sections = cinnamon_sections(plan)["org.cinnamon"]
+    assert f"'1:0:{LAYOUTS[style.layout].side}'" in sections["panels-enabled"]
+    # Both of the look's own applets are only named where finalize makes them.
+    assert ("date@linuxlive" in sections["enabled-applets"]) == ("date@linuxlive" in told["applets"])
+
+
+def test_a_style_changes_only_what_it_names(workspace):
+    style = make_style({"start": "chart", "colors": {"main": "#5A1030"}, "layout": "side"}, "#00AA88")
+    chart = STARTS["chart"]
+    assert (style.main, style.accent, style.layout) == ("#5a1030", "#00aa88", "side")
+    assert (style.paper, style.menu, style.titles, style.folders) == (chart.paper, chart.menu, chart.titles, chart.folders)
+    # A start's second typeface goes with its first.
+    assert make_style({"start": "chart", "font": "inter"}, None).titles == "inter"
+    assert make_style({"start": "chart", "font": "inter", "title_font": "lato"}, None).titles == "lato"
+    assert make_style(None, None) == Style()
+
+
+def test_styles_that_cannot_work_are_refused(workspace):
+    for style, base, says in (
+        ({"colors": {"paper": "#101010"}}, "ubuntu", "too dark"),
+        ({"colors": {"ink": "#a0a0a0"}}, "ubuntu", "hard to read"),
+        ({"start": "printout"}, "debian", "Debian has no IBM Plex Mono"),
+    ):
+        with pytest.raises(SpecError) as err:
+            look_spec(workspace, base=base, style=style)
+        assert says in " ".join(err.value.problems)
+    with pytest.raises(SpecError) as err:
+        load_spec(write_spec(workspace, spec_data(desktop="cinnamon", branding={"style": {"start": "chart"}})))
+    assert "branding/style" in " ".join(err.value.problems)
+
+
+def test_gtk_theme_is_whole_in_every_start():
+    for style in STARTS.values():
+        css = gtk_css(style)
+        assert not PLACEHOLDER.search(css)
+        assert css.count("{") == css.count("}")
+        assert "calc(" not in css, "GTK 3 has no calc()"
+        # Adwaita's own blue and beige are gone, and its images come from GTK.
+        for colour in ("#3584e4", "#1b6acb", "#f6f5f4", "#cdc7c2"):
+            assert colour not in css.lower()
+        assert 'url("assets/' not in css and "url('assets/" not in css
+    assert "square corners for GTK 3" in gtk_css(Style()) and "square corners for GTK 3" not in gtk_css(STARTS["playful"])
+    assert "border-radius: 16px" in shell_css(STARTS["playful"], "6.4")
 
 
 def test_render_template_operations():
-    colours = palette("#336699")
+    colours = tokens(Style(accent="#336699"))
     out = render_template("a: @accent_bg@; b: rgba(@accent_bg|rgb@, 0.2); c: @accent_bg|lighten:10@", colours)
     assert out.startswith("a: #336699; b: rgba(51, 102, 153, 0.2); c: #")
     assert hex_rgb(out.rsplit("#", 1)[1][:6]) != (51, 102, 153)
+    assert render_template("@ink|mix:#ffffff:0@ @r@px '@font@'", colours) == "#ffffff 0px 'Inter'"
 
 
-def test_icons_are_well_formed_and_drawn_at_both_sizes():
-    drawn = icons("#e0661f")
+@pytest.mark.parametrize("style", [*STARTS.values(), Style(bar="#101820"), Style(folders="solid", main="#f0e040")])
+def test_icons_are_well_formed_and_drawn_at_both_sizes(style):
+    drawn = icons(style)
     for path, svg in drawn.items():
         ElementTree.fromstring(svg)
         assert "{" not in svg, path
@@ -160,7 +258,7 @@ def test_icons_are_well_formed_and_drawn_at_both_sizes():
 def test_each_icon_name_has_one_drawing():
     for names in ([n for _, names in APPS.values() for n in names.split()], [n for _, names in SYMBOLIC for n in names.split()]):
         assert len(names) == len(set(names))
-    drawn = icons("#c4552b")
+    drawn = icons(LINE)
     # The welcome window's and menu's icons are among them.
     for name in ("line/apps/linuxlive-mark.svg", "line/apps/linuxlive-install.svg", "line/apps/linuxlive-welcome.svg",
                  "symbolic/actions/linuxlive-arrow-symbolic.svg"):  # fmt: skip
@@ -172,7 +270,7 @@ def test_papirus_folder_names_lead_to_the_looks_icons(tmp_path):
     """finalize's link_folder_icons, over a small copy of Papirus's links."""
     papirus, theme = tmp_path / "places", tmp_path / "theme"
     papirus.mkdir()
-    for path, svg in icons("#e0661f").items():
+    for path, svg in icons(LINE).items():
         (theme / path).parent.mkdir(parents=True, exist_ok=True)
         (theme / path).write_text(svg)
     for name in ("folder-blue", "folder-blue-documents", "folder-blue-code", "folder-blue-music-open", "folder-red", "user-blue-home",
@@ -200,5 +298,5 @@ def test_papirus_folder_names_lead_to_the_looks_icons(tmp_path):
 def test_dividers_have_a_colour_cinnamon_will_paint():
     """Cinnamon paints every side of a border in the top side's colour, so a
     border-left, -right or -bottom shorthand alone is invisible."""
-    sass = (LOOK_DIR / "sass" / "_linuxlive.scss").read_text(encoding="utf-8")
-    assert not re.findall(r"border-(?:left|right|bottom):", sass)
+    for path in (LOOK_DIR / "sass" / "_linuxlive.scss", *(LOOK_DIR / "parts").glob("layout-*.css"), *(LOOK_DIR / "parts").glob("menu-*.css")):
+        assert not re.findall(r"border-(?:left|right|bottom):", path.read_text(encoding="utf-8")), path.name

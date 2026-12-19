@@ -65,6 +65,8 @@ class Branding:
     splash: Splash | None = None
     # "upstream" (the desktop's own look) or "linuxlive" (linuxlive's own, on Cinnamon; spike).
     look: str = "upstream"
+    # The linuxlive look's choices, as the spec has them (linuxlive/compiler/look_style.py).
+    style: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -252,6 +254,12 @@ def load_spec(path: Path | str, catalog: Catalog | None = None) -> Spec:
 
     if branding.get("look") == "linuxlive" and desktop != "cinnamon":
         problems.append("branding/look: the linuxlive look is built on Cinnamon; set desktop: cinnamon or leave look out")
+    if branding.get("style") and branding.get("look") != "linuxlive":
+        problems.append("branding/style: only the linuxlive look has styles; set look: linuxlive or leave style out")
+    elif branding.get("look") == "linuxlive":
+        from linuxlive.compiler.look_style import make_style, style_problems  # here: the compiler package imports this module
+
+        problems += style_problems(make_style(branding.get("style"), branding.get("accent_color")), base)
 
     if problems:
         raise SpecError(path, problems)
@@ -266,7 +274,7 @@ def load_spec(path: Path | str, catalog: Catalog | None = None) -> Spec:
         apps=apps,
         flathub=flathub,
         branding=Branding(wallpaper=wallpaper, logo=logo, accent_color=accent.lower() if accent else None, splash=splash,
-                          look=branding.get("look") or "upstream"),
+                          look=branding.get("look") or "upstream", style=branding.get("style")),
         packages=tuple(raw.get("packages") or ()),
         files=files,
         scripts=Scripts(

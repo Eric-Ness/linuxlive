@@ -19,7 +19,7 @@
       $fill: if($plain, $paper_2, mix($c, $base_color, 40%));
       $edge_colour: if($plain, $hairline, $fill);
     }
-    color: if(str-index($t, insensitive) and $plain, $insensitive_fg_color, if($plain, $tc, if(lightness($c) < 60%, white, $tc)));
+    color: if(str-index($t, insensitive) and $plain, $insensitive_fg_color, if($plain, $tc, if($c == $suggested_bg_color, $ll_on_go, if(lightness($c) < 60%, white, $tc))));
     outline-color: transparentize($tc, 0.7);
     border-color: $edge_colour;
     background-image: image($fill);
@@ -30,7 +30,7 @@
 }
 
 @mixin headerbar_fill($c: $headerbar_color, $hc: $top_hilight, $ov: none) {
-  background: $paper;
+  background: $ll_title;
   box-shadow: none;
 }
 
