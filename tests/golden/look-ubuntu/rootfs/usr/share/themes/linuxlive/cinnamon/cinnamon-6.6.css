@@ -2302,10 +2302,13 @@ stage {
   border-color: transparent;
 }
 
-.grouped-window-list-item-box:focus {
+.grouped-window-list-item-box:focus, .grouped-window-list-item-box.top:focus, .grouped-window-list-item-box.bottom:focus {
   color: #1c2430;
-  background-color: #fdfefe;
-  box-shadow: inset 0 -2px 0 0 #c4552b;
+  background-color: transparent;
+  border-width: 0;
+  border-color: #c4552b;
+  border-bottom-width: 2px;
+  padding-top: 2px;
 }
 
 .grouped-window-list-item-label {

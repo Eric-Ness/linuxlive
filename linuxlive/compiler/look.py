@@ -250,7 +250,7 @@ def welcome_launcher(plan: Plan) -> str:
         f"Name=Welcome to {plan.spec.name}",
         "Comment=First steps: apps, the look, settings",
         "Exec=/usr/libexec/linuxlive/welcome",
-        "Icon=linuxlive-logo",
+        "Icon=linuxlive-welcome",
         "Terminal=false",
         "Categories=System;",
         "Keywords=welcome;start;tour;",

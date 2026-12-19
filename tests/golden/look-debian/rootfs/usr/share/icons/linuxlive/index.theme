@@ -2,7 +2,7 @@
 Name=linuxlive
 Comment=linuxlive's folders, in the distro's accent colour; the rest from Papirus
 Inherits=Papirus,Adwaita,hicolor
-Directories=scalable/places,small/places,scalable/apps,small/apps,symbolic/actions
+Directories=scalable/places,small/places,line/apps,symbolic/actions
 
 [scalable/places]
 Context=Places
@@ -18,18 +18,11 @@ MinSize=8
 MaxSize=31
 Type=Scalable
 
-[scalable/apps]
+[line/apps]
 Context=Applications
-Size=64
-MinSize=32
-MaxSize=512
-Type=Scalable
-
-[small/apps]
-Context=Applications
-Size=16
+Size=24
 MinSize=8
-MaxSize=31
+MaxSize=512
 Type=Scalable
 
 [symbolic/actions]

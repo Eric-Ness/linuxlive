@@ -22,6 +22,7 @@ from linuxlive.compiler.look import (
     palette,
     render_template,
 )
+from linuxlive.compiler.look_glyphs import APPS, SYMBOLIC
 from linuxlive.compiler.look_icons import icons
 from linuxlive.spec import SpecError, load_spec
 from tests.conftest import spec_data, write_spec
@@ -118,6 +119,16 @@ def test_icons_are_well_formed_and_drawn_at_both_sizes():
         assert "{" not in svg, path
     large = {p.split("/", 1)[1] for p in drawn if p.startswith("scalable/")}
     assert large == {p.split("/", 1)[1] for p in drawn if p.startswith("small/")}
+
+
+def test_each_icon_name_has_one_drawing():
+    for names in ([n for _, names in APPS.values() for n in names.split()], [n for _, names in SYMBOLIC for n in names.split()]):
+        assert len(names) == len(set(names))
+    drawn = icons("#c4552b")
+    # The welcome window's and menu's icons are among them.
+    for name in ("line/apps/linuxlive-mark.svg", "line/apps/linuxlive-install.svg", "line/apps/linuxlive-welcome.svg",
+                 "symbolic/actions/linuxlive-arrow-symbolic.svg"):  # fmt: skip
+        assert name in drawn
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="needs real symlinks and sh")

@@ -1,7 +1,8 @@
-"""The linuxlive look's own folder icons: a square sheet of paper with the
-accent tab and rule of the look's title bars, and a glyph for what's inside.
+"""The linuxlive look's icons: folders as square sheets of paper with the tab
+of the look's windows, and line icons (look_glyphs.py) for the desktop's own
+apps, settings and the small symbols in Files and the panel.
 
-Each is drawn twice: on a 64-unit grid for 32px and up, and on a 16-unit grid
+Each folder is drawn twice: on a 64-unit grid for 32px and up, and on a 16-unit grid
 for the sizes below, where the large one's lines would blur. Papirus supplies
 every other icon; finalize points the folders it has and these don't (and its
 other names for these) at this set, by following Papirus's own links.
@@ -9,9 +10,13 @@ other names for these) at this set, by following Papirus's own links.
 
 from __future__ import annotations
 
+from linuxlive.compiler.look_glyphs import APPS, SYMBOLIC, app_svg, symbolic_svg
+
 INK = "#1c2430"
-PAPER = "#f8fafb"
-EDGE = "#9aa9b3"
+GLYPH = "#55616d"  # what is on the paper: quieter than the name below it
+PAPER = "#fcfdfd"
+EDGE = "#c3cdd3"
+FOOT = "#e6ebee"  # the lower edge, so the sheet has a little weight
 
 ICONS_DIR = "/usr/share/icons/linuxlive"
 
@@ -100,10 +105,6 @@ BINS = {
     ),
 }
 
-# The file manager, in the panel and the menu: the look's folder too.
-FILE_MANAGER = ("system-file-manager", "nemo")
-
-
 # The window buttons, for Cinnamon's frames and apps' own: hairline glyphs.
 # GTK recolours symbolic icons by their fill, so each is an outline filled.
 WINDOW_BUTTONS = {
@@ -122,18 +123,18 @@ def _folder(grid: int, glyph: list[tuple[str, str]], accent: str) -> str:
     if grid == 64:
         body = (
             f'<path d="M7 18h50v34H7z" fill="{PAPER}" stroke="{EDGE}" stroke-width="2"/>'
-            f'<path d="M6 11h20v6h32v3H6z" fill="{accent}"/>'
+            f'<path d="M8 47h48v4H8z" fill="{FOOT}"/><path d="M6 11h20v6H6z" fill="{accent}"/>'
         )
-        width = "2.5"
+        width = "2"
     else:
-        body = f'<path d="M1.500 4.500h13v9h-13z" fill="{PAPER}" stroke="{EDGE}"/><path d="M1 2h6v2h8v1H1z" fill="{accent}"/>'
+        body = f'<path d="M1.500 4.500h13v9h-13z" fill="{PAPER}" stroke="{EDGE}"/><path d="M1 2h6v2H1z" fill="{accent}"/>'
         width = "1"
     for kind, path in glyph:
         if kind == "f":
-            body += f'<path d="{path}" fill="{INK}"/>'
+            body += f'<path d="{path}" fill="{GLYPH}"/>'
         else:
             dashes = ' stroke-dasharray="4 3"' if kind == "d" else ""
-            body += f'<path d="{path}" fill="none" stroke="{INK}" stroke-width="{width}"{dashes}/>'
+            body += f'<path d="{path}" fill="none" stroke="{GLYPH}" stroke-width="{width}"{dashes}/>'
     return _svg(grid, body)
 
 
@@ -146,13 +147,15 @@ def icons(accent: str) -> dict[str, str]:
         for name, bodies in BINS.items():
             body = bodies[which].format(paper=PAPER, edge=EDGE, ink=INK, accent=accent)
             out[f"{folder}/places/{name}.svg"] = _svg(grid, body)
-        for name in FILE_MANAGER:
-            out[f"{folder}/apps/{name}.svg"] = _folder(grid, [], accent)
     for name, path in WINDOW_BUTTONS.items():
         out[f"symbolic/actions/{name}-symbolic.svg"] = _svg(16, f'<path d="{path}" fill="#1c2430" fill-rule="evenodd"/>')
-    # The mark on the menu button, until the distro has a simple one of its own.
-    out["scalable/apps/linuxlive-mark.svg"] = _svg(64, f'<path d="M16 16h32v32H16z" fill="{accent}"/>')
-    out["small/apps/linuxlive-mark.svg"] = _svg(16, f'<path d="M3 3h10v10H3z" fill="{accent}"/>')
+    # The mark (linuxlive-mark) is the menu button's, until the distro has a simple one of its own.
+    for strokes, names in APPS.values():
+        for name in names.split():
+            out[f"line/apps/{name}.svg"] = app_svg(strokes, INK, accent)
+    for strokes, names in SYMBOLIC:
+        for name in names.split():
+            out[f"symbolic/actions/{name}-symbolic.svg"] = symbolic_svg(strokes)
     return out
 
 
@@ -160,8 +163,7 @@ def index_theme() -> str:
     sections = [
         ("scalable/places", "Places", 64, 32, 512),
         ("small/places", "Places", 16, 8, 31),
-        ("scalable/apps", "Applications", 64, 32, 512),
-        ("small/apps", "Applications", 16, 8, 31),
+        ("line/apps", "Applications", 24, 8, 512),
         ("symbolic/actions", "Actions", 16, 8, 512),
     ]
     text = (
