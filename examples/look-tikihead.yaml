@@ -12,7 +12,7 @@ apps:
   - firefox
   - vlc
 branding:
-  wallpaper: assets/tikihead/wallpaper.jpg
+  wallpaper: assets/tikihead/wallpaper.png
   logo: assets/tikihead/logo.png
   accent_color: "#b9822f" # brass
   look: linuxlive

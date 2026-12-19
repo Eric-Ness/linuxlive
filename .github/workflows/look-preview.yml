@@ -1,0 +1,40 @@
+# Spike only (spike/cinnamon-desktop): photographs the linuxlive look in each
+# style without building an ISO. Cinnamon from Ubuntu's archive runs on a
+# virtual screen in a container, themed by the compiler and finalize.
+name: look-preview
+
+on:
+  push:
+    branches: [spike/cinnamon-desktop]
+    paths: [.github/workflows/look-preview.yml, scripts/spike/look-preview.sh, "linuxlive/compiler/look*.py", "linuxlive/data/look/**",
+            "linuxlive/data/rootfs/look-linuxlive/**", "examples/look-*.yaml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: look-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: preview (${{ matrix.style }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        style: [sheet, chart, playful, printout, console]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Photograph
+        run: |
+          mkdir -p out
+          sudo podman run --rm --shm-size=1g -v "$PWD:/src:ro,z" -v "$PWD/out:/out:z" docker.io/library/ubuntu:26.04 \
+            /bin/bash /src/scripts/spike/look-preview.sh ${{ matrix.style }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: preview-${{ matrix.style }}
+          path: out
