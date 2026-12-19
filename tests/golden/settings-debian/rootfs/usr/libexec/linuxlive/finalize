@@ -184,7 +184,154 @@ brand_cinnamon() {
 	*) die "display-manager.service is $(readlink -f "$unit"), not lightdm" ;;
 	esac
 	if [ -n "${LL_DOCK:-}" ]; then pin_cinnamon_panel; fi
+	if [ "${LL_LOOK:-}" = linuxlive ]; then apply_look; fi
 	log "Cinnamon wallpaper, menu logo and LightDM login configured"
+}
+
+# branding.look: linuxlive (spike). The compiler wrote the themes and the
+# GSettings defaults; this keeps the shell stylesheet made for the image's
+# Cinnamon, makes the icon theme from Papirus's files, and sets the defaults
+# that live in applets' settings files and the login screen's.
+# Point every folder name Papirus has at the look's own folders, so none of
+# Papirus's shows up among them. Its names are mostly links to one another
+# (folder-downloads -> folder-download, folder-documents ->
+# folder-blue-documents): follow them until the look has that name. A folder
+# the look has nothing for gets its plain one. Papirus's coloured sets
+# (folder-red...) stay, for anyone who picks one.
+link_folder_icons() { # <Papirus's places> <the look's icon theme>
+	colours=$(ls "$1" | sed -n 's/^user-\([a-z]*\)-home\.svg$/\1/p' | tr '\n' '|')
+	colours=${colours%|}
+	[ -n "$colours" ] || colours=blue
+	for path in "$1"/*.svg; do
+		printf '%s\n' "${path##*/}"
+	done | grep -Ev "^(folder|user)-($colours)[-.]" | while read -r file; do
+		name=${file%.svg}
+		[ ! -e "$2/scalable/places/$file" ] || continue
+		at=$name
+		hops=0
+		while [ ! -f "$2/scalable/places/$at.svg" ] || [ -L "$2/scalable/places/$at.svg" ]; do
+			next=
+			if [ "$hops" -lt 8 ] && [ -L "$1/$at.svg" ]; then
+				next=$(readlink "$1/$at.svg")
+				next=${next##*/}
+				next=${next%.svg}
+			fi
+			hops=$((hops + 1))
+			plain=$(printf '%s' "${next:-$at}" | sed -E "s/^(folder|user)-($colours)(-|\$)/\1\3/; s/-open\$//")
+			if [ -f "$2/scalable/places/$plain.svg" ] && [ ! -L "$2/scalable/places/$plain.svg" ]; then
+				at=$plain
+			elif [ -n "$next" ]; then
+				at=$next
+			else
+				case $name in folder*) at=folder ;; *) at= ;; esac
+				break
+			fi
+		done
+		[ -n "$at" ] || continue
+		for set in scalable small; do
+			ln -s "$at.svg" "$2/$set/places/$file"
+		done
+	done
+}
+
+apply_look() {
+	theme=/usr/share/themes/linuxlive
+	if [ "$apt" = yes ]; then
+		full=$(dpkg-query -W -f '${Version}' cinnamon)
+	else
+		full=$(rpm -q --qf '%{VERSION}' cinnamon)
+	fi
+	version=$(printf '%s' "$full" | sed -n 's/^\([0-9]*\.[0-9]*\).*/\1/p')
+	[ -f "$theme/cinnamon/cinnamon-$version.css" ] ||
+		die "the linuxlive look has no shell stylesheet for Cinnamon $version ($full)"
+	mv "$theme/cinnamon/cinnamon-$version.css" "$theme/cinnamon/cinnamon.css"
+	rm -f "$theme"/cinnamon/cinnamon-*.css
+	# The images Cinnamon's stylesheet draws (check boxes, switches), its blue made the accent.
+	# Not over the look's own files: its thumbnail, in the Themes settings.
+	for image in /usr/share/cinnamon/theme/*.svg /usr/share/cinnamon/theme/*.png; do
+		[ -e "$theme/cinnamon/${image##*/}" ] || cp "$image" "$theme/cinnamon/"
+	done
+	sed -i "s/#3584e4/$LL_LOOK_ACCENT/gI; s/#1c71d8/$LL_LOOK_ACCENT/gI; s/#78aeed/$LL_LOOK_ACCENT/gI" "$theme"/cinnamon/*.svg
+	log "look: Cinnamon $full, shell stylesheet $version"
+
+	# Icons: the look's own folders (the compiler wrote them, in the accent),
+	# Papirus for the rest.
+	icons=/usr/share/icons/linuxlive
+	papirus=/usr/share/icons/Papirus
+	[ -d "$papirus/48x48/places" ] || die "the linuxlive look's icons need Papirus ($papirus)"
+	link_folder_icons "$papirus/48x48/places" "$icons"
+	[ -e "$icons/scalable/places/folder-downloads.svg" ] || die "Papirus's folder names did not lead to the look's icons"
+	if command -v gtk-update-icon-cache >/dev/null; then gtk-update-icon-cache -q -f "$icons"; fi
+	log "look: icons, $(find "$icons" -type f -name '*.svg' | wc -l) of the look's own and $(find "$icons" -type l | wc -l) links"
+
+	fc-list : family | tr ',' '\n' | grep -qx 'Inter' || die "the linuxlive look's font, Inter, is not installed"
+
+	# The menu: a copy of this Cinnamon's own menu applet, as menu@linuxlive,
+	# with main() wrapped to add a front page (favourites, recent files), a
+	# footer (the distro, its version, Lock, Log out, Power off) and a style
+	# class for the panel button. The panel uses it
+	# in place of menu@cinnamon.org (the compiler's GSettings defaults).
+	stock=/usr/share/cinnamon/applets/menu@cinnamon.org
+	menu=/usr/share/cinnamon/applets/menu@linuxlive
+	[ -f "$stock/applet.js" ] || die "the linuxlive look's menu needs Cinnamon's own ($stock)"
+	rm -rf "$menu"
+	cp -a "$stock" "$menu"
+	[ "$(grep -c '^function main(' "$menu/applet.js")" = 1 ] ||
+		die "Cinnamon's menu applet has no single main() for the look's footer to wrap"
+	sed -i 's/^function main(/function _upstreamMain(/' "$menu/applet.js"
+	cat /usr/share/linuxlive/look/menu.js >>"$menu/applet.js"
+	# Its smallest size when dragged, below the look's compact default.
+	sed -i 's/^const POPUP_MIN_WIDTH = [0-9]*;/const POPUP_MIN_WIDTH = 400;/; s/^const POPUP_MIN_HEIGHT = [0-9]*;/const POPUP_MIN_HEIGHT = 320;/' "$menu/applet.js"
+	# The applet names itself in its code too (its settings are looked up as
+	# menu@cinnamon.org's), so every mention is renamed, not only metadata.json.
+	find "$menu" -name '*.js' -exec sed -i 's/menu@cinnamon\.org/menu@linuxlive/g' {} +
+	sed -i 's/"uuid": *"menu@cinnamon.org"/"uuid": "menu@linuxlive"/; s/"name": *"Menu"/"name": "Menu (linuxlive)"/' "$menu/metadata.json"
+	grep -q '"uuid": "menu@linuxlive"' "$menu/metadata.json" || die "could not rename the look's menu applet"
+	! grep -rq 'menu@cinnamon\.org' "$menu" --include='*.js' --include='*.json' ||
+		die "the look's menu applet still names menu@cinnamon.org"
+	log "look: menu applet menu@linuxlive, from Cinnamon's menu@cinnamon.org"
+
+	# Applet defaults live in each applet's settings schema; keys differ
+	# between Cinnamon versions, so only the ones this Cinnamon has are set.
+	LL_NAME="$LL_NAME" python3 - <<'PY' || die "could not set the look's applet defaults"
+import json, os
+changes = {
+    "menu@linuxlive": {
+        # 6.4: no favourites column or places, quieter categories.
+        "favbox-show": False, "show-places": False, "show-category-icons": False,
+        "application-icon-size": 20,
+        # Compact: Cinnamon's own is 590 by 515.
+        "popup-width": 440, "popup-height": 390,
+        # 6.6: no avatar; the search box on top.
+        "show-avatar": False, "search-position": "top",
+        # The panel button: the distro's name, no icon.
+        "menu-custom": True, "menu-label": os.environ["LL_NAME"], "menu-icon": "linuxlive-mark", "menu-icon-size": 20,
+    },
+    "calendar@cinnamon.org": {"use-custom-format": True, "custom-format": "%a %e %b  %H:%M"},
+    # The panel lists apps by name (2: the app's name), not as bare icons.
+    "grouped-window-list@cinnamon.org": {"title-display": 2},
+}
+for applet, keys in changes.items():
+    path = f"/usr/share/cinnamon/applets/{applet}/settings-schema.json"
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    done = [k for k in keys if k in data and "default" in data[k]]
+    for k in done:
+        data[k]["default"] = keys[k]
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=4)
+    print(f"linuxlive-finalize: look: {applet}: {', '.join(done) or 'nothing to set'}")
+PY
+
+	# Cinnamon brings in Debian's desktop-base on Ubuntu too, and with it the
+	# Debian logo as each new user's picture, large on the lock screen.
+	rm -f /etc/skel/.face /etc/skel/.face.icon
+
+	greeter=/etc/lightdm/slick-greeter.conf
+	"$INI" "$greeter" Greeter theme-name linuxlive
+	"$INI" "$greeter" Greeter icon-theme-name linuxlive
+	"$INI" "$greeter" Greeter font-name "Inter 11"
+	log "look: linuxlive, accent $LL_LOOK_ACCENT"
 }
 
 # settings.dock on Cinnamon: the panel's grouped window list starts each new

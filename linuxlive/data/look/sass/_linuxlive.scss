@@ -1,0 +1,240 @@
+// linuxlive look: what makes it ours, on top of Cinnamon's own stylesheet.
+// scripts/make_cinnamon_theme.py imports this last, so these rules win.
+//
+// Sheets of paper on a desk, with one mark of colour. Square, flat, cool and
+// pale; the accent only marks where you are: the tab on the window in use, the
+// rule under its name in the panel, today in the calendar.
+//
+// Cinnamon paints every side of a border in the top side's colour, so
+// border-left or -right alone comes out transparent: the colour goes on all
+// sides and the width on one. An inset shadow is only painted on an element
+// with a background or a border.
+
+$ink_2: #55616d;
+$ink_3: #8a959f;
+$paper_2: #f4f7f8;
+$wash: #e8edf0;
+$hairline: #e1e7ea;
+$edge: rgba(28, 36, 48, 0.14);
+
+stage {
+  font-family: "Inter", sans-serif;
+  font-size: 9.5pt;
+  color: $fg_color;
+}
+
+// ---- The panel: a strip of the same paper.
+.panel-top, .panel-bottom, .panel-left, .panel-right {
+  font-weight: normal;
+  color: $fg_color;
+  background-color: $panel_bg;
+}
+.panel-bottom { box-shadow: inset 0 1px $hairline; }
+.panel-top { box-shadow: inset 0 -1px $hairline; }
+
+.applet-box {
+  border-radius: 0;
+  padding: 0 7px;
+  color: $ink_2;
+  transition-duration: 120ms;
+  &:hover { background-color: $wash; color: $fg_color; }
+  &:checked { background-color: $wash; color: $fg_color; }
+}
+
+// The menu button (menu@linuxlive adds the class): the distro's mark and name.
+.applet-box.menu-ll-button {
+  padding: 0 16px 0 10px;
+  margin: 0;
+  spacing: 4px;
+  // About 26 letters; a longer name ends in dots (its tooltip has it whole).
+  .applet-label { color: $fg_color; font-weight: 600; max-width: 200px; }
+}
+
+// Running apps: the one in use has the accent rule under it.
+.grouped-window-list-item-box {
+  border-radius: 0;
+  margin: 0;
+  padding: 0 11px;
+  color: $ink_2;
+  &.top, &.bottom { border-bottom-width: 0; }
+  &:hover { background-color: $wash; color: $fg_color; }
+  &:active { border-color: transparent; }
+  &:focus, &.top:focus, &.bottom:focus {
+    color: $fg_color;
+    background-color: transparent;
+    border-width: 0;
+    border-color: $accent_bg_color;
+    border-bottom-width: 2px;
+    padding-top: 2px;
+  }
+}
+.grouped-window-list-item-label { width: 7em; }
+
+// The clock: the last applet on the right, in a slot of its own.
+.panelRight .applet-box:last-child {
+  padding: 0 16px;
+  color: $fg_color;
+  font-weight: 500;
+  border-color: $hairline;
+  border-left-width: 1px;
+}
+
+// ---- Popups: a sheet, a fine edge, a wide soft shadow.
+.popup-menu-content {
+  padding: 8px 0;
+  border-radius: 0;
+  background-color: $base_color;
+  border: 1px solid $edge;
+  box-shadow: 0 10px 28px rgba(28, 36, 48, 0.14);
+}
+.popup-menu-item {
+  border-radius: 0;
+  padding: 6px 18px;
+  &:active { color: $fg_color; background-color: $wash; }
+}
+.popup-separator-menu-item { -gradient-start: $hairline; -gradient-end: $hairline; }
+
+// ---- The main menu.
+.menu-category-button,
+.menu-category-button-greyed,
+.menu-application-button {
+  border-radius: 0;
+  padding: 4px 8px 4px 12px;
+}
+.menu-category-button { color: $ink_2; }
+.menu-category-button:hover { background-color: $paper_2; }
+.menu-category-button-selected,
+.menu-application-button-selected {
+  border-radius: 0;
+  padding: 4px 8px 4px 12px;
+  color: $fg_color;
+  background-color: $wash;
+}
+.menu-category-button-selected { font-weight: 600; }
+
+#menu-search-entry {
+  border-radius: 0;
+  padding: 2px 0;
+  spacing: 12px;
+  color: $fg_color;
+  caret-color: $fg_color;
+  selection-background-color: $wash;
+  selected-color: $fg_color;
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  font-size: 11pt;
+  &:focus, &:hover { background-color: transparent; border: none; box-shadow: none; }
+  .menu-search-entry-icon { color: $ink_2; }
+  StLabel.hint-text, .hint-text { color: $ink_3; }
+}
+.menu-search-box {
+  padding: 8px 22px 14px 22px;
+  border-color: $hairline;
+  border-bottom-width: 1px;
+}
+.menu-applications-box { padding: 0; }
+.menu-categories-box { padding: 10px 0 0 8px; border-color: $hairline; border-right-width: 1px; }
+.menu-applications-inner-box { padding: 10px 8px 0 8px; }
+
+// The front page menu@linuxlive adds: apps to hand, then the latest files.
+.menu-ll-home { padding: 12px 12px 0 12px; }
+.menu-ll-tile {
+  width: 96px; // four of them, and the page's own edges, in the menu's 440
+  padding: 13px 4px 10px 4px;
+  border-radius: 0;
+  color: $fg_color;
+  &:hover, &:selected { background-color: $wash; }
+}
+.menu-ll-tile-box { spacing: 9px; }
+.menu-ll-tile-label { font-size: 9pt; max-width: 94px; }
+.menu-ll-bar { padding: 10px 2px 4px 10px; }
+.menu-ll-heading { color: $ink_3; font-size: 8.5pt; font-weight: 600; }
+.menu-ll-link {
+  padding: 4px 8px;
+  border-radius: 0;
+  color: $ink_2;
+  font-size: 9pt;
+  &:hover, &:selected { background-color: $wash; color: $fg_color; }
+}
+.menu-ll-link-box { spacing: 8px; }
+.menu-ll-back { margin: 8px 8px 0 12px; }
+.menu-ll-file {
+  padding: 6px 10px;
+  border-radius: 0;
+  &:hover, &:selected { background-color: $wash; }
+}
+.menu-ll-file-box { spacing: 12px; }
+.menu-ll-file-icon { color: $ink_2; }
+.menu-ll-file-place { color: $ink_3; }
+.menu-ll-empty { padding: 6px 10px; color: $ink_3; }
+
+// The footer menu@linuxlive adds.
+.menu-ll-footer {
+  padding: 8px 14px 2px 22px;
+  spacing: 4px;
+  border-top: 1px solid $hairline;
+}
+.menu-ll-footer-label { color: $ink_3; font-size: 8.5pt; }
+.menu-ll-footer-button {
+  padding: 7px 9px;
+  border-radius: 0;
+  color: $ink_2;
+  &:hover, &:focus { background-color: $wash; color: $fg_color; }
+}
+
+// ---- The calendar: the day small, the date large, today in the accent.
+.calendar-main-box { margin: 10px 18px 6px 18px; }
+.calendar-today-day-label { font-size: 10pt; font-weight: normal; color: $ink_2; }
+.calendar-today-date-label { font-size: 17pt; font-weight: 300; color: $fg_color; }
+.calendar-month-label { font-size: 9.5pt; font-weight: 600; }
+.calendar-day-base { border-radius: 0; }
+.calendar-day-heading { color: $ink_3; font-size: 8.5pt; }
+.calendar-work-day, .calendar-nonwork-day { color: $fg_color; }
+.calendar-other-month-day { color: #b9c2c9; }
+.calendar-today {
+  color: $on_accent_color;
+  background-color: $accent_bg_color;
+  font-weight: 600;
+  border-radius: 0;
+  box-shadow: none;
+  &:hover { background-color: $accent_bg_color; }
+}
+
+// ---- Dialogs and notifications.
+.cinnamon-dialog, .modal-dialog {
+  border-radius: 0;
+  background-color: $base_color;
+  border: 1px solid $edge;
+  box-shadow: 0 14px 40px rgba(28, 36, 48, 0.18);
+}
+.notification, .notification-box {
+  border-radius: 0;
+  color: $fg_color;
+  background-color: $base_color;
+  border: 1px solid $edge;
+  box-shadow: 0 10px 28px rgba(28, 36, 48, 0.14);
+}
+.modal-dialog-button-box .modal-dialog-button:default,
+.modal-dialog-button:default {
+  color: #ffffff;
+  background-color: $fg_color;
+  &:hover { background-color: #2d3847; color: #ffffff; }
+  &:active { background-color: #10161e; color: #ffffff; }
+}
+
+.tooltip, #Tooltip {
+  border-radius: 0;
+  padding: 5px 10px;
+  color: #ffffff;
+  background-color: $fg_color;
+  border: none;
+}
+
+// Square where upstream hard-codes a round shape. Dots (the pointer ripple,
+// calendar event dots, window-list badges) stay round.
+.media-keys-osd,
+.workspace-switch-osd,
+.workspace-switch-osd-indicator,
+.user-icon, .user-icon StIcon, .user-icon.user-avatar,
+.appmenu-system-button { border-radius: 0; }

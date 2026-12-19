@@ -1,0 +1,39 @@
+# Spike only (spike/cinnamon-desktop): measures what each base's Cinnamon is,
+# so the linuxlive look's per-base cost is measured rather than guessed.
+# Installs the catalog's Cinnamon packages in each base's container and prints
+# versions, GSettings defaults, themes, Wayland sessions and package availability.
+name: cinnamon-probe
+
+on:
+  push:
+    branches: [spike/cinnamon-desktop]
+    paths: [.github/workflows/cinnamon-probe.yml, scripts/spike/cinnamon-probe.sh]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: probe (${{ matrix.base }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - base: ubuntu
+            image: docker.io/library/ubuntu:26.04
+          - base: debian
+            image: docker.io/library/debian:13
+          - base: fedora
+            image: quay.io/fedora-ostree-desktops/base-atomic:44
+    steps:
+      - uses: actions/checkout@v7
+      - name: Probe
+        run: |
+          sudo podman run --rm -v "$PWD/scripts/spike:/probe:ro,z" -e BASE=${{ matrix.base }} ${{ matrix.image }} \
+            /bin/bash /probe/cinnamon-probe.sh 2>&1 | tee probe-${{ matrix.base }}.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: probe-${{ matrix.base }}
+          path: probe-${{ matrix.base }}.txt

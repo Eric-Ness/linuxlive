@@ -317,8 +317,8 @@ def test_gnome_dock_is_the_favourites_on_both_scopes():
 
 @pytest.mark.parametrize(("name", "dock"), [
     ("settings-fedora", "org.kde.dolphin.desktop org.kde.kcalc.desktop org.mozilla.firefox.desktop"),
-    ("settings-cinnamon", "nemo.desktop org.gnome.Chess.desktop org.videolan.VLC.desktop"),
-    ("lawndarts-ubuntu", "nemo.desktop org.videolan.VLC.desktop org.mozilla.firefox.desktop"),
+    ("settings-cinnamon", "nemo.desktop org.gnome.Chess.desktop:flatpak org.videolan.VLC.desktop:flatpak"),
+    ("lawndarts-ubuntu", "nemo.desktop org.videolan.VLC.desktop:flatpak org.mozilla.firefox.desktop:flatpak"),
 ])
 def test_kde_and_cinnamon_get_the_dock_for_their_setup(name, dock):
     ctx, _ = build_context(load_spec(EXAMPLES / f"{name}.yaml"))
@@ -347,15 +347,15 @@ def test_finalize_pins_the_dock_in_cinnamons_panel_schema(tmp_path):
     shutil.copy(ROOT / "tests/data/grouped-window-list-settings-schema.json", schema)
     python = shutil.which("python3") or sys.executable
     script = (
-        'die() { echo "DIE: $*"; exit 1; }\nlog() { echo "LOG: $*"; }\n'
+        'set -eu\ndie() { echo "DIE: $*"; exit 1; }\nlog() { echo "LOG: $*"; }\n'
         f'python3() {{ "{Path(python).as_posix()}" "$@"; }}\n'
         + body.replace("/usr/share/cinnamon/applets/grouped-window-list@cinnamon.org/settings-schema.json", schema.as_posix())
-        + "LL_DOCK='nemo.desktop org.videolan.VLC.desktop org.mozilla.firefox.desktop'\npin_cinnamon_panel\n"
+        + "LL_DOCK='nemo.desktop org.videolan.VLC.desktop:flatpak org.mozilla.firefox.desktop:flatpak'\npin_cinnamon_panel\n"
     )
     out = subprocess.run(["sh", "-c", script], capture_output=True, text=True)
     assert out.returncode == 0, out.stdout + out.stderr
     data = json.loads(schema.read_text(encoding="utf-8"))
-    assert data["pinned-apps"]["default"] == ["nemo.desktop", "org.videolan.VLC.desktop", "org.mozilla.firefox.desktop"]
+    assert data["pinned-apps"]["default"] == ["nemo.desktop", "org.videolan.VLC.desktop:flatpak", "org.mozilla.firefox.desktop:flatpak"]
     assert data["group-apps"]["default"] is True  # the rest is left alone
 
 

@@ -753,6 +753,10 @@ while [ "$(date +%s)" -lt "$deadline" ]; do
 		wizards=$(pgrep -u "$user" -a -f 'initial-setup|desktop-provision|ubuntu-welcome|plasma-welcome|plasma-setup' 2>/dev/null |
 			awk '{print $2}' | xargs -r -n 1 basename | sort -u | tr '\n' ' ' | sed 's/ $//')
 		fact first_login_wizard "${wizards:-none}"
+		# The linuxlive look's own welcome window, which opens at login.
+		if [ -e /etc/xdg/autostart/linuxlive-welcome.desktop ]; then
+			if pgrep -u "$user" -f 'linuxlive/welcome --login' >/dev/null 2>&1; then fact welcome_window open; else fact welcome_window closed; fi
+		fi
 		# The distro's first-login scripts, which the session started at login.
 		if [ -d /usr/lib/linuxlive/first-login.d ]; then
 			home=$(getent passwd "$user" | cut -d: -f6)

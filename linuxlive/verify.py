@@ -300,7 +300,7 @@ def _check_settings(c: _Collector, plan: Plan, result: dict, where: str, *, live
     for name in s.hidden_apps:
         c.expect(states.get(name) in ("hidden", "absent"), f"{where}menu entry {name} is not shown ({states.get(name)!r})")
     if plan.dock and not kiosk:
-        want = " ".join(plan.dock)
+        want = " ".join(plan.panel_pins)
         c.expect(_fact(result, "dock_apps") == want, f"{where}the dock pins {want!r} (found {_fact(result, 'dock_apps')!r})")
     policies = firefox_policies_text(plan)
     if policies is not None:
@@ -433,6 +433,8 @@ def check_session(plan: Plan, results: Path) -> list[Outcome]:
         listed = _fact(result, "installer_disks") or ""
         c.expect(listed.isdigit() and int(listed) >= 1, f"the installer's window can list the disks as the live user (installer_disks {listed!r})")
     c.expect(_fact(result, "first_login_wizard") == "none", f"no upstream welcome wizard opens in the live session (running: {_fact(result, 'first_login_wizard')!r})")
+    if plan.spec.branding.look == "linuxlive":
+        c.expect(_fact(result, "welcome_window") == "open", f"the look's welcome window opens at login (welcome_window {_fact(result, 'welcome_window')!r})")
     _check_shell_ran(c, plan, result, "", "in the live session")
     c.expect(
         _fact(result, "plymouth_theme") == "linuxlive",
@@ -578,6 +580,8 @@ def check_install(plan: Plan, results: Path) -> list[Outcome]:
         # (Cinnamon's fallback-mode dialog is all that is left when it does not).
         _check_shell_ran(c, plan, uefi, "installed-uefi-sb: ", "on the installed desktop")
         c.expect(_fact(uefi, "first_login_wizard") == "none", f"installed-uefi-sb: no first-login welcome wizard opens (running: {_fact(uefi, 'first_login_wizard')!r})")
+        if plan.spec.branding.look == "linuxlive":
+            c.expect(_fact(uefi, "welcome_window") == "open", f"installed-uefi-sb: the look's welcome window opens at login (welcome_window {_fact(uefi, 'welcome_window')!r})")
         c.expect(_fact(uefi, "installer_icon") != "desktop", f"installed-uefi-sb: no installer on the installed desktop (installer_icon {_fact(uefi, 'installer_icon')!r})")
         apps = sorted(_facts(live, "flatpak"))
         c.expect(sorted(_facts(uefi, "flatpak")) == apps, f"installed-uefi-sb: the live session's apps are installed ({sorted(_facts(uefi, 'flatpak'))} vs {apps})")

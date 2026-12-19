@@ -63,6 +63,8 @@ class Branding:
     logo: Path
     accent_color: str | None
     splash: Splash | None = None
+    # "upstream" (the desktop's own look) or "linuxlive" (linuxlive's own, on Cinnamon; spike).
+    look: str = "upstream"
 
 
 @dataclass(frozen=True)
@@ -248,6 +250,9 @@ def load_spec(path: Path | str, catalog: Catalog | None = None) -> Spec:
         if missing:
             problems.append(f"apps: {app} is not built for {', '.join(missing)} on Flathub; take it out or drop {', '.join(missing)} from arches")
 
+    if branding.get("look") == "linuxlive" and desktop != "cinnamon":
+        problems.append("branding/look: the linuxlive look is built on Cinnamon; set desktop: cinnamon or leave look out")
+
     if problems:
         raise SpecError(path, problems)
     accent = branding.get("accent_color")
@@ -260,7 +265,8 @@ def load_spec(path: Path | str, catalog: Catalog | None = None) -> Spec:
         desktop=desktop,
         apps=apps,
         flathub=flathub,
-        branding=Branding(wallpaper=wallpaper, logo=logo, accent_color=accent.lower() if accent else None, splash=splash),
+        branding=Branding(wallpaper=wallpaper, logo=logo, accent_color=accent.lower() if accent else None, splash=splash,
+                          look=branding.get("look") or "upstream"),
         packages=tuple(raw.get("packages") or ()),
         files=files,
         scripts=Scripts(

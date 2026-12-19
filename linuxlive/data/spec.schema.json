@@ -70,6 +70,10 @@
           "type": "string",
           "pattern": "^#[0-9a-fA-F]{6}$"
         },
+        "look": {
+          "description": "The desktop's look: upstream (the desktop's own, the default) or linuxlive (linuxlive's own light look in the accent colour: theme, icons, font, panel layout and a welcome app; Cinnamon only). Experimental.",
+          "enum": ["upstream", "linuxlive"]
+        },
         "splash": {
           "description": "Optional boot splash of the distro's own: a Plymouth script and the PNG images it draws, relative to the spec file. Without it, the boot splash is the logo over a spinner.",
           "type": "object",
