@@ -49,6 +49,11 @@ cursor-theme='Adwaita'
 font-name='IBM Plex Sans 10'
 color-scheme='prefer-light'
 
+[org.nemo.desktop]
+computer-icon-visible=false
+home-icon-visible=false
+trash-icon-visible=false
+
 [org.nemo.window-state]
 start-with-menu-bar=false
 start-with-status-bar=false
@@ -104,6 +109,11 @@ icon-theme='linuxlive'
 cursor-theme='Adwaita'
 font-name='IBM Plex Sans 10'
 color-scheme='prefer-light'
+
+[org.nemo.desktop:X-Cinnamon]
+computer-icon-visible=false
+home-icon-visible=false
+trash-icon-visible=false
 
 [org.nemo.window-state:X-Cinnamon]
 start-with-menu-bar=false

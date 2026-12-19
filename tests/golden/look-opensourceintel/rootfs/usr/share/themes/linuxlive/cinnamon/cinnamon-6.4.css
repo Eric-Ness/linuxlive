@@ -2397,3 +2397,5 @@ stage {
 .menu-ll-popup .menu-category-button, .menu-ll-popup .menu-application-button, .menu-ll-popup .menu-category-button-greyed { color: #fbfcfe; }
 .menu-ll-popup .menu-category-button:hover { background-color: #2a4157; }
 .menu-ll-popup .menu-category-button-selected, .menu-ll-popup .menu-application-button-selected { color: #fbfcfe; background-color: #2a4157; }
+/* 6.6 can say what each app is for, when its setting is on. */
+.menu-ll-popup .appmenu-application-button-description { color: #c0c7ce; }

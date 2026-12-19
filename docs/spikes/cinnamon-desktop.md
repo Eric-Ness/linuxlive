@@ -282,10 +282,9 @@ builds Ubuntu only.
 
 ## Per base: measured
 
-A probe ([`.github/workflows/cinnamon-probe.yml`](../../.github/workflows/cinnamon-probe.yml),
-[`scripts/spike/cinnamon-probe.sh`](../../scripts/spike/cinnamon-probe.sh)) installs
-the catalog's Cinnamon packages in each base's container and prints what is
-there; the builds above then ran the same theme on each.
+A probe (a workflow since removed, [in the history](https://github.com/Eric-Ness/linuxlive/blob/2f96784/scripts/spike/cinnamon-probe.sh))
+installed the catalog's Cinnamon packages in each base's container and printed
+what is there; the builds above then ran the same theme on each.
 
 | | Ubuntu 26.04 | Debian 13 | Fedora 44 |
 | --- | --- | --- | --- |
@@ -316,8 +315,8 @@ What differs, and what it costs:
   a sidebar of favourites (Firefox, System Settings, Terminal, Files) with
   lock, log-out and a red power button, category icons and descriptions under
   each app ([screenshot](cinnamon-desktop/v1-fedora-menu.jpg)). Fedora's Nemo
-  settings also put Computer, Home and Trash on the desktop. Both are fixable
-  with 6.6-only rules and keys, which is the second-target cost below.
+  settings also put Computer, Home and Trash on the desktop. The menu has since
+  been fixed: its sidebar is off and the look's rules follow 6.6's names.
 - **Fedora's Cinnamon is Mint-Y out of the box.** Fedora's packages pull in
   `mint-themes` and set Mint-Y-Dark-Aqua for the shell, the apps and the login
   screen. Today's "Cinnamon on Fedora" distros therefore look like Linux Mint;
@@ -403,6 +402,8 @@ packages, finalize). For the spike everything stays here.
   missing.
 
 ## Recommendation
+
+Approved; what happens next is in [the plan](../look-plan.md), which changes points 2 and 3.
 
 **Go**, scoped as:
 

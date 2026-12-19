@@ -182,7 +182,7 @@ def style_json(plan: Plan) -> str:
             "favbox-show": False, "show-places": False, "show-category-icons": False, "application-icon-size": 20,
             "popup-width": width, "popup-height": height,
             # 6.6: no sidebar (its apps and buttons are on our page) or avatar; the search box on top.
-            "show-sidebar": False, "system-position": "sidebar", "show-avatar": False, "search-position": "top",
+            "show-sidebar": False, "system-position": "sidebar", "show-avatar": False, "show-description": False, "search-position": "top",
             "menu-custom": True, "menu-label": plan.spec.name if layout.name else "", "menu-icon": layout.menu_icon, "menu-icon-size": layout.menu_icon_size,
         },
         "calendar@cinnamon.org": {"use-custom-format": True, "custom-format": layout.clock},
@@ -251,6 +251,8 @@ def cinnamon_sections(plan: Plan) -> dict[str, dict[str, str]]:
         "org.cinnamon.settings-daemon.plugins.xsettings": {"antialiasing": _gv("grayscale"), "hinting": _gv("slight")},
         # Files: one header, no menu bar until Alt is pressed, no bar at the bottom.
         "org.nemo.window-state": {"start-with-menu-bar": "false", "start-with-status-bar": "false", "sidebar-width": "190"},
+        # Nemo's own defaults, said because Fedora puts all three on the desktop.
+        "org.nemo.desktop": {"computer-icon-visible": "false", "home-icon-visible": "false", "trash-icon-visible": "false"},
         # The lock screen's clock: thin, and pale on the wallpaper it dims. Its own
         # markup is bold; markup in the format is the way round that.
         "org.cinnamon.desktop.screensaver": {

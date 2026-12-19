@@ -33,3 +33,5 @@
 .menu-ll-popup .menu-category-button, .menu-ll-popup .menu-application-button, .menu-ll-popup .menu-category-button-greyed { color: @panel_ink@; }
 .menu-ll-popup .menu-category-button:hover { background-color: @panel_line@; }
 .menu-ll-popup .menu-category-button-selected, .menu-ll-popup .menu-application-button-selected { color: @panel_ink@; background-color: @panel_line@; }
+/* 6.6 can say what each app is for, when its setting is on. */
+.menu-ll-popup .appmenu-application-button-description { color: @panel_ink_2@; }

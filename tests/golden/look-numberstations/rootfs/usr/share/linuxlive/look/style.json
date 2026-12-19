@@ -47,6 +47,7 @@
       "show-sidebar": false,
       "system-position": "sidebar",
       "show-avatar": false,
+      "show-description": false,
       "search-position": "top",
       "menu-custom": true,
       "menu-label": "Number Stations",
