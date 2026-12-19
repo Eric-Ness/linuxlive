@@ -12,9 +12,9 @@ stay as they are, and so does a Cinnamon distro whose spec has no `branding.look
 
 | | Stage | Where | Done when |
 | --- | --- | --- | --- |
-| 1 | The look on all three bases | `spike/cinnamon-desktop` (PR #8) | All 15 previews (five styles on three bases) look right; a full disc build passes on each base |
+| 1 | The look on all three bases (done) | #8 | All 15 previews (five styles on three bases) look right; a full disc build passes on each base |
 | 2 | The Workshop's Look step | linuxlive-site, `feat/look-step` | Site checks pass; the site's styles match the compiler's over a sweep; a kit with a style opens again unchanged |
-| 3 | First release, marked experimental | this repository | PR #8 merged; the full `spike.yml` green on the release commit; tagged |
+| 3 | First release, marked experimental | this repository | The full `spike.yml`, with a styled disc on each base, green on the release commit; tagged v0.11.0 |
 | 4 | Roll out | template, Library, builder, site, docs | In the order below |
 | 5 | Finish the corners | this repository | The list below |
 

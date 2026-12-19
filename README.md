@@ -211,12 +211,31 @@ keep working.
 | `examples/settings-debian.yaml` | Aula Linux (Spanish, every setting) | Debian 13 | GNOME |
 | `examples/kiosk-debian.yaml` | Borne Linux (a Firefox kiosk, French) | Debian 13 | GNOME underneath |
 | `examples/macvm-debian.yaml` | TestOS ARM (arm64 only) | Debian 13 | GNOME |
+| `examples/look-ubuntu.yaml` | Lawn Darts Linux, Paper style | Ubuntu 26.04 | Cinnamon |
+| `examples/look-debian.yaml` | Lawn Darts Linux, Paper style | Debian 13 | Cinnamon |
+| `examples/look-fedora.yaml` | Lawn Darts Linux, Paper style | Fedora 44 | Cinnamon |
 
-CI builds and boots all sixteen; it publishes only the Ubuntu and Fedora
+CI builds and boots all nineteen; it publishes only the Ubuntu and Fedora
 TestOS and Lawn Darts, which the site offers for download. The others prove the settings in running
 systems: the session's language and translations, the layout each desktop
 types with, the time zone, hidden entries, Firefox's open page and bookmarks,
-and automatic login on the installed disk.
+and automatic login on the installed disk. The last
+three wear linuxlive's own look (below); `look-tikihead`, `look-lawndarts`,
+`look-numberstations` and `look-opensourceintel` show its other styles.
+
+### The look (experimental, Cinnamon only, since v0.11.0)
+
+```yaml
+branding:
+  look: linuxlive        # leave it out for Cinnamon as the base ships it
+  style:
+    start: chart         # sheet (Paper), chart (Atlas), playful, printout (Typewritten), console (Workbench)
+    corners: square      # optional: change any part of the start
+```
+
+A style sets the theme, panel, menu, fonts, icons and folders, and adds a
+welcome window at login. `linuxlive/compiler/look_style.py` has every choice;
+[docs/look-plan.md](docs/look-plan.md) lists what is still missing.
 
 The TestOS art is drawn by `scripts/make_test_assets.py`. The Lawn Darts
 wallpaper is a public domain photo of a lawn with an orange drain grate set
