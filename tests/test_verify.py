@@ -619,6 +619,50 @@ def test_a_pale_wallpaper_still_catches_a_wrong_screen(tmp_path, make, expected)
     assert any(expected in f for f in found), found
 
 
+def look_desktop(path: Path, wall, window=(246, 240, 226), bar=(12, 43, 58)) -> Path:
+    """A 1280 x 800 desktop of the linuxlive look at login: wallpaper wall(x, y),
+    a panel along the bottom and the welcome window in the middle."""
+    px = bytearray()
+    for y in range(800):
+        for x in range(1280):
+            px += bytes(bar if y >= 742 else window if 250 <= x < 1030 and 97 <= y < 621 else wall(x, y))
+    write_png(path, Image(1280, 800, bytes(px)))
+    return path
+
+
+def look_spec(tmp_path, wall, look="linuxlive"):
+    spec = load()
+    path = tmp_path / "wall.png"
+    write_png(path, Image(1280, 800, b"".join(bytes(wall(x, y)) for y in range(800) for x in range(1280))))
+    return dataclasses.replace(spec, branding=dataclasses.replace(spec.branding, wallpaper=path, look=look))
+
+
+# Pale stripes, a tenth of them too dark to be among the main colours.
+def stripes(x, y):
+    return (90 + x % 160, 20, 20) if x % 40 < 4 else (236, 242, 247)
+
+
+# Pale at the edges, its colour nearly all behind the welcome window.
+def hidden_colour(x, y):
+    return PINK if 236 <= x < 1044 and 96 <= y < 640 else (236, 242, 247)
+
+
+@pytest.mark.parametrize("wall", [stripes, hidden_colour])
+def test_the_welcome_window_does_not_hide_the_wallpaper_from_the_check(tmp_path, wall):
+    results = make_results(tmp_path / "r")
+    shot = results / "modes" / SESSION_MODE / "screenshot-1.png"
+    look_desktop(shot, wall)
+    found = [o for o in verify_results(look_spec(tmp_path, wall), results, ["session"], expect_commit=COMMIT) if "around the welcome window" in o.detail]
+    assert [o.ok for o in found] == [True], found
+    # Without the look nothing is left out, and this much covered is a failure.
+    plain = verify_results(look_spec(tmp_path, wall, None), results, ["session"], expect_commit=COMMIT)
+    assert any("best screenshot" in o.detail and not o.ok for o in plain)
+    # Another wallpaper behind the window is still caught.
+    look_desktop(shot, lambda x, y: (44, 0, 30))
+    found = failures(verify_results(look_spec(tmp_path, wall), results, ["session"], expect_commit=COMMIT))
+    assert any("around the welcome window" in f for f in found), found
+
+
 def test_utc_has_more_than_one_name():
     assert _same_zone("Etc/UTC", "UTC") and _same_zone("UTC", "Etc/UTC") and _same_zone("Europe/Madrid", "Europe/Madrid")
     assert not _same_zone("Europe/London", "UTC") and not _same_zone(None, "UTC")
