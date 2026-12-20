@@ -254,6 +254,30 @@ def _samples(image: Image, step: int):
             yield px[i], px[i + 1], px[i + 2]
 
 
+def outside_middle(image: Image, screen: tuple[int, int], box: tuple[int, int], *, step: int = 4) -> Image:
+    """The sampled pixels of an image around a box in the middle of the screen it
+    fills, as one row: measure the result with ``step=1``.
+
+    The image is scaled to cover the screen and centred, as a desktop draws its
+    wallpaper, so a wallpaper and a screenshot give the same part of the screen.
+    """
+    scale = max(screen[0] / image.width, screen[1] / image.height)
+    px, out = image.pixels, bytearray()
+    for y in range(0, image.height, step):
+        dy = abs(y - image.height / 2) * scale
+        if dy > screen[1] / 2:
+            continue
+        for x in range(0, image.width, step):
+            dx = abs(x - image.width / 2) * scale
+            if dx > screen[0] / 2 or (dx < box[0] / 2 and dy < box[1] / 2):
+                continue
+            i = (y * image.width + x) * 3
+            out += px[i:i + 3]
+    if not out:
+        raise ImageError("nothing of the image is outside the box")
+    return Image(len(out) // 3, 1, bytes(out))
+
+
 def dominant_hue(
     image: Image, *, min_saturation: float = 0.35, min_value: float = 0.2, step: int = 4
 ) -> float | None:

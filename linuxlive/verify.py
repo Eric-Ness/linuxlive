@@ -23,7 +23,7 @@ from linuxlive.catalog import Catalog, load_catalog
 from linuxlive.compiler.extras import file_sha256, script_names
 from linuxlive.compiler.options import KIOSK_USER, firefox_policies_text
 from linuxlive.compiler.plan import LOGO_NAME, Plan, plan_build
-from linuxlive.png import ImageError, colour_palette, dominant_hue, hue_fraction, image_info, palette_fraction, read_png, screen_variety
+from linuxlive.png import ImageError, colour_palette, dominant_hue, hue_fraction, image_info, outside_middle, palette_fraction, read_png, screen_variety
 from linuxlive.spec import Spec
 
 CHECKS = ("iso", "boot", "session", "install", "persistence")
@@ -36,6 +36,10 @@ HUE_THRESHOLD = 0.25
 # against its main colours instead, which must cover PALETTE_THRESHOLD of it.
 PALE_SELF = 0.4
 PALETTE_THRESHOLD = 0.5
+# The look's welcome window (780 x 524) opens in the middle of the desktop at login,
+# over 40% of the 1280 x 800 test screen. With the look, the wallpaper is measured
+# around this box: the window, with room for where the panel moves it.
+WELCOME_BOX = (860, 610)
 # Names Ubuntu and Fedora may report for the same zone as the spec's.
 ZONE_ALIASES = {"UTC": "Etc/UTC", "Universal": "Etc/UTC", "Zulu": "Etc/UTC", "UCT": "Etc/UTC",
                 "Etc/Universal": "Etc/UTC", "Etc/Zulu": "Etc/UTC", "Etc/UCT": "Etc/UTC"}
@@ -180,17 +184,21 @@ def wallpaper_hue(spec: Spec) -> float:
     return hue
 
 
-def wallpaper_reference(spec: Spec) -> tuple[str, float | list[tuple[float, float, float]]]:
+def wallpaper_reference(spec: Spec, screen: tuple[int, int] | None = None) -> tuple[str, float | list[tuple[float, float, float]]]:
     """What to look for in the screenshots: ("hue", degrees) for a colourful
-    wallpaper, or ("palette", its main colours) for a pale or grey one."""
+    wallpaper, or ("palette", its main colours) for a pale or grey one. With a
+    screen size, only of what shows around the welcome window on it."""
     fmt, _w, _h = image_info(spec.branding.wallpaper)
     if fmt != "png":
         raise ImageError("the screenshot check needs a PNG wallpaper to measure its colour")
     image = read_png(spec.branding.wallpaper)
-    hue = dominant_hue(image)
-    if hue is not None and hue_fraction(image, hue) >= PALE_SELF:
+    step = 4
+    if screen:
+        image, step = outside_middle(image, screen, WELCOME_BOX), 1
+    hue = dominant_hue(image, step=step)
+    if hue is not None and hue_fraction(image, hue, step=step) >= PALE_SELF:
         return "hue", hue
-    return "palette", colour_palette(image)
+    return "palette", colour_palette(image, step=step)
 
 
 def _same_zone(a: str | None, b: str) -> bool:
@@ -485,7 +493,11 @@ def check_session(plan: Plan, results: Path) -> list[Outcome]:
         return c.outcomes
 
     try:
-        kind, ref = wallpaper_reference(spec)
+        around = None  # the screen's size, when only the part around the welcome window counts
+        if spec.branding.look == "linuxlive" and result.get("screenshots"):
+            _fmt, *size = image_info(mode_dir / result["screenshots"][0])
+            around = (size[0], size[1]) if size[0] > WELCOME_BOX[0] and size[1] > WELCOME_BOX[1] else None
+        kind, ref = wallpaper_reference(spec, around)
     except (ImageError, OSError) as exc:
         c.expect(False, f"could not measure the wallpaper: {exc}")
         return c.outcomes
@@ -496,14 +508,16 @@ def check_session(plan: Plan, results: Path) -> list[Outcome]:
     measured = []
     for name in result.get("screenshots") or []:
         try:
-            shot = read_png(mode_dir / name)
-            fraction = hue_fraction(shot, ref) if kind == "hue" else palette_fraction(shot, ref)  # type: ignore[arg-type]
+            shot, step = read_png(mode_dir / name), 4
+            if around:
+                shot, step = outside_middle(shot, around, WELCOME_BOX), 1
+            fraction = hue_fraction(shot, ref, step=step) if kind == "hue" else palette_fraction(shot, ref, step=step)  # type: ignore[arg-type]
         except (ImageError, OSError) as exc:
             c.expect(False, f"screenshot {name} is unreadable: {exc}")
             continue
         measured.append(f"{name}={fraction:.2f}")
         best = max(best, fraction)
-    seen = ', '.join(measured) or 'no screenshots'
+    seen = (', '.join(measured) or 'no screenshots') + (' around the welcome window' if around else '')
     if kind == "hue":
         c.expect(best >= HUE_THRESHOLD, f"wallpaper hue {ref:.0f} deg covers {best:.0%} of the best screenshot (needs {HUE_THRESHOLD:.0%}; measured {seen})")
     else:
