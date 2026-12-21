@@ -32,7 +32,7 @@
   "iso": {
     "arch": "arm64",
     "file_name": "testos-arm-0.1-debian-arm64.iso",
-    "kernel_args": "boot=live components quiet splash",
+    "kernel_args": "boot=live components quiet loglevel=3 splash",
     "layout": "live",
     "persistence": false,
     "volume_id": "TESTOS_ARM_0_1"

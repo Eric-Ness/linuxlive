@@ -205,8 +205,8 @@ def test_kernel_arguments_match_the_live_layout(workspace):
     ubuntu, _ = build_context(load_spec(write_spec(workspace, spec_data(base="ubuntu"))))
     debian, _ = build_context(load_spec(write_spec(workspace, spec_data(base="debian"))))
     fedora, _ = build_context(load_spec(write_spec(workspace, spec_data(base="fedora"))))
-    assert "linux /casper/vmlinuz boot=casper quiet splash ---" in text(ubuntu, "iso/boot/grub/grub.cfg")
-    assert "linux /live/vmlinuz boot=live components quiet splash" in text(debian, "iso/boot/grub/grub.cfg")
+    assert "linux /casper/vmlinuz boot=casper quiet loglevel=3 splash ---" in text(ubuntu, "iso/boot/grub/grub.cfg")
+    assert "linux /live/vmlinuz boot=live components quiet loglevel=3 splash" in text(debian, "iso/boot/grub/grub.cfg")
     assert "root=live:CDLABEL=TESTOS_0_1 rd.live.image" in text(fedora, "iso/boot/grub/grub.cfg")
     for ctx in (ubuntu, debian, fedora):
         assert "--file /.disk/linuxlive-testos_0_1" in text(ctx, "iso/bios-embed.cfg")

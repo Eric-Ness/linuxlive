@@ -192,14 +192,16 @@ def plan_build(spec: Spec, catalog: Catalog, arch: str = "") -> Plan:
     if variant is None:
         raise CompileError(f"{desktop.label} is not available on {base.label}")
     volid = volume_id(spec)
+    # loglevel=3: quiet alone still prints the kernel's errors, such as vmwgfx's
+    # "likely broken" in every VirtualBox. They stay in the journal; worse ones show.
     if base.live_boot == "casper":
-        layout, kernel_args = "casper", "boot=casper quiet splash ---"
+        layout, kernel_args = "casper", "boot=casper quiet loglevel=3 splash ---"
     elif base.live_boot == "live-boot":
         # live-boot finds live/filesystem.squashfs on the medium itself.
-        layout, kernel_args = "live", "boot=live components quiet splash"
+        layout, kernel_args = "live", "boot=live components quiet loglevel=3 splash"
     elif base.live_boot == "dmsquash-live":
         layout = "liveos"
-        kernel_args = f"root=live:CDLABEL={volid} rd.live.image rd.live.overlay.overlayfs=1 quiet rhgb"
+        kernel_args = f"root=live:CDLABEL={volid} rd.live.image rd.live.overlay.overlayfs=1 quiet loglevel=3 rhgb"
     else:
         raise CompileError(f"no live boot layout for base {spec.base}")
     accent = spec.branding.accent_color

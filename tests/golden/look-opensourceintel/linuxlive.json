@@ -36,7 +36,7 @@
   "iso": {
     "arch": "amd64",
     "file_name": "osint-look-0.4-ubuntu-amd64.iso",
-    "kernel_args": "boot=casper quiet splash ---",
+    "kernel_args": "boot=casper quiet loglevel=3 splash ---",
     "layout": "casper",
     "persistence": false,
     "volume_id": "OSINT_LOOK_0_4"

@@ -141,12 +141,12 @@ def make_results(root: Path, base: str = "ubuntu") -> Path:
                               first_boot_script=["10-first-boot.sh=0"])
     installed["facts"].pop("installer_launcher", None)  # no launcher on the installed desktop
     if base == "ubuntu":
-        installed["facts"].update(root_fstype=["ext4"], casper_installed=["no"], cmdline=["BOOT_IMAGE=/boot/vmlinuz root=UUID=0 ro quiet splash"])
+        installed["facts"].update(root_fstype=["ext4"], casper_installed=["no"], cmdline=["BOOT_IMAGE=/boot/vmlinuz root=UUID=0 ro quiet splash loglevel=3"])
     elif base == "debian":
-        installed["facts"].update(root_fstype=["ext4"], casper_installed=["no"], live_boot_packages=["none"], cmdline=["BOOT_IMAGE=/boot/vmlinuz root=UUID=0 ro quiet splash"])
+        installed["facts"].update(root_fstype=["ext4"], casper_installed=["no"], live_boot_packages=["none"], cmdline=["BOOT_IMAGE=/boot/vmlinuz root=UUID=0 ro quiet splash loglevel=3"])
     else:
         installed["facts"].update(root_fstype=["overlay"], sysroot_fstype=["xfs"], bootc_image=[FEDORA_IMAGE], bootc_transport=["registry"],
-                                  cmdline=["BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default/vmlinuz root=UUID=0 rw rhgb quiet"])
+                                  cmdline=["BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default/vmlinuz root=UUID=0 rw rhgb quiet loglevel=3"])
     bios = boot_result("bios-usb", base, session=False)
     bios["mode"] = "installed-bios"
     bios["facts"].update(boot_medium=["disk"])
@@ -457,12 +457,21 @@ def test_installed_fedora_must_start_with_the_splash(tmp_path):
     assert any("installed system starts with the boot splash" in f for f in found), found
 
 
+@pytest.mark.parametrize("base", ["ubuntu", "debian", "fedora"])
+def test_installed_system_must_keep_kernel_errors_off_the_screen(tmp_path, base):
+    results = make_results(tmp_path / "r", base)
+    rel, change = _set_fact("installed-uefi-sb", "cmdline", ["root=UUID=0 ro quiet splash rhgb"])
+    edit_json(results / rel, change)
+    found = failures(verify_results(load(base), results, expect_commit=COMMIT))
+    assert any("kernel's errors stay off the boot screen" in f for f in found), found
+
+
 def test_fedora_image_sets_the_splash_kernel_arguments():
     # bootc install to-disk reads /usr/lib/bootc/kargs.d/*.toml from the image.
     import tomllib
     from linuxlive.compiler.common import ROOTFS_DATA
     kargs = tomllib.loads((ROOTFS_DATA / "fedora/usr/lib/bootc/kargs.d/10-linuxlive.toml").read_text())["kargs"]
-    assert "rhgb" in kargs and "quiet" in kargs
+    assert {"rhgb", "quiet", "loglevel=3"} <= set(kargs)
 
 
 @pytest.mark.parametrize(

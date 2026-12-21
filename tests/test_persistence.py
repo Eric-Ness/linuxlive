@@ -25,10 +25,10 @@ def test_persistence_saves_by_default_and_offers_a_clean_start(workspace):
     entries = [line for line in menu.splitlines() if line.startswith("menuentry")]
     assert entries[0] == "menuentry 'Try TestOS 0.1, saving your changes on the USB stick' --id try {"
     assert entries[1] == "menuentry 'Try TestOS 0.1 without saving anything' --id try-fresh {"
-    assert "linux /casper/vmlinuz boot=casper persistent quiet splash ---" in menu
-    assert "linux /casper/vmlinuz boot=casper quiet splash ---" in menu  # the clean start
+    assert "linux /casper/vmlinuz boot=casper persistent quiet loglevel=3 splash ---" in menu
+    assert "linux /casper/vmlinuz boot=casper quiet loglevel=3 splash ---" in menu  # the clean start
     # Installing never boots with persistence, so the install copies the clean image.
-    assert "linux /casper/vmlinuz linuxlive.install boot=casper quiet splash ---" in menu
+    assert "linux /casper/vmlinuz linuxlive.install boot=casper quiet loglevel=3 splash ---" in menu
     assert json.loads(ctx.files()["linuxlive.json"][0])["iso"]["persistence"] is True
 
 
@@ -46,9 +46,9 @@ def test_fedora_cannot_have_persistence_yet(workspace):
 def test_debian_saves_with_live_boot_and_makes_its_partition(workspace):
     ctx, _ = build_context(load_spec(write_spec(workspace, spec_data(base="debian", persistence=True))))
     menu = grub(ctx)
-    assert "linux /live/vmlinuz boot=live persistence components quiet splash" in menu
-    assert "linux /live/vmlinuz boot=live components quiet splash" in menu  # the clean start
-    assert "linux /live/vmlinuz linuxlive.install boot=live components quiet splash" in menu
+    assert "linux /live/vmlinuz boot=live persistence components quiet loglevel=3 splash" in menu
+    assert "linux /live/vmlinuz boot=live components quiet loglevel=3 splash" in menu  # the clean start
+    assert "linux /live/vmlinuz linuxlive.install boot=live components quiet loglevel=3 splash" in menu
     files = ctx.files()
     premount = "rootfs/etc/initramfs-tools/scripts/init-premount/linuxlive-persistence"
     hook = "rootfs/etc/initramfs-tools/hooks/linuxlive-persistence"
@@ -99,7 +99,7 @@ def test_good_persistence_passes(tmp_path):
         ("persist-2", "persistence_seen", ["none"], "persist-2: the system kept what the first boot wrote"),
         ("persist-2", "persistence_home_seen", ["none"], "persist-2: the user's files were kept"),
         ("persist-1", "persistence_partition", ["none"], "persist-1: the partition changes are saved to is on the stick"),
-        ("persist-1", "cmdline", ["boot=casper quiet splash ---"], "persist-1: the default boot entry saves changes"),
+        ("persist-1", "cmdline", ["boot=casper quiet loglevel=3 splash ---"], "persist-1: the default boot entry saves changes"),
         ("persist-1", "persistence_seen", ["zzz-0"], "persist-1: a new stick has nothing saved yet"),
         ("persist-2", "boot_id", ["aaa-1"], "persist-2 is a second boot"),
     ],

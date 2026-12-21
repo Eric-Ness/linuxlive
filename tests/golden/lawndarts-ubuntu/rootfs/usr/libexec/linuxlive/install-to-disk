@@ -298,6 +298,10 @@ grub_default=$target/etc/default/grub
 if [ -f "$grub_default" ] && ! grep -Eq '^GRUB_CMDLINE_LINUX_DEFAULT=.*[" ]splash[" ]' "$grub_default"; then
 	sed -i -E 's/^(GRUB_CMDLINE_LINUX_DEFAULT="[^"]*)"/\1 splash"/' "$grub_default"
 fi
+# quiet still prints the kernel's errors; like the live system, keep them in the journal.
+if [ -f "$grub_default" ] && ! grep -Eq '^GRUB_CMDLINE_LINUX_DEFAULT=.*loglevel=' "$grub_default"; then
+	sed -i -E 's/^(GRUB_CMDLINE_LINUX_DEFAULT="[^"]*)"/\1 loglevel=3"/' "$grub_default"
+fi
 in_target update-initramfs -u -k all || die "rebuilding the initramfs failed"
 in_target update-grub || die "writing the boot menu failed"
 
