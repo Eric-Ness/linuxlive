@@ -33,7 +33,7 @@
   "iso": {
     "arch": "amd64",
     "file_name": "lawndarts-look-0.1-ubuntu-amd64.iso",
-    "kernel_args": "boot=casper quiet splash ---",
+    "kernel_args": "boot=casper quiet loglevel=3 splash ---",
     "layout": "casper",
     "persistence": false,
     "volume_id": "LAWNDARTS_LOOK_0_1"

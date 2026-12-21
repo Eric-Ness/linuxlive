@@ -583,6 +583,7 @@ def check_install(plan: Plan, results: Path) -> list[Outcome]:
             c.expect("splash" in cmdline, f"installed-uefi-sb: the installed system starts with the boot splash (splash in cmdline {' '.join(cmdline)!r})")
             watermark = _fact(uefi, "initrd_watermark")
             c.expect(watermark == "logo", f"installed-uefi-sb: the installed system's boot splash draws the distro's logo (initrd_watermark {watermark!r})")
+        c.expect("loglevel=3" in cmdline, f"installed-uefi-sb: the kernel's errors stay off the boot screen (loglevel=3 in cmdline {' '.join(cmdline)!r})")
         c.expect(_fact(uefi, "login_users") == TEST_USER, f"installed-uefi-sb: the only login user is {TEST_USER!r} (found {_fact(uefi, 'login_users')!r})")
         session_user = KIOSK_USER if plan.kiosk_app else TEST_USER
         c.expect(_fact(uefi, "session_user") == session_user, f"installed-uefi-sb: logged in as {session_user!r} (session user {_fact(uefi, 'session_user')!r})")

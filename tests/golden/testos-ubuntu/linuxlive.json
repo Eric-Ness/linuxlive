@@ -61,7 +61,7 @@
   "iso": {
     "arch": "amd64",
     "file_name": "testos-0.1-ubuntu-amd64.iso",
-    "kernel_args": "boot=casper quiet splash ---",
+    "kernel_args": "boot=casper quiet loglevel=3 splash ---",
     "layout": "casper",
     "persistence": false,
     "volume_id": "TESTOS_0_1"

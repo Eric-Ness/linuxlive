@@ -27,7 +27,7 @@
   "iso": {
     "arch": "amd64",
     "file_name": "aula-linux-0.1-ubuntu-amd64.iso",
-    "kernel_args": "boot=casper quiet splash ---",
+    "kernel_args": "boot=casper quiet loglevel=3 splash ---",
     "layout": "casper",
     "persistence": true,
     "volume_id": "AULA_LINUX_0_1"
