@@ -1,6 +1,7 @@
 {
   "packages": [
-    "htop"
+    "htop",
+    "dnsutils"
   ],
   "files": [
     "/etc/motd"

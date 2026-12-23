@@ -100,7 +100,7 @@ def boot_result(mode: str, base: str, *, session: bool) -> dict:
             facts["kde_launcher_icon"] = ["linuxlive-logo"]
             facts["plasma_welcome_installer"] = ["none"]
         # The TestOS examples' own packages, file, build steps and first-login script.
-        facts["extra_package"] = ["htop=yes"]
+        facts["extra_package"] = ["htop=yes"] + (["dnsutils=yes"] if base == "debian" else [])
         facts["extra_file"] = [f"/etc/motd={MOTD_SHA}"]
         facts["user_build"] = [f"repo https://github.com/Eric-Ness/linuxlive {REPO_COMMIT} ok", "build 10-build.sh ok"]
         facts["first_login_script"] = ["10-first-login.sh=0"]
