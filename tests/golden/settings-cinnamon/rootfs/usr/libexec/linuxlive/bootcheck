@@ -145,9 +145,19 @@ done
 
 # The distro's own packages and files (packages and files in its spec), and
 # what its build steps ran (usr/libexec/linuxlive/user-build).
+# A name apt installs through another package counts too: on Debian 13,
+# dnsutils is only a name that bind9-dnsutils provides (rpm's --whatprovides
+# already covers this on Fedora).
 package_installed() {
 	if command -v dpkg-query >/dev/null 2>&1; then
-		if dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'ok installed'; then printf yes; else printf no; fi
+		if dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'ok installed'; then
+			printf yes
+		elif dpkg-query -W -f='${db:Status-Abbrev}|${Provides}\n' 2>/dev/null |
+			sed -n 's/^ii *|//p' | tr ',' '\n' | sed 's/^ *//; s/[ :].*//' | grep -qxF -- "$1"; then
+			printf yes
+		else
+			printf no
+		fi
 	elif rpm -q --quiet --whatprovides "$1" 2>/dev/null; then
 		printf yes
 	else

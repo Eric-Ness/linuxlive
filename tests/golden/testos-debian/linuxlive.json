@@ -37,7 +37,8 @@
       }
     ],
     "packages": [
-      "htop"
+      "htop",
+      "dnsutils"
     ],
     "repos": [
       {
