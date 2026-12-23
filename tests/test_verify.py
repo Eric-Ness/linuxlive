@@ -672,6 +672,20 @@ def test_the_welcome_window_does_not_hide_the_wallpaper_from_the_check(tmp_path,
     assert any("around the welcome window" in f for f in found), found
 
 
+def test_kiosk_mode_has_no_look_to_check(tmp_path):
+    """Kiosk mode shows one app full screen, with no desktop: the look's theme
+    and welcome window can't be there, live or installed (linuxlive-library#52)."""
+    kiosk = load_spec(EXAMPLES / "kiosk-ubuntu.yaml")
+    kiosk = dataclasses.replace(kiosk, desktop="cinnamon", branding=dataclasses.replace(kiosk.branding, look="linuxlive"))
+    results = make_results(tmp_path / "r")
+    looked = [o.detail for o in verify_results(kiosk, results, expect_commit=COMMIT) if "the look's" in o.detail]
+    assert looked == []
+    # Without kiosk mode, both are checked, live and installed.
+    desktop = dataclasses.replace(kiosk, kiosk=None)
+    looked = [o.detail for o in verify_results(desktop, results, expect_commit=COMMIT) if "the look's" in o.detail]
+    assert len(looked) == 4, looked
+
+
 def test_utc_has_more_than_one_name():
     assert _same_zone("Etc/UTC", "UTC") and _same_zone("UTC", "Etc/UTC") and _same_zone("Europe/Madrid", "Europe/Madrid")
     assert not _same_zone("Europe/London", "UTC") and not _same_zone(None, "UTC")
