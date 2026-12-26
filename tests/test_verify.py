@@ -13,7 +13,7 @@ import pytest
 from linuxlive.spec import load_spec
 from linuxlive.png import Image, write_png
 from linuxlive.verify import BOOT_MODES, SECURE_BOOT_MODE, SESSION_MODE, _same_zone, verify_results
-from tests.conftest import EXAMPLES, PINK, solid_png
+from tests.conftest import EXAMPLES, PINK, solid_png, tiny_jpeg
 
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 GB = 1 << 30
@@ -751,3 +751,36 @@ def test_a_look_that_did_not_load_is_caught(tmp_path):
     assert not said()
     edit_json(results / f"modes/{SESSION_MODE}/result.json", lambda d: d["facts"].update(look=["missing: applet menu@linuxlive"]))
     assert "menu@linuxlive" in " ".join(said())
+
+
+def drop(name):
+    return lambda r: (r / "modes" / name / "result.json").unlink()
+
+
+@pytest.mark.parametrize(("break_it", "expected"), [
+    (drop("installed-uefi-sb"), "installed-uefi-sb: result.json is missing or not valid JSON"),
+    (drop("installed-bios"), "installed-bios: result.json is missing or not valid JSON"),
+    (lambda r: (r / "modes" / "install" / "result.json").write_text("{"), "install: result.json is missing or not valid JSON"),
+    (lambda r: (r / "modes" / SESSION_MODE / "screenshot-1.png").write_bytes(b"not a png"), "screenshot screenshot-1.png is unreadable"),
+    (lambda r: (r / "modes" / SESSION_MODE / "screenshot-1.png").unlink(), "screenshot screenshot-1.png is unreadable"),
+])  # fmt: skip
+def test_results_with_a_file_missing_or_broken_fail(tmp_path, break_it, expected):
+    results = make_results(tmp_path / "r")
+    break_it(results)
+    found = failures(verify_results(load(), results, expect_commit=COMMIT))
+    assert any(expected in f for f in found), found
+
+
+def test_an_unreadable_picture_of_a_pale_desktop_fails(tmp_path):
+    results = make_results(tmp_path / "r")
+    (results / "modes" / SESSION_MODE / "screenshot-1.png").write_bytes(b"not a png")
+    found = failures(verify_results(pale_spec(tmp_path), results, ["session"], expect_commit=COMMIT))
+    assert any("unreadable" in f for f in found) and any("the desktop shows something" in f for f in found), found
+
+
+def test_a_jpeg_wallpaper_cannot_be_measured(tmp_path):
+    spec = load()
+    wall = tiny_jpeg(tmp_path / "wall.jpg", 1920, 1080)
+    spec = dataclasses.replace(spec, branding=dataclasses.replace(spec.branding, wallpaper=wall))
+    found = failures(verify_results(spec, make_results(tmp_path / "r"), ["session"], expect_commit=COMMIT))
+    assert any("could not measure the wallpaper" in f and "needs a PNG" in f for f in found), found

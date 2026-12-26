@@ -227,3 +227,67 @@ def test_rejects_files_that_are_not_iso9660(tmp_path):
     (tmp_path / "junk.iso").write_bytes(b"\0" * (40 * SECTOR))
     with pytest.raises(IsoError):
         inspect_iso(tmp_path / "junk.iso")
+
+
+# ---- damaged images ---------------------------------------------------------------
+
+
+def damaged(path, offset: int, data: bytes, files=None, **options):
+    """An image with a few of its bytes changed."""
+    build_iso(path, files=files or {".disk/info": INFO}, **options)
+    with open(path, "r+b") as fh:
+        fh.seek(offset)
+        fh.write(data)
+    return path
+
+
+@pytest.mark.parametrize(
+    ("offset", "data", "message"),
+    [
+        (512 + 84, struct.pack("<I", 64), "implausible GPT"),
+        (16 * SECTOR, b"\x03", "no primary volume descriptor"),
+        (30 * SECTOR, b"\x00", "no valid validation entry"),
+        (17 * SECTOR + 71, struct.pack("<I", 1 << 20), "unexpected end of file"),  # the boot catalog, past the end
+    ],
+)
+def test_damaged_boot_structures_are_errors(tmp_path, offset, data, message):
+    with pytest.raises(IsoError, match=message):
+        inspect_iso(damaged(tmp_path / "x.iso", offset, data))
+
+
+def test_the_mbr_lists_its_partitions(tmp_path):
+    entry = bytes([0x80, 0, 0, 0, 0xEF, 0, 0, 0]) + struct.pack("<II", 100, 200)
+    mbr = inspect_iso(damaged(tmp_path / "x.iso", 446 + 16, entry))["mbr"]
+    assert mbr == {"signature": True, "partitions": [{"bootable": True, "type": 0xEF, "start": 100, "sectors": 200}]}
+
+
+def test_an_iso_without_el_torito_does_not_boot(tmp_path):
+    report = inspect_iso(damaged(tmp_path / "x.iso", 17 * SECTOR + 7, b"SOMETHING ELSE"))
+    assert report["el_torito"] == {"present": False, "bios": False, "efi": False, "entries": []}
+
+
+def test_a_boot_catalog_that_counts_too_many_entries_is_read_to_its_end(tmp_path):
+    report = inspect_iso(damaged(tmp_path / "x.iso", 30 * SECTOR + 66, struct.pack("<H", 500)))
+    assert report["el_torito"]["efi"] and len(report["el_torito"]["entries"]) == SECTOR // 32 - 2
+
+
+def test_a_directory_that_holds_itself_is_an_error(tmp_path):
+    iso = build_iso(tmp_path / "x.iso", files={"casper/vmlinuz": KERNEL})
+    data = bytearray(iso.read_bytes())
+    # The casper folder's record, pointed back at the root folder.
+    at = data.index("casper".encode("utf-16-be")) - 33
+    data[at + 2 : at + 6] = data[18 * SECTOR + 158 : 18 * SECTOR + 162]
+    iso.write_bytes(bytes(data))
+    with pytest.raises(IsoError, match="loops back"):
+        inspect_iso(iso)
+
+
+def test_a_file_cut_off_by_the_end_of_the_image_is_an_error(tmp_path):
+    files = {"casper/vmlinuz": KERNEL, "md5sum.txt": md5sum_txt({"casper/vmlinuz": KERNEL})}
+    iso = build_iso(tmp_path / "x.iso", files=files)
+    data = bytearray(iso.read_bytes())
+    at = data.index("vmlinuz;1".encode("utf-16-be")) - 33
+    data[at + 10 : at + 14] = struct.pack("<I", 1 << 30)
+    iso.write_bytes(bytes(data))
+    with pytest.raises(IsoError, match="past the end"):
+        inspect_iso(iso)

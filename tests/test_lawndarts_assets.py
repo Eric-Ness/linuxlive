@@ -10,13 +10,24 @@ measurements, which shows they can fail.
 from __future__ import annotations
 
 import colorsys
+import hashlib
+import io
 import math
+import random
+import re
 import struct
 import zlib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
+from types import SimpleNamespace
+from urllib.parse import urlparse
+from urllib.request import url2pathname
+from xml.etree import ElementTree
 
+import pytest
+
+import scripts.make_lawndarts_assets as make
 from linuxlive.png import Image, _unfilter, dominant_hue, hue_fraction, image_info, read_png, write_png
 from tests.conftest import EXAMPLES
 
@@ -176,3 +187,135 @@ def test_credits_name_the_public_domain_sources():
     assert all("CC0 1.0" in line for line in sources)
     assert any("commons.wikimedia.org" in line for line in sources)
     assert any("polyhaven.com" in line for line in sources)
+
+
+# ---- the script that made it --------------------------------------------------------
+
+SVG = "{http://www.w3.org/2000/svg}"
+
+
+def test_both_drawings_are_whole_and_always_the_same():
+    for draw, size in ((lambda: make.wallpaper_svg("lawn.jpg", "paint.jpg"), (1920, 1080)), (make.logo_svg, (256, 256))):
+        svg = draw()
+        assert svg == draw()
+        root = ElementTree.fromstring(svg)
+        assert (int(root.get("width")), int(root.get("height"))) == size
+        # Every filter, gradient, mask and clip that is used is there.
+        ids = {e.get("id") for e in root.iter()}
+        used = set(re.findall(r"url\(#([\w-]+)\)", svg))
+        assert used and used <= ids, used - ids
+    images = {e.get("href") for e in ElementTree.fromstring(make.wallpaper_svg("lawn.jpg", "paint.jpg")).iter(f"{SVG}image")}
+    assert images == {"lawn.jpg", "paint.jpg"}
+
+
+def test_the_grates_slots_line_up_with_its_mask():
+    mask, _letters = make.grate_parts()
+    holes = [e for e in ElementTree.fromstring(f"<g>{mask}</g>") if e.get("rx") == "9"]
+    slots = make.slots()
+    assert [(float(e.get("x")), float(e.get("y")), float(e.get("width"))) for e in holes] == [pytest.approx(s) for s in slots]
+    left, right = make.GRATE_LEFT, make.GRATE_LEFT + make.GRATE_WIDTH
+    assert left < slots[0][0] and slots[-1][0] + slots[-1][2] < right
+    assert slots[0][0] - left == pytest.approx(right - slots[-1][0] - slots[-1][2])  # centred
+    assert SAFE_4_3[0] <= left and right <= SAFE_4_3[1]
+
+
+def test_clippings_lie_on_the_iron_not_in_the_slots():
+    drawn = make.clippings(random.Random(3))
+    starts = [(float(x), float(y)) for x, y in re.findall(r'<path d="M([\d.]+),([\d.]+)Q', drawn)]
+    assert len(starts) == 70  # 35, each with its shadow
+    for x, y in starts:
+        assert make.GRATE_LEFT <= x <= make.GRATE_LEFT + make.GRATE_WIDTH and y >= make.GRATE_TOP
+        assert not any(left + 2 < x < left + width - 2 and y > top + 2 for left, top, width in make.slots()), (x, y)
+
+
+def test_hsv_wraps_the_hue_and_limits_the_rest():
+    assert make.hsv(120, 1, 1) == make.hsv(480, 3, 9) == "#00ff00"
+    assert make.hsv(0, -1, 0.5) == "#808080"
+
+
+def test_the_shadow_dart_is_one_colour():
+    shadow, dart = make.dart("#000", solid="#000"), make.dart("#14290c")
+    assert set(re.findall(r'(?:fill|stroke)="([^"]+)"', shadow)) == {"#000"}
+    assert "url(#body)" in dart and "url(#fin)" in dart
+
+
+@pytest.fixture
+def photo(tmp_path, monkeypatch):
+    """A small pretend photo to download; the list holds what was asked for."""
+    asked = []
+    monkeypatch.setattr(make, "CACHE", tmp_path / "cache")
+
+    def urlopen(request, timeout):
+        asked.append(request.full_url)
+        return io.BytesIO(b"the photo")
+
+    monkeypatch.setattr(make.urllib.request, "urlopen", urlopen)
+    digest = hashlib.sha256(b"the photo").hexdigest()
+    return make.Source("photo.jpg", "https://example.org/photo.jpg", digest, (1, 1), "A photo"), asked
+
+
+def test_photos_are_downloaded_once(photo):
+    source, asked = photo
+    path = make.fetch(source)
+    assert path.read_bytes() == b"the photo"
+    assert make.fetch(source) == path and asked == [source.url]
+    path.write_bytes(b"damaged")
+    assert make.fetch(source).read_bytes() == b"the photo" and len(asked) == 2
+
+
+def test_a_photo_that_changed_is_refused(photo, tmp_path):
+    source, _asked = photo
+    with pytest.raises(SystemExit, match="expected 0000"):
+        make.fetch(replace(source, sha256="0" * 64))
+    assert not (tmp_path / "cache" / "photo.jpg").exists()
+
+
+def test_the_browser_is_the_one_asked_for(tmp_path, monkeypatch):
+    chrome = tmp_path / "chrome"
+    chrome.touch()
+    monkeypatch.setenv("CHROME", str(chrome))
+    assert make.find_chrome() == str(chrome)
+    monkeypatch.setenv("CHROME", str(tmp_path / "gone"))
+    monkeypatch.setattr(make.Path, "is_file", lambda self: False)
+    with pytest.raises(SystemExit, match="set CHROME"):
+        make.find_chrome()
+
+
+@pytest.fixture
+def browser(monkeypatch):
+    """A pretend Chrome that writes a green picture of the size it is asked for, or as wide
+    as size["width"] says; pages holds what it was given to draw."""
+    pages, size = [], {}
+
+    def run(command, **_kwargs):
+        options = dict(a.removeprefix("--").split("=", 1) for a in command if a.startswith("--") and "=" in a)
+        width, height = (int(n) for n in options["window-size"].split(","))
+        pages.append(Path(url2pathname(urlparse(command[-1]).path)).read_text(encoding="utf-8"))
+        width = size.get("width", width)
+        write_png(Path(options["screenshot"]), Image(width, height, bytes((70, 140, 40)) * (width * height)))
+
+    monkeypatch.setattr(make, "subprocess", SimpleNamespace(run=run, DEVNULL=None))
+    monkeypatch.setattr(make, "find_chrome", lambda: "chrome")
+    return pages, size
+
+
+def test_the_script_writes_both_pictures_and_their_credits(tmp_path, monkeypatch, browser, capsys):
+    pages, _size = browser
+    photo = tmp_path / "photo.jpg"
+    photo.write_bytes(b"photo")
+    monkeypatch.setattr(make, "fetch", lambda source: photo)
+    monkeypatch.setattr("sys.argv", ["x", str(tmp_path / "new" / "art")])
+    assert make.main() == 0
+    out = tmp_path / "new" / "art"
+    assert image_info(out / "wallpaper.png") == ("png", 1920, 1080) and image_info(out / "logo.png") == ("png", 256, 256)
+    assert make.wallpaper_svg("lawn.jpg", "paint.jpg") in pages[0] and make.logo_svg() in pages[1]
+    # The credits in the repository are the ones it writes.
+    assert (out / "CREDITS.md").read_text(encoding="utf-8") == (ART / "CREDITS.md").read_text(encoding="utf-8")
+    assert "CREDITS.md" in capsys.readouterr().out
+
+
+def test_a_picture_of_the_wrong_size_is_refused(tmp_path, browser):
+    _pages, size = browser
+    size["width"] = 40
+    with pytest.raises(SystemExit, match=r"came out \(40, 50\), expected \(60, 50\)"):
+        make.render("chrome", "<svg/>", (60, 50), tmp_path / "x.png", tmp_path)

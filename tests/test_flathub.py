@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import io
 import json
 import shlex
+import urllib.error
+from types import SimpleNamespace
 
 import pytest
 
@@ -130,3 +133,41 @@ def test_an_app_on_an_end_of_life_runtime_is_flagged(workspace, monkeypatch, cap
     spec = write_spec(workspace, spec_data(flathub=["org.example.Old"]))
     assert cli.main(["validate", "--online", str(spec)]) == 0
     assert "warning: org.example.Old is built on a runtime that gets no more updates" in capsys.readouterr().out
+
+
+# ---- the requests themselves --------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("answers", "expected", "asked"),
+    [
+        ([b'{"id": "x"}'], {"id": "x"}, 1),
+        ([b""], None, 1),
+        ([404], None, 1),  # Flathub has no such app
+        ([500, TimeoutError("slow"), b'{"cut": ', b"{}"], {}, 4),
+        ([429, b"{}"], {}, 2),  # asked too often: later it may answer
+        ([403], "HTTP 403", 1),  # asking again would not help
+        ([503] * 9, "HTTP 503", 4),
+        ([urllib.error.URLError("no route")] * 9, "no route", 4),
+    ],
+)
+def test_flathubs_api_is_asked_again_only_when_it_may_help(monkeypatch, answers, expected, asked):
+    seen, answers = [], iter(answers)
+
+    def urlopen(request, timeout):
+        seen.append(request.full_url)
+        answer = next(answers)
+        if isinstance(answer, int):
+            raise urllib.error.HTTPError(request.full_url, answer, "", {}, None)
+        if isinstance(answer, Exception):
+            raise answer
+        return io.BytesIO(answer)
+
+    monkeypatch.setattr(flathub.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(flathub, "time", SimpleNamespace(sleep=lambda seconds: None))
+    if isinstance(expected, str):
+        with pytest.raises(flathub.FlathubError, match=f"did not answer for /appstream/x .*{expected}"):
+            flathub._get("/appstream/x")
+    else:
+        assert flathub._get("/appstream/x") == expected
+    assert seen == [f"{flathub.API}/appstream/x"] * asked

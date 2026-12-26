@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 import os
 import re
 import shlex
@@ -10,7 +11,7 @@ import pytest
 import yaml
 
 from linuxlive.catalog import DATA_DIR, CatalogError, load_catalog, parse_catalog
-from linuxlive.compiler import CompileError, build_context, compile_spec
+from linuxlive.compiler import BuildContext, CompileError, build_context, compile_spec
 from linuxlive.compiler.plan import LOGO_NAME, nearest_gnome_accent, volume_id
 from linuxlive.spec import load_spec
 from tests.conftest import EXAMPLES, ROOT, spec_data, tiny_jpeg, write_spec
@@ -468,3 +469,40 @@ def test_branding_env_names_the_logo_icon(workspace):
     assert f"LL_LOGO_ICON={LOGO_NAME}\n" in env or f"LL_LOGO_ICON='{LOGO_NAME}'\n" in env
     script = text(ctx, "rootfs/usr/libexec/linuxlive/kde-apply-branding")
     assert "writeConfig('icon', '$LL_LOGO_ICON')" in script
+
+
+def test_a_context_refuses_unsafe_and_repeated_paths(tmp_path):
+    ctx = BuildContext()
+    for path in ("/etc/passwd", "../up", "a/../../up", ""):
+        with pytest.raises(CompileError, match="invalid build context path"):
+            ctx.add_text(path, "x")
+    ctx.add_text("a.txt", "one\r\ntwo")
+    with pytest.raises(CompileError, match="written twice"):
+        ctx.add_bytes("./a.txt", b"other")
+    assert ctx.files() == {"a.txt": (b"one\ntwo\n", 0o644)}
+    (tmp_path / "file").write_text("keep me")
+    with pytest.raises(CompileError, match="not a directory"):
+        ctx.write(tmp_path / "file")
+    assert (tmp_path / "file").read_text() == "keep me"
+
+
+def test_a_catalog_with_something_missing_does_not_compile(workspace):
+    spec, catalog = load_spec(write_spec(workspace, spec_data())), load_catalog()
+
+    def refused(message, spec=spec, **changes):
+        ubuntu = dataclasses.replace(catalog.bases["ubuntu"], **changes)
+        with pytest.raises(CompileError, match=message):
+            build_context(spec, dataclasses.replace(catalog, bases={**catalog.bases, "ubuntu": ubuntu}))
+
+    refused("no live boot layout for base ubuntu", live_boot="floppy")
+    refused("no base image for gnome on ubuntu", image=None)
+    refused("no build recipe for base arch", id="arch")
+    with pytest.raises(CompileError, match="GNOME is not available on Ubuntu"):
+        gnome = dataclasses.replace(catalog.desktops["gnome"], label="GNOME", variants={})
+        bases = {"ubuntu": dataclasses.replace(catalog.bases["ubuntu"], label="Ubuntu")}
+        build_context(spec, dataclasses.replace(catalog, bases=bases, desktops={"gnome": gnome}))
+
+
+def test_only_known_cpus_can_be_built_for(workspace):
+    with pytest.raises(CompileError, match="no architecture 'riscv64'"):
+        build_context(load_spec(write_spec(workspace, spec_data())), arch="riscv64")

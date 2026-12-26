@@ -67,6 +67,7 @@ def test_a_spec_with_only_packages_and_files_runs_no_code(workspace):
         ({"files": [{"src": "extras/motd", "dest": "/etc/a", "mode": "4755"}]}, "does not match"),
         ({"packages": ["-o APT::x"]}, "does not match"),
         ({"scripts": {"build": ["extras/missing.sh"]}}, "file 'extras/missing.sh' not found"),
+        ({"scripts": {"build": ["../setup.sh"]}}, "scripts/build/0: '../setup.sh' must be inside the spec's folder"),
         ({"scripts": {"every-boot": ["extras/boot.sh"]}}, "Additional properties"),
         ({"repos": [{**REPO, "commit": "main"}]}, "does not match"),
         ({"repos": [{**REPO, "url": "https://gitlab.com/a/b"}]}, "does not match"),
@@ -87,6 +88,14 @@ def test_scripts_must_be_text(workspace):
     (workspace / "extras").mkdir(exist_ok=True)
     (workspace / "extras" / "bin.sh").write_bytes(b"\x7fELF\0\0")
     assert "is not a text file" in problems(workspace, scripts={"build": ["extras/bin.sh"]})
+    (workspace / "extras" / "latin.sh").write_bytes(b"echo caf\xe9\n")
+    assert "is not a text file (UTF-8)" in problems(workspace, scripts={"build": ["extras/latin.sh"]})
+
+
+def test_scripts_are_limited_to_256_kb(workspace):
+    (workspace / "extras").mkdir(exist_ok=True)
+    (workspace / "extras" / "long.sh").write_bytes(b"#" * ((256 << 10) + 1))
+    assert "a script can be at most 256 KB" in problems(workspace, scripts={"first-boot": ["extras/long.sh"]})
 
 
 def test_files_are_limited_to_20_mb(workspace):
