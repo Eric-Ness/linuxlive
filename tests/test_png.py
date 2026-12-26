@@ -14,9 +14,11 @@ from linuxlive.png import (
     hue_distance,
     hue_fraction,
     image_info,
+    outside_middle,
     palette_fraction,
     read_png,
     read_ppm,
+    screen_variety,
     write_png,
 )
 from tests.conftest import EXAMPLES, PINK, solid_png, tiny_jpeg
@@ -172,3 +174,116 @@ def test_palette_ignores_white_windows_unless_the_wallpaper_is_white():
     white = solid((255, 255, 255))
     assert palette_fraction(white, colour_palette(pale_noise())) == 0
     assert palette_fraction(white, colour_palette(white)) == 1.0
+
+
+def png(path, *, depth=8, colour=2, interlace=0, width=1, height=1, raw=b"\x00\x01\x02\x03", palette=b"", header=True):
+    """A PNG with any one thing wrong with it."""
+    chunks = [(b"IHDR", struct.pack(">IIBBBBB", width, height, depth, colour, 0, 0, interlace))] if header else []
+    chunks += [(b"PLTE", palette)] if palette else []
+    chunks += [(b"IDAT", raw if raw == b"junk" else zlib.compress(raw)), (b"IEND", b"")]
+    body = b"".join(struct.pack(">I", len(d)) + k + d + struct.pack(">I", zlib.crc32(k + d)) for k, d in chunks)
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + body)
+    return path
+
+
+@pytest.mark.parametrize(
+    ("wrong", "message"),
+    [
+        (dict(interlace=1), "interlaced"),
+        (dict(colour=5), "colour type 5"),
+        (dict(colour=3, raw=b"\x00\x00"), "no PLTE"),
+        (dict(colour=3, raw=b"\x00\x02", palette=bytes(6)), "index out of range"),
+        (dict(raw=b"junk"), "corrupt"),
+        (dict(raw=b"\x00\x01"), "wrong length"),
+        (dict(raw=b"\x09\x01\x02\x03"), "filter type 9"),
+        (dict(header=False), "missing its IHDR"),
+    ],
+)
+def test_broken_pngs_are_refused_with_the_reason(tmp_path, wrong, message):
+    with pytest.raises(ImageError, match=message):
+        read_png(png(tmp_path / "x.png", **wrong))
+
+
+def test_a_cut_off_png_is_refused(tmp_path):
+    whole = png(tmp_path / "x.png").read_bytes()
+    (tmp_path / "cut.png").write_bytes(whole[:45])  # in the middle of the pixels
+    with pytest.raises(ImageError, match="truncated"):
+        read_png(tmp_path / "cut.png")
+    (tmp_path / "x.gif").write_bytes(b"GIF89a")
+    with pytest.raises(ImageError, match="not a PNG"):
+        read_png(tmp_path / "x.gif")
+
+
+def test_grey_with_alpha_decodes_to_rgb(tmp_path):
+    path = png(tmp_path / "x.png", colour=4, width=2, raw=b"\x00" + bytes([9, 255, 200, 0]))
+    assert read_png(path).pixels == bytes([9, 9, 9, 200, 200, 200])
+
+
+def test_image_info_refuses_png_headers_without_a_size(tmp_path):
+    with pytest.raises(ImageError, match="zero dimension"):
+        image_info(png(tmp_path / "x.png", width=0))
+    with pytest.raises(ImageError, match="missing its IHDR"):
+        image_info(png(tmp_path / "x.png", header=False))
+
+
+def sof(marker=0xC0, width=30, height=20):
+    return bytes([0xFF, marker]) + struct.pack(">HBHHB", 11, 8, height, width, 1) + b"\x01\x11\x00"
+
+
+@pytest.mark.parametrize(
+    "before",
+    [
+        b"\xff\xe0\x00\x10" + bytes(14),  # an APP0 segment
+        b"\xff\xff\xff\xfe\x00\x04hi",  # fill bytes, then a comment
+        b"\xff\x01\xff\xd0",  # markers without a length
+        b"\xff\xc4\x00\x03\x00",  # Huffman tables: close to a frame header's marker, but not one
+    ],
+)
+def test_jpeg_sizes_are_found_behind_other_segments(tmp_path, before):
+    for marker in (0xC0, 0xC2):  # baseline and progressive
+        (tmp_path / "x.jpg").write_bytes(b"\xff\xd8" + before + sof(marker) + b"\xff\xd9")
+        assert image_info(tmp_path / "x.jpg") == ("jpeg", 30, 20)
+
+
+@pytest.mark.parametrize(
+    ("data", "message"),
+    [
+        (b"\xff\xd9\x00\x00", "no frame header"),
+        (sof()[:7], "no frame header"),
+        (b"\xff\xe0\x00\x10", "no frame header"),
+        (b"junk", "corrupt JPEG"),
+        (sof(width=0), "zero dimension"),
+    ],
+)
+def test_broken_jpegs_are_refused(tmp_path, data, message):
+    (tmp_path / "x.jpg").write_bytes(b"\xff\xd8" + data)
+    with pytest.raises(ImageError, match=message):
+        image_info(tmp_path / "x.jpg")
+
+
+@pytest.mark.parametrize(
+    ("data", "message"),
+    [(b"P6\n2 1\n", "truncated PPM header"), (b"P6\n1 1\n65535\n" + bytes(6), "8-bit"), (b"P6\n2 1\n255\n" + bytes(5), "truncated PPM pixel")],
+)
+def test_broken_screendumps_are_refused(tmp_path, data, message):
+    (tmp_path / "x.ppm").write_bytes(data)
+    with pytest.raises(ImageError, match=message):
+        read_ppm(tmp_path / "x.ppm")
+
+
+def test_an_image_must_have_the_pixels_it_says():
+    with pytest.raises(ImageError, match="positive"):
+        Image(0, 5, b"")
+    with pytest.raises(ImageError, match="does not match"):
+        Image(2, 2, bytes(11))
+
+
+def test_outside_middle_needs_something_outside():
+    with pytest.raises(ImageError, match="outside the box"):
+        outside_middle(solid(PINK), (400, 300), (900, 900))
+
+
+def test_screen_variety_tells_a_blank_screen_from_a_busy_one():
+    assert screen_variety(solid((0, 0, 0))) == (1.0, 1)
+    half = Image(40, 30, bytes(PINK) * 600 + bytes((20, 20, 20)) * 600)
+    assert screen_variety(half, step=1) == (0.5, 2)

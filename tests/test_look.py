@@ -243,6 +243,11 @@ def test_render_template_operations():
     assert out.startswith("a: #336699; b: rgba(51, 102, 153, 0.2); c: #")
     assert hex_rgb(out.rsplit("#", 1)[1][:6]) != (51, 102, 153)
     assert render_template("@ink|mix:#ffffff:0@ @r@px '@font@'", colours) == "#ffffff 0px 'Inter'"
+    assert render_template("@accent_bg|darken:100@", colours) == "#000000"
+    with pytest.raises(ValueError, match="unknown colour operation 'blur'"):
+        render_template("@ink|blur:2@", colours)
+    with pytest.raises(ValueError, match="'r' is not a colour"):
+        render_template("@r|lighten:2@", colours)
 
 
 @pytest.mark.parametrize("style", [*STARTS.values(), Style(bar="#101820"), Style(folders="solid", main="#f0e040")])
@@ -317,3 +322,7 @@ def test_the_menus_rules_reach_both_cinnamons():
         assert not re.search(r"[.#]menu-(search|categor|application)", new)
         assert new.count(".appmenu-search-box {") >= 2  # Cinnamon's own, then the look's after it
         assert ".menu-ll-home" in new
+
+
+def test_short_colours_are_read_in_full():
+    assert hex_rgb("#fa0") == hex_rgb("#ffaa00") == (255, 170, 0)

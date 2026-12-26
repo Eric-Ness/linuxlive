@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from linuxlive.catalog import load_catalog
-from linuxlive.spec import SpecError, derive_id, load_schema, load_spec
+from linuxlive.spec import SpecError, derive_id, known_timezones, load_schema, load_spec
 from tests.conftest import EXAMPLES, solid_png, spec_data, tiny_jpeg, write_spec
 
 
@@ -59,6 +61,11 @@ SPLASH_INVALID = {
     "missing script": (lambda ws, s: s.update(script="assets/splash/none.script"), "branding/splash/script: file 'assets/splash/none.script' not found"),
     "script outside the folder": (lambda ws, s: s.update(script="../outside.script"), "branding/splash/script: '../outside.script' must be inside the spec's folder"),
     "binary script": (lambda ws, s: (ws / "assets" / "splash" / "s.script").write_bytes(b"\x00\x01\x02"), "branding/splash/script: 'assets/splash/s.script' is not a text file"),
+    "script in another encoding": (lambda ws, s: (ws / "assets" / "splash" / "s.script").write_bytes(b"caf\xe9"), "'assets/splash/s.script' is not a text file (UTF-8)"),
+    "script over 64 KB": (lambda ws, s: (ws / "assets" / "splash" / "s.script").write_bytes(b"#" * 65537), "is 65537 bytes; a splash script can be at most 64 KB"),
+    "image outside the folder": (lambda ws, s: s["images"].append("../a.png"), "branding/splash/images/1: '../a.png' must be inside the spec's folder"),
+    "missing image": (lambda ws, s: s["images"].append("assets/splash/none.png"), "branding/splash/images/1: file 'assets/splash/none.png' not found"),
+    "image that is none": (lambda ws, s: (ws / "assets" / "splash" / "a.png").write_bytes(b"text"), "'assets/splash/a.png' is not usable"),
     "jpeg image": (lambda ws, s: (tiny_jpeg(ws / "assets" / "splash" / "photo.png", 8, 8), s["images"].append("assets/splash/photo.png")), "branding/splash/images/1: 'assets/splash/photo.png' must be a PNG"),
     "two images with one name": (lambda ws, s: ((ws / "assets" / "other").mkdir(), solid_png(ws / "assets" / "other" / "a.png", 8, 8), s["images"].append("assets/other/a.png")), "two images are called a.png"),
     "image called watermark.png": (lambda ws, s: (solid_png(ws / "assets" / "splash" / "watermark.png", 8, 8), s["images"].append("assets/splash/watermark.png")), "watermark.png is the logo's name in the splash"),
@@ -196,3 +203,37 @@ def test_yaml_syntax_errors_are_reported(workspace):
 def test_missing_file_is_reported(tmp_path):
     with pytest.raises(SpecError, match="file not found"):
         load_spec(tmp_path / "nope.yaml")
+
+
+def test_a_desktop_the_base_does_not_have_is_refused(workspace):
+    catalog = load_catalog()
+    gnome = replace(catalog.desktops["gnome"], variants={"fedora": catalog.desktops["gnome"].variants["fedora"]})
+    with pytest.raises(SpecError, match="desktop: gnome is not available on ubuntu"):
+        load_spec(write_spec(workspace, spec_data()), replace(catalog, desktops={**catalog.desktops, "gnome": gnome}))
+
+
+def test_logo_must_be_an_image(workspace):
+    (workspace / "assets" / "notes.png").write_text("not an image")
+    with pytest.raises(SpecError, match="branding/logo: 'assets/notes.png' is not usable"):
+        load_spec(write_spec(workspace, spec_data(branding={"logo": "assets/notes.png"})))
+
+
+def test_time_zones_are_not_checked_without_a_database(workspace, monkeypatch):
+    spec = write_spec(workspace, spec_data(settings={"timezone": "Mars/Olympus"}))
+    known_timezones.cache_clear()
+    with pytest.raises(SpecError, match="'Mars/Olympus' is not a time zone"):
+        load_spec(spec)
+
+    def no_database():
+        raise OSError("no tz database")
+
+    monkeypatch.setattr("zoneinfo.available_timezones", no_database)
+    known_timezones.cache_clear()
+    try:
+        assert load_spec(spec).settings.timezone == "Mars/Olympus"  # the image build checks it
+    finally:
+        known_timezones.cache_clear()
+
+
+def test_empty_firefox_settings_are_none(workspace):
+    assert load_spec(write_spec(workspace, spec_data(firefox={"bookmarks": []}))).firefox is None
