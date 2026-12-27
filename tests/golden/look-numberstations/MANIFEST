@@ -309,6 +309,6 @@
 0644 c434ff5058940cdd32fb8fe60bce347ddf2140a9a505273538a6a461e7cf5ce8 rootfs/usr/share/themes/linuxlive/cinnamon/cinnamon-6.4.css
 0644 ac98078dbcdf392186c8d000be3cfcb1d8040d792e407c7bbefeebdd08b03ed4 rootfs/usr/share/themes/linuxlive/cinnamon/cinnamon-6.6.css
 0644 f0781168e1e1a0699c430f25dd6ce68b92611eba839dcfda42b2998cbcc3f100 rootfs/usr/share/themes/linuxlive/cinnamon/thumbnail.png
-0644 514294deeae37c180b1dc7c7e581ed49afc39334c4193d752d6b79aee12c9b92 rootfs/usr/share/themes/linuxlive/gtk-3.0/gtk.css
+0644 e8951ccff8d5e7ea12635fbdb4b11e49c55eed0e87630a586ef4ae46ddec130b rootfs/usr/share/themes/linuxlive/gtk-3.0/gtk.css
 0644 57739793cae0e54052e401ec4bf9055027425f22c20efaaa8487d769e22056e2 rootfs/usr/share/themes/linuxlive/gtk-3.0/thumbnail.png
 0644 e96195d5cd6129e628a5be82bf166e6abf86a3921f4232968c16b81cef0298d0 rootfs/usr/share/themes/linuxlive/index.theme

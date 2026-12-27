@@ -5647,8 +5647,8 @@ messagedialog .titlebar {
 }
 
 messagedialog.csd.background {
-  border-bottom-left-radius: 7718px;
-  border-bottom-right-radius: 7718px;
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
 }
 
 messagedialog.csd .dialog-action-area button {
@@ -5661,13 +5661,13 @@ messagedialog.csd .dialog-action-area button {
 
 messagedialog.csd .dialog-action-area button:first-child {
   border-left-style: none;
-  border-bottom-left-radius: 8821px;
-  -gtk-outline-bottom-left-radius: 8821px;
+  border-bottom-left-radius: 8px;
+  -gtk-outline-bottom-left-radius: 8px;
 }
 
 messagedialog.csd .dialog-action-area button:last-child {
-  border-bottom-right-radius: 8821px;
-  -gtk-outline-bottom-right-radius: 8821px;
+  border-bottom-right-radius: 8px;
+  -gtk-outline-bottom-right-radius: 8px;
 }
 
 filechooser .dialog-action-box {

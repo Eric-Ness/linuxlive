@@ -44,9 +44,9 @@ def fetch() -> Path:
     return CACHE
 
 
-def once(text: str, old: str, new: str) -> str:
-    if text.count(old) != 1:
-        raise SystemExit(f"expected {old!r} once in Adwaita's Sass, found {text.count(old)}: has it changed?")
+def once(text: str, old: str, new: str, times: int = 1) -> str:
+    if text.count(old) != times:
+        raise SystemExit(f"expected {old!r} {'once' if times == 1 else f'{times} times'} in Adwaita's Sass, found {text.count(old)}: has it changed?")
     return text.replace(old, new)
 
 
@@ -70,6 +70,9 @@ def compile_with(upstream: Path, stand_in: dict[str, str]) -> str:
                      ("$window_radius: $button_radius + 3;", "$window_radius: $r;"), ("$popover_radius: $button_radius + 4;", "$popover_radius: $r;"),
                      ("-gtk-outline-radius: $button-radius - 2;", "-gtk-outline-radius: $rs;")):  # fmt: skip
         common = once(common, old, new)
+    # A message dialog's bottom corners, and those of the buttons that fill them.
+    common = once(common, "-radius: $window_radius+1;", "-radius: $r;", times=2)
+    common = once(common, "-radius: $button_radius + 2;", "-radius: $r;", times=4)
     common = common.replace("border-top-left-radius: 7px", "border-top-left-radius: $r").replace("border-top-right-radius: 7px", "border-top-right-radius: $r")
     # Tints Adwaita works out from its blue, which mean nothing for another accent.
     common = re.sub(r"desaturate\(\$(?:link|checkradio_bg)_color, 100%\)", "$ink_3", common)

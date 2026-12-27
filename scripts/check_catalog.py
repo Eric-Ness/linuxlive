@@ -2,7 +2,8 @@
 """Check that everything the catalog names exists upstream.
 
   - every app's Flatpak ID has a Flathub listing
-  - every Ubuntu package is in the release's amd64 and arm64 archives
+  - every Ubuntu and Debian package is in the release's amd64 and arm64 archives,
+    the installer's and the bootloaders' too
   - every Fedora package is in the release's repositories
   - every base container image tag exists
 
@@ -126,6 +127,8 @@ def image_tag(ref: str) -> str | None:
 
 UBUNTU_CODENAMES = {"26.04": "resolute"}
 DEBIAN_CODENAMES = {"13": "trixie"}
+# A base's own package lists; some differ by CPU (Base.packages).
+BASE_LISTS = ("system_packages", "live_packages", "kernel_packages", "efi_packages", "installer_packages", "bootloader_packages")
 
 
 def main() -> int:
@@ -134,8 +137,7 @@ def main() -> int:
     for app in catalog.apps.values():
         checks.append((f"flatpak {app.flatpak}", lambda a=app.flatpak, arches=app.arches: flathub(a, arches)))
     for base in catalog.bases.values():
-        replacements = [new for _old, new in base.replaced_packages]
-        packages = [*base.system_packages, *base.live_packages, *base.kernel_packages, *base.efi_packages, *replacements]
+        packages = [new for _old, new in base.replaced_packages]
         for desktop in catalog.desktops.values():
             variant = desktop.variants.get(base.id)
             if variant:
@@ -155,25 +157,25 @@ def main() -> int:
         if base.id == "ubuntu":
             packages.append("cinnamon-l10n")
         packages += catalog.kiosk_packages.get(base.id, ())
+
+        def named(arch: str, base=base, packages=packages) -> dict[str, None]:
+            """Everything for one CPU, each name once."""
+            return dict.fromkeys([*(n for kind in BASE_LISTS for n in base.packages(kind, arch)), *packages])
+
         if base.id == "ubuntu":
             codename = UBUNTU_CODENAMES[base.release]
-            for name in dict.fromkeys(packages):
+            for name in named("amd64"):
                 checks.append((f"ubuntu {name}", lambda n=name, c=codename: ubuntu_package(c, n)))
-            # arm64: the same packages, with arm64's boot chain for amd64's.
-            arm = [n for n in packages if n not in (*base.efi_packages, *base.bootloader_packages)]
-            arm += [*base.packages("efi_packages", "arm64"), *base.packages("bootloader_packages", "arm64")]
-            for name in dict.fromkeys(arm):
+            for name in named("arm64"):
                 checks.append((f"ubuntu arm64 {name}", lambda n=name, c=codename: ubuntu_package(c, n, "arm64")))
         elif base.id == "debian":
             codename = DEBIAN_CODENAMES[base.release]
-            for name in dict.fromkeys([*packages, *base.installer_packages, *base.bootloader_packages]):
+            for name in named("amd64"):
                 checks.append((f"debian {name}", lambda n=name, c=codename: debian_package(c, n)))
-            arm = [n for n in packages if n not in (*base.efi_packages, *base.bootloader_packages, *base.kernel_packages)]
-            arm += [*base.packages("efi_packages", "arm64"), *base.packages("bootloader_packages", "arm64"), *base.packages("kernel_packages", "arm64")]
-            for name in dict.fromkeys(arm):
+            for name in named("arm64"):
                 checks.append((f"debian arm64 {name}", lambda n=name, c=codename: debian_package(c, n, "arm64")))
         elif base.id == "fedora":
-            for name in dict.fromkeys(packages):
+            for name in named("amd64"):
                 checks.append((f"fedora {name}", lambda n=name, r=base.release: fedora_package(r, n)))
 
     with ThreadPoolExecutor(max_workers=8) as pool:
