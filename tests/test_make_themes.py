@@ -158,8 +158,12 @@ def test_templatize_leaves_no_stand_in_behind():
         cinnamon.templatize(f"x: {a}", f"y: {b}", f"x: {c}")
     with pytest.raises(SystemExit, match="more than colours"):
         cinnamon.templatize(f"x: {a}", f"x: {b}", "x: ")
-    with pytest.raises(SystemExit, match="a stand-in is left, in a sum"):
-        cinnamon.templatize(*["border-radius: 15434px"] * 3)  # the large corner, twice
+    # The large corner twice, plus one and halved; the small one plus two; the weight plus one.
+    for left in ("border-radius: 15434px", "border-radius: 7718px", "border-radius: 3858.5px", "border-radius: 8821px", "font-weight: 7920"):
+        with pytest.raises(SystemExit, match="a stand-in is left, in a sum"):
+            cinnamon.templatize(*[left] * 3)
+    pill = "border-radius: 9999px; margin: 13.33333px; color: #123456"  # upstream's own
+    assert cinnamon.templatize(*[pill] * 3) == pill
     with pytest.raises(SystemExit, match="a stand-in colour is left"):
         cinnamon.templatize(*[f"x: {a}"] * 3)
 
@@ -183,6 +187,12 @@ a { -gtk-outline-radius: $button-radius - 2; border-radius: $menu_radius; border
 b { border-radius: $window_radius; color: mix($selected_fg_color, $selected_bg_color, 50%); }
 c { color: darken($selected_bg_color, 10%); background: url("assets/check.png"); }
 d { color: desaturate($link_color, 100%); }
+f { border-bottom-left-radius: $window_radius+1; }
+f { border-bottom-right-radius: $window_radius+1; }
+g { border-bottom-left-radius: $button_radius + 2; }
+g { -gtk-outline-bottom-left-radius: $button_radius + 2; }
+g { border-bottom-right-radius: $button_radius + 2; }
+g { -gtk-outline-bottom-right-radius: $button_radius + 2; }
 """,
 }  # fmt: skip
 
@@ -217,6 +227,13 @@ def test_gtks_theme_becomes_a_template(adwaita, look, capsys):
         "b { border-radius: @r@px; color: @sel_ink@; }",
         'c { color: @accent_bg@; background: url("resource:///org/gtk/libgtk/theme/Adwaita/assets/check.png"); }',
         "d { color: @ink_3@; }",
+        # A message dialog's bottom corners, and the buttons that fill them, are the window's.
+        "f { border-bottom-left-radius: @r@px; }",
+        "f { border-bottom-right-radius: @r@px; }",
+        "g { border-bottom-left-radius: @r@px; }",
+        "g { -gtk-outline-bottom-left-radius: @r@px; }",
+        "g { border-bottom-right-radius: @r@px; }",
+        "g { -gtk-outline-bottom-right-radius: @r@px; }",
         "e { color: @ink@; }",
     ]
     assert "note:" not in capsys.readouterr().out
@@ -234,6 +251,9 @@ def test_adwaita_that_changed_is_refused():
     for text in ("b", "a a"):
         with pytest.raises(SystemExit, match="has it changed"):
             gtk.once(text, "a", "c")
+    assert gtk.once("a a", "a", "c", times=2) == "c c"
+    with pytest.raises(SystemExit, match="2 times"):
+        gtk.once("a", "a", "c", times=2)
 
 
 def test_square_corners_for_everything_adwaita_rounds(tmp_path, monkeypatch, capsys):

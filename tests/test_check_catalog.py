@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import io
 import json
 import urllib.error
@@ -153,11 +154,12 @@ def test_image_tags_on_amazons_registry(web, monkeypatch):
 def small_catalog():
     def base(family, live_boot, release, **more):
         return {"label": "B", "release": release, "family": family, "live_boot": live_boot, "system_packages": ["common", "common"],
-                "efi_packages": ["shim-amd64"], "arm64": {"efi_packages": ["shim-arm64"]}, **more}
+                "efi_packages": ["shim-amd64"], "installer_packages": ["gdisk"], "arm64": {"efi_packages": ["shim-arm64"]}, **more}
 
     return parse_catalog({
         "bases": {
-            "ubuntu": base("apt", "casper", "26.04", image="docker.io/library/ubuntu:26.04"),
+            "ubuntu": base("apt", "casper", "26.04", image="docker.io/library/ubuntu:26.04", bootloader_packages=["grub-pc"],
+                           arm64={"efi_packages": ["shim-arm64"], "bootloader_packages": ["grub-arm64"]}),
             "debian": base("apt", "live-boot", "13", kernel_packages=["linux-amd64"], bootloader_packages=["grub-pc"],
                            arm64={"kernel_packages": ["linux-arm64"], "bootloader_packages": ["grub-arm64"]}),
             "fedora": base("bootc", "dmsquash-live", "44", replaced_packages={"fedora-logos": "generic-logos"}),
@@ -197,11 +199,14 @@ def test_everything_the_catalog_names_is_checked_once(upstream, monkeypatch, cap
     ubuntu = {a[2:] for a in asked if a[0] == "ubuntu_package"}
     assert {("common",), ("plasma",), ("shim-amd64",), ("language-pack-ja",), ("fonts-cjk",), ("shim-arm64", "arm64"), ("common", "arm64")} <= ubuntu
     # Each CPU's boot packages are looked for only in its own archive.
-    assert not {("shim-arm64",), ("shim-amd64", "arm64")} & ubuntu
+    assert not {("shim-arm64",), ("shim-amd64", "arm64"), ("grub-arm64",), ("grub-pc", "arm64")} & ubuntu
+    # What installing to disk needs, on every base and CPU.
+    assert {("gdisk",), ("gdisk", "arm64"), ("grub-pc",), ("grub-arm64", "arm64")} <= ubuntu
     debian = {a[2:] for a in asked if a[0] == "debian_package"}
     assert {("linux-amd64",), ("grub-pc",), ("cage",), ("linux-arm64", "arm64"), ("grub-arm64", "arm64"), ("cage", "arm64")} <= debian
     assert not {("linux-amd64", "arm64"), ("grub-pc", "arm64"), ("linux-arm64",)} & debian
-    assert {("generic-logos",), ("langpacks-ja",)} <= {a[2:] for a in asked if a[0] == "fedora_package"}
+    assert {("gdisk",), ("gdisk", "arm64")} <= debian
+    assert {("generic-logos",), ("langpacks-ja",), ("gdisk",)} <= {a[2:] for a in asked if a[0] == "fedora_package"}
 
 
 def test_one_missing_package_fails_the_check(upstream, monkeypatch, capsys):
@@ -217,4 +222,13 @@ def test_one_missing_package_fails_the_check(upstream, monkeypatch, capsys):
 def test_the_real_catalog_can_be_checked(upstream):
     # Every base has a checker, and a code name for its release.
     assert check.main() == 0
-    assert {a[1] for a in upstream[1] if a[0] == "flathub"} == {app.flatpak for app in load_catalog().apps.values()}
+    catalog, asked = load_catalog(), upstream[1]
+    assert {a[1] for a in asked if a[0] == "flathub"} == {app.flatpak for app in catalog.apps.values()}
+    # Every package list a base has, whatever lists it gets later, is asked for on each CPU it is built for.
+    names = {(a[0].removesuffix("_package"), a[2], a[3] if len(a) > 3 else "amd64") for a in asked if a[0].endswith("_package")}
+    for base in catalog.bases.values():
+        for arch in ("amd64",) if base.id == "fedora" else ("amd64", "arm64"):
+            for field in dataclasses.fields(base):
+                # (blocked ones are never installed, and the replacements are pairs)
+                if field.name.endswith("_packages") and field.name not in ("blocked_packages", "replaced_packages", "arch_packages"):
+                    assert {(base.id, name, arch) for name in base.packages(field.name, arch)} <= names, (base.id, field.name, arch)

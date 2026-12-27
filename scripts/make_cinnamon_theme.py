@@ -175,7 +175,8 @@ def templatize(*compiled: str) -> str:
     css = "".join(out)
     css = css.replace(f"{RADIUS}px", "@r@px").replace(f"{RADIUS_SMALL}px", "@rs@px")
     css = css.replace("LLFont", "@font@").replace("LLTitle", "@title_font@").replace(f"font-weight: {WEIGHT}", "font-weight: @title_weight@")
-    if left := re.search(r"LLF|LLT|(?<![\w.#])(?:(?:77|88|79)\d\d\b|\d{5,}(?:\.\d+)?px)", css):
+    # Upstream's only number this long is a pill's 9999px: any other was worked out from a stand-in.
+    if left := re.search(r"LLF|LLT|(?<![\w.#])(?!9999px)\d{4,}", css):
         raise SystemExit(f"a stand-in is left, in a sum: {css[max(0, left.start() - 60) : left.end() + 20]!r}")
     for value in (v for s in SETS for v in s.values()):
         if value in css.lower():
